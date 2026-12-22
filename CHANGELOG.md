@@ -10,7 +10,8 @@
 - The styled form is rendered once instead of twice when it is created.
 - New field type `templateText`: a text input or text area that offers variables
   while typing and inserts them as `${name}`. The end of a variable is not
-  underlined as an error.
+  underlined as an error, and elements with such inputs can be dragged without
+  delay.
 - New variables for the layout: `--formsey-label-padding`,
   `--formsey-label-opacity`, `--formsey-label-color-focus`,
   `--formsey-input-padding`, `--formsey-focus-shadow`,

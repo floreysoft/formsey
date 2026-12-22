@@ -34,6 +34,13 @@ const MAX_SUGGESTIONS = 10
 const STYLES = ".ace_editor .ace_error_bracket { display: none; } .ace_editor.ace_editor { background-color: transparent; } .ace_editor .ace_placeholder { margin: 0; transform: none; font: inherit; }"
 
 /**
+ * The text of Ace is a million pixels wide and high. Browsers need half a second
+ * to start dragging an element that contains it. Lines that have been scrolled
+ * to are below the smaller area, and Ace would cut them off.
+ */
+const SIZE_STYLES = " .ace_editor.ace_editor .ace_text-layer { width: 100%; height: 100% !important; overflow: visible; contain: style size layout; }"
+
+/**
  * Ace rounds the height of a line to whole pixels, inputs don't. On scaled
  * screens the text would be a pixel higher than in an input next to it.
  */
@@ -123,7 +130,7 @@ export class TemplateTextField extends SourceCodeField {
     editor.setOption("placeholder", placeholder || "")
     if (editor === this.configured) return
     this.configured = editor
-    ace.require("ace/lib/dom").importCssString(STYLES + LINE_STYLES, "formsey-template-text", editor.container)
+    ace.require("ace/lib/dom").importCssString(STYLES + SIZE_STYLES + LINE_STYLES, "formsey-template-text", editor.container)
     editor.setOptions({ enableLiveAutocompletion: true, highlightActiveLine: false, fontSize: getComputedStyle(element).fontSize, ...height ? { wrap: true } : { minLines: 1, maxLines: 1 } })
     // The text is at the same position as in other inputs, `.input` has the padding
     if (!gutter) editor.renderer.setPadding(0)

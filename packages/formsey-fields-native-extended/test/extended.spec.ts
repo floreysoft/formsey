@@ -183,6 +183,18 @@ describe("text with variables", () => {
     expect(form.value.t).to.equal("<country>\nx")
   })
 
+  it("is not larger than its text, dragging it would be slow, and shows all lines", async () => {
+    const form = await createForm([{ type: "templateText", name: "t", height: 80 }], { t: "line\n".repeat(50) })
+    const { editor } = await ready(form)
+    const text = editor.container.querySelector(".ace_text-layer")
+    await waitUntil(() => text.offsetHeight < 1000 && text.offsetWidth < 5000, "size")
+    for (const container of [editor.container, text]) {
+      container.classList.add("ace_hidpi")
+      expect(getComputedStyle(text).contain).not.to.match(/strict|paint/)
+      expect(getComputedStyle(text).overflow).to.equal("visible")
+    }
+  })
+
   it("does not mark a bracket as an error", async () => {
     const form = await createForm([{ type: "templateText", name: "t" }], { t: "name}" })
     const { editor } = await ready(form)
