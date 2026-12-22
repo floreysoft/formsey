@@ -1,0 +1,465 @@
+# Creating Formsey forms: guide for AI agents
+
+You write a form as one JSON object, the **definition**. Formsey renders it and
+keeps the answers in a second JSON object, the **value**. Read "Rules" and
+"Choosing a field type" first. Look up the reference below only for the types
+you use.
+
+Every JSON example in this file is rendered by the tests of Formsey, so you can
+copy from it.
+
+## Minimal form
+
+```json
+{
+  "definition": {
+    "type": "form",
+    "layout": {
+      "xs": { "formatter": "columns", "columns": [1], "gaps": "narrow", "padding": "wide" },
+      "m": { "formatter": "columns", "columns": [1, 1], "gaps": "wide", "padding": "wide" }
+    },
+    "fields": [
+      { "type": "string", "name": "firstName", "label": "First name", "required": true, "autocomplete": "given-name" },
+      { "type": "string", "name": "lastName", "label": "Last name", "required": true, "autocomplete": "family-name" },
+      { "type": "email", "name": "email", "label": "Email", "required": true, "helpText": "We only use it to answer you" },
+      { "type": "select", "name": "topic", "label": "Topic", "options": [
+        { "label": "Sales", "value": "sales" },
+        { "label": "Support", "value": "support" }
+      ] },
+      { "type": "button", "text": "Send", "buttonType": "submit", "theme": "primary" }
+    ]
+  },
+  "value": { "firstName": "Ada", "lastName": "Lovelace", "email": "ada@example.com", "topic": "sales" }
+}
+```
+
+In a page:
+
+```html
+<formsey-form></formsey-form>
+<script type="module">
+  import '@formsey/fields-native'           // registers the field types
+  import '@formsey/fields-native-extended'  // only for markdown, sourceCode, signature
+  import '@formsey/fields-compound'         // only for name, address
+
+  const form = document.querySelector('formsey-form')
+  form.definition = definition
+  form.value = value                        // optional: initial answers
+  form.addEventListener('submit', e => send(e.detail.value)) // only fires if the form is valid
+</script>
+```
+
+## Rules
+
+1. The root is `{ "type": "form", "fields": [...] }`. Every field needs a `type`.
+2. Give every field whose answer matters a **`name`**. Without a name there is
+   no value. Names are unique within their form. Use letters, digits and `_`
+   only: `.`, `[` and `]` are part of paths.
+3. Give every input a `label`. Use `ariaLabel` if it must not be visible.
+4. Use only the types and properties listed here. Unknown properties are ignored
+   without a message and an unknown type renders nothing.
+5. Properties belong directly to the field: `{ "type": "number", "min": 0 }`.
+   There is no `props`, `config` or `validation` object.
+6. `options` are always objects: `{ "label": "Red", "value": "red" }`. Values are
+   strings. Keep them stable, they end up in the stored answers.
+7. A container **with** a `name` creates a nested object in the value. A container
+   **without** a name only groups: its fields belong to the enclosing form.
+8. Use `default` in the definition for a preselected answer, and `form.value` to
+   load existing answers. Do not use both for the same field.
+9. End a form with a button of `"buttonType": "submit"`. Other buttons only fire
+   `click` events.
+10. There are no conditions or calculated values. Use `optionalSection` (yes/no) or
+    `selectableSection` (one of several) to show fields depending on an answer.
+11. Do not ask for card numbers or security codes. Use the form of a payment provider.
+12. Definitions are plain JSON. Do not put HTML into labels or texts, it is shown as
+    text. Use a `markdown` field for formatted text.
+
+## Choosing a field type
+
+| You need | Use |
+|----------|-----|
+| One line of text | `string` |
+| Several lines of text | `text` |
+| Email, phone number, web address | `email`, `phone`, `url` |
+| A number / an approximate number | `number` / `range` |
+| A number with a unit, e.g. `12px` | `numberUnit` |
+| Date, time, both | `date`, `time`, `datetime` |
+| Yes or no; consent | `checkbox` |
+| A setting that is on or off | `switch` |
+| One of 2 to 5 options | `multipleChoice` |
+| One of 2 to 4 short options, compact | `toggle` |
+| One of 6 or more options | `select` (`searchThreshold` adds a search box) |
+| One option or a text of the user's own | `combobox`, or `multipleChoice` with `other` |
+| Several of up to about 8 options | `checkboxes` |
+| Several of many options | `list` with `multiselect` |
+| A choice between pictures | `images` |
+| Files | `upload` |
+| A signature | `signature` |
+| Name of a person, postal address | `name`, `address` |
+| Fields only if a box is checked | `optionalSection` |
+| Different fields depending on a choice | `selectableSection` |
+| The same fields several times | `repeatingSection` |
+| Many records in rows and columns | `table` |
+| A heading, explanation, picture, video | `title`, `markdown`, `image`, `youtube` |
+| A long form in parts | `tabs`, or `title` fields between the parts |
+
+## Properties of all fields
+
+| Property | Meaning |
+|----------|---------|
+| `type` | The field type |
+| `name` | Key of the answer in the value |
+| `label` | Shown above the field |
+| `helpText` | Shown below the field |
+| `ariaLabel` | Name for screen readers if there is no `label` |
+| `default` | Initial value, in the format of the value of the field |
+
+Fields for input also have:
+
+| Property | Meaning |
+|----------|---------|
+| `required` | Must be answered. A required `checkbox` or `switch` must be on. |
+| `disabled` | Cannot be used and is not validated |
+| `readonly` | Shows the value but does not let the user change it |
+| `customValidity` | Replaces the error message |
+| `autofocus` | Gets the focus when the form appears |
+| `autocomplete` | HTML token for autofill: `given-name`, `email`, `tel`, `postal-code`, `off`, ... |
+
+## Reference: input
+
+| Type | Value | Own properties |
+|------|-------|----------------|
+| `string` | `"text"` | `placeholder`, `pattern` (regular expression for the whole text), `minlength`, `maxlength`, `autoselect` (select the text on focus) |
+| `text` | `"text with\nline breaks"` | like `string`, without `pattern` |
+| `email` | `"ada@example.com"` | like `string` |
+| `phone` | `"+49 30 1234"` | like `string`. The format is not checked, use `pattern` |
+| `url` | `"https://example.com"` | like `string`. Must include `https://` |
+| `password` | `"text"` | like `string` |
+| `search` | `"text"` | like `string` |
+| `number` | `3.5` (a number) | `min`, `max`, `step`. Whole numbers only unless `step` is e.g. `0.01` |
+| `range` | `40` (a number) | `min` (default 0), `max` (default 100), `step`. A slider |
+| `numberUnit` | `"12px"` (a string) | `buttons`: the units, `[{ "name": "px", "text": "px" }]`; `min`, `max`, `step` |
+| `date` | `"2026-12-24"` | `min`, `max` in the same format |
+| `time` | `"18:30"` | `min`, `max` |
+| `datetime` | `"2026-12-24T18:30"` (local time) | `min`, `max` |
+| `month` | `"2026-12"` | `min`, `max` |
+| `week` | `"2026-W52"` | `min`, `max` |
+| `color` | `"#d97706"` | |
+| `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value |
+| `hidden` | its `default` | Not visible. Passes a fixed value along |
+| `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels |
+| `signature` | a PNG as data URL | `width`, `height` as CSS sizes, `"140px"` |
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "string", "name": "code", "label": "Voucher", "pattern": "[A-Z]{3}[0-9]{3}", "placeholder": "ABC123", "customValidity": "Three letters and three digits" },
+    { "type": "text", "name": "message", "label": "Message", "maxlength": 500 },
+    { "type": "email", "name": "email", "label": "Email" },
+    { "type": "phone", "name": "phone", "label": "Phone", "autocomplete": "tel" },
+    { "type": "url", "name": "website", "label": "Website", "placeholder": "https://" },
+    { "type": "password", "name": "password", "label": "Password", "minlength": 8, "autocomplete": "new-password" },
+    { "type": "search", "name": "query", "label": "Search" },
+    { "type": "number", "name": "price", "label": "Price", "min": 0, "step": 0.01 },
+    { "type": "range", "name": "volume", "label": "Volume", "min": 0, "max": 100, "step": 10 },
+    { "type": "numberUnit", "name": "width", "label": "Width", "min": 0, "buttons": [{ "name": "px", "text": "px" }, { "name": "em", "text": "em" }] },
+    { "type": "date", "name": "day", "label": "Day", "min": "2026-01-01" },
+    { "type": "time", "name": "start", "label": "Start" },
+    { "type": "datetime", "name": "appointment", "label": "Appointment" },
+    { "type": "month", "name": "month", "label": "Month" },
+    { "type": "week", "name": "week", "label": "Week" },
+    { "type": "color", "name": "color", "label": "Color" },
+    { "type": "upload", "name": "documents", "label": "Documents", "multiple": true, "maxFiles": 3, "maxSize": 5000000, "accept": [".pdf", "image/*"] },
+    { "type": "hidden", "name": "source", "default": "newsletter" },
+    { "type": "sourceCode", "name": "script", "label": "Script", "mode": "json", "gutter": true, "height": 140 },
+    { "type": "signature", "name": "signature", "label": "Signature", "height": "140px" }
+  ] },
+  "value": {
+    "code": "ABC123", "message": "Hello\nworld", "email": "ada@example.com", "phone": "+49 30 1234", "website": "https://example.com",
+    "password": "correct horse", "query": "tea", "price": 3.5, "volume": 40, "width": "12px", "day": "2026-12-24", "start": "18:30",
+    "appointment": "2026-12-24T18:30", "month": "2026-12", "week": "2026-W52", "color": "#d97706",
+    "documents": [{ "name": "a.txt", "type": "text/plain", "size": 2, "data": "data:text/plain;base64,aGk=" }],
+    "source": "newsletter", "script": "{}"
+  }
+}
+```
+
+## Reference: choices
+
+| Type | Value | Own properties |
+|------|-------|----------------|
+| `checkbox` | `true` or `false` | `controlLabel`: the text next to the box. `label` is the heading above and can be left out |
+| `switch` | `true` or `false` | `controlLabel` |
+| `multipleChoice` | `"red"` | `options`, `layout` (`"vertical"` or `"horizontal"`), `other: true` adds a free text |
+| `checkboxes` | `["red", "blue"]` | `options`, `layout`, `other` |
+| `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
+| `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
+| `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
+| `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
+| `images` | `"cat"`, with `multiple` `["cat"]` | `images`: `[{ "value", "src", "label", "alt" }]`, `multiple`, `columnWidth`, `minColumns`, `maxColumns` |
+| `locale` | `"en-us"` | No `options`: the languages are built in |
+| `timezone` | `"Europe/Berlin"` | No `options` |
+| `currency` | `"EUR"` | No `options` |
+
+`layout` of `multipleChoice` and `checkboxes` is a word, not a layout object.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "checkbox", "name": "terms", "controlLabel": "I accept the terms", "required": true },
+    { "type": "switch", "name": "reminders", "label": "Reminders", "controlLabel": "Send me reminders" },
+    { "type": "multipleChoice", "name": "size", "label": "Size", "layout": "horizontal", "options": [{ "label": "S", "value": "s" }, { "label": "M", "value": "m" }] },
+    { "type": "multipleChoice", "name": "found", "label": "How did you find us?", "other": true, "options": [{ "label": "Search", "value": "search" }, { "label": "Friends", "value": "friends" }] },
+    { "type": "checkboxes", "name": "days", "label": "Days", "options": [{ "label": "Monday", "value": "mon" }, { "label": "Tuesday", "value": "tue" }] },
+    { "type": "select", "name": "country", "label": "Country", "searchThreshold": 10, "options": [{ "label": "Germany", "value": "de" }, { "label": "France", "value": "fr" }] },
+    { "type": "list", "name": "skills", "label": "Skills", "multiselect": true, "options": [{ "label": "Cooking", "value": "cooking" }, { "label": "Singing", "value": "singing" }] },
+    { "type": "combobox", "name": "city", "label": "City", "options": [{ "label": "Berlin", "value": "berlin" }, { "label": "Paris", "value": "paris" }] },
+    { "type": "toggle", "name": "align", "label": "Alignment", "buttons": [{ "name": "left", "text": "Left" }, { "name": "right", "text": "Right" }] },
+    { "type": "images", "name": "pet", "label": "Pet", "images": [{ "value": "cat", "label": "Cat", "src": "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }] },
+    { "type": "locale", "name": "language", "label": "Language" },
+    { "type": "timezone", "name": "timezone", "label": "Time zone" },
+    { "type": "currency", "name": "currency", "label": "Currency" }
+  ] },
+  "value": { "terms": true, "reminders": false, "size": "m", "found": "A poster", "days": ["mon"], "country": "de", "skills": ["cooking"], "city": "Hamburg", "align": "left", "pet": "cat", "language": "en-us", "timezone": "Europe/Berlin", "currency": "EUR" }
+}
+```
+
+## Reference: display
+
+These show something and do not ask for anything. `label` and the `...Format`
+types display the value stored under their `name`, or their `default`.
+
+| Type | Shows | Own properties |
+|------|-------|----------------|
+| `title` | `label` as heading, `helpText` below it | |
+| `markdown` | Formatted text from `default`. Scripts and styles are removed | |
+| `label` | Text | `wrap`: `"wrap"` for long texts |
+| `numberFormat` | A formatted number | `locale`, `style` (`"decimal"`, `"percent"`), `useGrouping`, `signDisplay` |
+| `currencyFormat` | An amount | `currency` (`"EUR"`), `locale`, `currencyDisplay` |
+| `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
+| `image` | A picture | `url` (required), `alt`, `width`, `align` |
+| `youtube` | A video | `url` (required), `width`, `align` |
+| `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |
+| `button` | A button | see below |
+
+Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
+for the main action, `icon`, `tooltip`, `disabled`, `confirm: true` with
+`confirmationMessage` to ask before the action. The application handles other
+buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "title", "label": "Your order", "helpText": "Check it before you send it" },
+    { "type": "markdown", "default": "Delivery takes **3 days**. See the [terms](https://example.com/terms)." },
+    { "type": "label", "name": "customer", "label": "Customer", "wrap": "wrap" },
+    { "type": "numberFormat", "name": "discount", "label": "Discount", "style": "percent" },
+    { "type": "currencyFormat", "name": "total", "label": "Total", "currency": "EUR" },
+    { "type": "dateFormat", "name": "ordered", "label": "Ordered on", "dateStyle": "long" },
+    { "type": "image", "url": "data:image/gif;base64,R0lGODlhAQABAAAAACw=", "alt": "Our shop", "width": "200px", "align": "center" },
+    { "type": "button", "name": "delete", "text": "Delete", "confirm": true, "confirmationMessage": "Delete the order?" },
+    { "type": "button", "text": "Start over", "buttonType": "reset" },
+    { "type": "button", "text": "Order", "buttonType": "submit", "theme": "primary" }
+  ] },
+  "value": { "customer": "Ada Lovelace", "discount": 0.1, "total": 99.5, "ordered": "2026-12-24" }
+}
+```
+
+A video: `{ "type": "youtube", "label": "Introduction", "url": "https://www.youtube.com/watch?v=VIDEO_ID" }`.
+
+## Reference: containers
+
+All containers can be nested in each other. `layout` is explained below.
+
+| Type | Value | Own properties |
+|------|-------|----------------|
+| `form` | with a name `{ ... }` | `fields`, `layout`. Groups fields, `label` is the heading |
+| `panel` | with a name `{ ... }` | `fields`, `layout`, `icon`. A group with a header |
+| `optionalSection` | with a name `{ ... }`, or nothing while it is off | `control` (`"checkbox"` or `"switch"`), `controlLabel`, `fields`, `layout` |
+| `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected |
+| `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`, `sortable`. Needs a name |
+| `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
+| `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
+| `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
+| `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `pageLength`, `selectable`, `key`. Needs a name |
+| `responsivePanel` | with a name `{ ... }` | `first`, `second`: two forms side by side, or as tabs if there is no room. Give both a `label` |
+| `horizontalSplitPanel`, `verticalSplitPanel` | with a name `{ ... }` | `first`, `second`: two forms with a movable divider |
+
+A **selection** is a form with `label` and `value`:
+`{ "label": "By card", "value": "card", "fields": [...], "layout": {...} }`. If it has a
+`name`, its fields are nested under that name; usually leave it out.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "form", "name": "company", "label": "Company", "fields": [{ "type": "string", "name": "title", "label": "Name of the company" }] },
+    { "type": "form", "fields": [{ "type": "string", "name": "note", "label": "A group without a name" }] },
+    { "type": "panel", "name": "contact", "label": "Contact", "fields": [{ "type": "email", "name": "email", "label": "Email" }] },
+    { "type": "optionalSection", "name": "shipping", "control": "checkbox", "controlLabel": "Ship to a different address", "fields": [
+      { "type": "string", "name": "street", "label": "Street", "required": true }
+    ] },
+    { "type": "selectableSection", "name": "payment", "label": "Payment", "key": "method", "control": "multipleChoice", "selections": [
+      { "label": "Invoice", "value": "invoice", "fields": [{ "type": "string", "name": "vatId", "label": "VAT ID" }] },
+      { "label": "Bank transfer", "value": "transfer", "fields": [{ "type": "string", "name": "iban", "label": "IBAN", "required": true }] }
+    ] },
+    { "type": "repeatingSection", "name": "guests", "label": "Guests", "min": 1, "max": 4, "sortable": true, "fields": [
+      { "type": "string", "name": "name", "label": "Name", "required": true }
+    ] },
+    { "type": "tabs", "selections": [
+      { "label": "Food", "value": "food", "fields": [{ "type": "string", "name": "dish", "label": "Favourite dish" }] },
+      { "label": "Drinks", "value": "drinks", "fields": [{ "type": "string", "name": "drink", "label": "Favourite drink" }] }
+    ] },
+    { "type": "popupSection", "name": "filter", "trigger": { "type": "button", "text": "Filter" }, "fields": [{ "type": "string", "name": "text", "label": "Contains" }] },
+    { "type": "dialogSection", "name": "details", "header": "Details", "width": "24em", "trigger": { "type": "button", "text": "Edit details" },
+      "actions": [{ "type": "button", "name": "ok", "text": "OK", "theme": "primary" }, { "type": "button", "name": "cancel", "text": "Cancel" }],
+      "fields": [{ "type": "text", "name": "remark", "label": "Remark" }] },
+    { "type": "responsivePanel", "name": "both", "first": { "label": "Left", "fields": [{ "type": "string", "name": "a", "label": "A" }] }, "second": { "label": "Right", "fields": [{ "type": "string", "name": "b", "label": "B" }] } },
+    { "type": "horizontalSplitPanel", "name": "columns", "first": { "fields": [{ "type": "string", "name": "a", "label": "A" }] }, "second": { "fields": [{ "type": "string", "name": "b", "label": "B" }] } },
+    { "type": "verticalSplitPanel", "name": "rows", "first": { "fields": [{ "type": "string", "name": "a", "label": "A" }] }, "second": { "fields": [{ "type": "string", "name": "b", "label": "B" }] } }
+  ] },
+  "value": {
+    "company": { "title": "Engines Ltd" }, "note": "part of the enclosing form", "contact": { "email": "ada@example.com" },
+    "shipping": { "street": "Main Street 1" }, "payment": { "method": "transfer", "iban": "DE00" },
+    "guests": [{ "name": "Ada" }, { "name": "Charles" }], "dish": "Pasta", "drink": "Tea",
+    "filter": { "text": "x" }, "details": { "remark": "y" }, "both": { "a": "1", "b": "2" }, "columns": { "a": "1", "b": "2" }, "rows": { "a": "1", "b": "2" }
+  }
+}
+```
+
+Dialogs: the action named `cancel` restores the previous answers. Every other
+action validates the dialog, closes it and fires a `click` event.
+
+### Tables
+
+`fields` describe the cells, the columns are part of the layout. A column is
+only shown with `"visible": true`. The rows are in `data`.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "table", "name": "invoice", "label": "Invoice", "pageLength": 10,
+      "layout": { "xs": { "formatter": "table", "columns": [
+        { "field": "item", "visible": true, "sortable": true, "searchable": true },
+        { "field": "amount", "visible": true, "sortable": true, "horizontal": "right" }
+      ] } },
+      "fields": [
+        { "type": "string", "name": "item", "label": "Item" },
+        { "type": "number", "name": "amount", "label": "Amount", "min": 1 }
+      ] }
+  ] },
+  "value": { "invoice": { "data": [{ "item": "Coffee", "amount": 2 }, { "item": "Tea", "amount": 1 }] } }
+}
+```
+
+Users can edit, sort and search rows but not add or remove them. Use a
+`repeatingSection` for that. For a table that only displays, use `label` and the
+`...Format` types as cells.
+
+## Reference: compound fields
+
+| Type | Value | Own properties |
+|------|-------|----------------|
+| `name` | `{ "givenName", "familyName" }`, plus `prefix`, `additionalName`, `suffix` | `includePrefix`, `includeAdditionalName`, `includeSuffix` |
+| `address` | `{ "addressLine1", "addressLine2", "city", "postalCode", "state", "country" }` | `includeAddressLine1`, `includeAddressLine2`, `includeCity`, `includePostalCode`, `includeState`, `includeCountry`, and a label for each: `labelCity`, ... |
+
+An `address` **shows nothing without `include...`**. The parts cannot be marked as
+required: use single fields if they have to be.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "name", "name": "person", "label": "Name" },
+    { "type": "address", "name": "address", "label": "Address", "includeAddressLine1": true, "includePostalCode": true, "includeCity": true, "labelCity": "Town" }
+  ] },
+  "value": { "person": { "givenName": "Ada", "familyName": "Lovelace" }, "address": { "addressLine1": "Main Street 1", "postalCode": "12345", "city": "London" } }
+}
+```
+
+## Layouts
+
+`layout` belongs to `form` and the other containers with `fields`. It maps sizes
+to layouts. A size without a layout uses the next smaller one, so **always define
+`xs`** and add `m` or `l` for wider forms. The size depends on the width of the
+form, not of the window: `xs` below 320 pixels, `s` below 568, `m` below 768, `l`
+below 1024, `xl` above.
+
+| `formatter` | Properties |
+|-------------|------------|
+| `columns` | `columns`: relative widths, `[1]`, `[1, 1]`, `[2, 1]`. The fields fill the columns row by row |
+| `areas` | `columns` as above and `areas`: one string per row with the names of the fields, the same name again to span columns, `.` for an empty cell. Every field has to appear |
+| `flex` | `direction` (`"horizontal"`, `"vertical"`), `horizontal` (`"left"`, `"center"`, `"right"`, `"expand"`), `vertical`, `wrap` (`"wrap"`), `grow`: `{ "<name>": 1 }` |
+| `table` | Only for the `table` field |
+
+All: `gaps`, `padding` and `margin` with `"none"`, `"narrow"` or `"wide"`;
+`border` (`"sharp"`, `"soft"`), `elevation` (0 to 3). Use `padding` on the outermost
+form only.
+
+In `areas` a field without a name is addressed by its type and a counter:
+`button0` is the first button without a name, `title0` the first title.
+
+```json
+{
+  "definition": {
+    "type": "form",
+    "layout": {
+      "xs": { "formatter": "columns", "columns": [1], "gaps": "narrow", "padding": "wide" },
+      "m": { "formatter": "areas", "columns": [1, 1, 1], "gaps": "wide", "padding": "wide", "areas": [
+        "title0 title0 title0",
+        "firstName lastName lastName",
+        "message message message",
+        ". . button0"
+      ] }
+    },
+    "fields": [
+      { "type": "title", "label": "Contact" },
+      { "type": "string", "name": "firstName", "label": "First name" },
+      { "type": "string", "name": "lastName", "label": "Last name" },
+      { "type": "text", "name": "message", "label": "Message" },
+      { "type": "button", "text": "Send", "buttonType": "submit", "theme": "primary" }
+    ]
+  },
+  "value": { "firstName": "Ada" }
+}
+```
+
+## Working with a form in code
+
+Paths address nested answers: `address.city`, `guests[0].name`.
+
+| Call or event | Purpose |
+|---------------|---------|
+| `form.value` | The current answers |
+| `form.getValue(path)`, `form.setValue(path, value)` | Read or change one answer |
+| `form.reportValidity()` | Shows all errors, returns `true` if the form is valid |
+| `form.setCustomValidity(new InvalidErrors([[path, new InvalidError("text", true)]]))` | Shows errors found by the server |
+| `form.reset()` | Restores the initial answers |
+| `submit` event | `detail.value`. Only for valid forms |
+| `change` event | `detail.name` is the path of the changed field, `detail.value` the value of the form |
+| `click` event | `detail.name` is the path of the button |
+
+Set `form.definition` and `form.value` to new objects to change them. Formsey does
+not notice changes inside of an object that is already set.
+
+## Common mistakes
+
+| Wrong | Right |
+|-------|-------|
+| `"type": "textarea"`, `"dropdown"`, `"radio"`, `"boolean"`, `"file"`, `"tel"`, `"integer"` | `text`, `select`, `multipleChoice`, `checkbox`, `upload`, `phone`, `number` |
+| `"options": ["Red", "Green"]` | `[{ "label": "Red", "value": "red" }, ...]` |
+| `toggle` with `options` | `buttons` with `name` and `text` |
+| `image` with `src` | `url`. Only the entries of `images` have `src` |
+| `"accept": ".pdf"` | `[".pdf"]` |
+| `"minLength"`, `"maxLength"` | `minlength`, `maxlength` |
+| `label` for the text next to a checkbox | `controlLabel` |
+| Prices with `number` but without `step` | `"step": 0.01` |
+| `tabs` with `fields` | `selections`, each with its own `fields` |
+| A button without `buttonType` to send the form | `"buttonType": "submit"` |
+| A layout with `m` but without `xs` | Define `xs` as well |
+
+## Check before you finish
+
+- Every `type` appears in this file, every answer has a unique `name` and a `label`.
+- Choices have `options` with `label` and `value`, `toggle` and `numberUnit` have `buttons`.
+- Only answers that are really needed are `required`.
+- `areas` contain every field, and there is a layout for `xs`.
+- There is exactly one primary submit button.

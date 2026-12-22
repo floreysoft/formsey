@@ -110,7 +110,9 @@ registerFormatter("areas", {
     const alignment = layout.alignments?.filter(alignment => alignment.area == name)?.[0]
     const horizontal = alignment?.horizontal
     const vertical = alignment?.vertical
-    return `grid-area:_${name};align-self:${vertical == "top" ? "start" : vertical == "bottom" ? "end" : vertical == "middle" ? "center" : "stretch"};justify-self:${horizontal == "left" ? "start" : horizontal == "right" ? "end" : horizontal == "center" ? "center" : "stretch"}`
+    // Fields that have not been placed get a row of their own, otherwise they would cover each other
+    const placed = layout.areas?.some(row => row.split(/\s+/).includes(name))
+    return `${placed ? `grid-area:_${name}` : "grid-column:1/-1"};align-self:${vertical == "top" ? "start" : vertical == "bottom" ? "end" : vertical == "middle" ? "center" : "stretch"};justify-self:${horizontal == "left" ? "start" : horizontal == "right" ? "end" : horizontal == "center" ? "center" : "stretch"}`
   }
 })
 registerFormatter("flex", {

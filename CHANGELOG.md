@@ -31,8 +31,12 @@ All packages have the same version and are licensed under MIT.
 - Popups use the Popover API and dialogs the `<dialog>` element, so they are
   neither clipped nor covered. They close on Escape and give the focus back.
 - Forms look complete without theme settings.
+- Fields without a name do not show the value of the whole form, and fields that
+  are missing in an "areas" layout do not cover each other.
 - The texts of Formsey are available in English and German.
 - `migrateDefinition()` upgrades definitions of older versions.
+- `@formsey/core` contains `AI-GUIDE.md`, a guide to all field types for AI agents
+  that create forms.
 - Markdown is sanitized. YouTube videos are embedded without cookies.
 
 ### Development

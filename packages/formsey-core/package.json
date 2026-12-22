@@ -43,7 +43,8 @@
     "/*.js.map",
     "/*.d.ts",
     "/*.d.ts.map",
-    "!/rollup.config.js"
+    "!/rollup.config.js",
+    "/AI-GUIDE.md"
   ],
   "dependencies": {
     "@floreysoft/icon": "^0.6.0",

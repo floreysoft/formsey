@@ -1,5 +1,14 @@
 import { expect } from "@open-wc/testing";
-import { clone, containsPath, getLibrary, getPath, joinPath, MESSAGES, migrateDefinition, registerMessages, relativePath, setLanguage, setPath, splitPath, translate } from "../index";
+import { clone, containsPath, getFormatter, getLibrary, getPath, joinPath, MESSAGES, migrateDefinition, registerMessages, relativePath, setLanguage, setPath, splitPath, translate } from "../index";
+
+describe("areas layout", () => {
+  it("gives fields that have not been placed a row of their own", () => {
+    const fields = [{ type: "string", name: "a" }, { type: "string", name: "ab" }]
+    const style = (i: number) => getFormatter("areas")!.fieldStyle!({ formatter: "areas", columns: [12], areas: ["ab ."] } as any, fields[i], fields, i)
+    expect(style(0)).to.contain("grid-column:1/-1")
+    expect(style(1)).to.contain("grid-area:_ab")
+  })
+})
 
 describe("paths", () => {
   it("splits and joins paths", () => {

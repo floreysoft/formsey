@@ -6,7 +6,7 @@ import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
 import { LabeledField } from "./LabeledField";
 import { LayoutController } from "./LayoutController";
 import type { Layout } from "./Layouts";
-import { Components, customField, fieldTemplate, findComponent, getFormatter, getLibrary, Resources } from './Registry';
+import { Components, customField, fieldTemplate, findComponent, getFormatter, getLibrary, Library, Resources } from './Registry';
 
 export { DEFAULT_BREAKPOINTS, SUPPORTED_BREAKPOINTS } from './Layouts';
 
@@ -30,6 +30,11 @@ export function removeDeletedFields(components: Components, definition: FormDefi
   } else {
     return value
   }
+}
+
+/** Fields without a name only get the value of the enclosing form if they have nested fields. */
+function isContainer(field: FieldDefinition, library?: Library): boolean {
+  return !!field.type && !!findComponent(field.type, library)?.nestedFields
 }
 
 function addDefinedFields(components: Components, fields: FieldDefinition[], value: { [key: string]: any }, newValue: { [key: string]: any }) {
@@ -92,7 +97,7 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     const layout = this.layoutController.layout
     const formatter = layout?.formatter ? getFormatter(layout.formatter) : undefined
     this.definition?.fields?.forEach((field, index) => {
-      const value = this.value && field.name ? this.value[field.name] : this.value
+      const value = field.name ? this.value?.[field.name] : isContainer(field, this.library) ? this.value : undefined
       const fieldTemplate = createField({ library: this.library, context: this.context, settings: this.settings, definition: field, value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.changed, clickHandler: this.clicked, invalidHandler: this.invalid })
       if (fieldTemplate) {
         if (field.type == "hidden") {

@@ -88,6 +88,17 @@ form.settings = {
 | [`@formsey/fields-vaadin`](packages/formsey-fields-vaadin) | The "vaadin" library: input fields rendered with Vaadin components. |
 | [`formsey`](packages/formsey) | All native fields in one package, plus the bundle for the use without a build step. |
 
+## All field types, and forms written by AI agents
+
+[AI-GUIDE.md](packages/formsey-core/AI-GUIDE.md) lists every field type with its
+properties and the format of its value, and tells which one to choose. It is
+written for AI agents that create forms and is part of `@formsey/core`, so a line
+like this in the `AGENTS.md` or `CLAUDE.md` of your project is enough:
+
+```markdown
+Before you create or change a form, read node_modules/@formsey/core/AI-GUIDE.md.
+```
+
 ## Concepts
 
 ### Definitions and values

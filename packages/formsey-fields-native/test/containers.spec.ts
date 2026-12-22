@@ -106,6 +106,11 @@ describe("sections", () => {
 })
 
 describe("paths", () => {
+  it("does not show the value of the form in a field without a name", async () => {
+    const form = await createForm([{ type: "string", label: "A" } as any, { type: "string", name: "b" } as any], { b: "x" })
+    expect(form.nestedFields()[0].nestedFields()[0].nestedFields().map(field => field.value)).to.deep.equal([undefined, "x"])
+  })
+
   it("finds the field with the name, not an unnamed field in it", async () => {
     const form = await createForm(["dialogSection", "popupSection", "form"].map((type, i) => ({ type, name: "x" + i, trigger: { type: "button", text: "Open" }, fields: [{ type: "button", text: "Unnamed" }, { type: "string", name: "a", label: "A" }] })))
     for (let i = 0; i < 3; i++) {

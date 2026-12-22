@@ -31,6 +31,9 @@ getLibrary("native").registerField("rating", "my-rating", "my-package/RatingFiel
 Definitions, layouts, events and validation are described in the
 [documentation of Formsey](https://github.com/floreysoft/formsey#readme).
 
+All field types with their properties and values are listed in
+[AI-GUIDE.md](AI-GUIDE.md), a guide for AI agents that create forms.
+
 ## License
 
 MIT
