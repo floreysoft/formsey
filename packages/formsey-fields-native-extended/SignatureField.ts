@@ -1,98 +1,151 @@
-import { LabeledField, SignatureFieldDefinition } from '@formsey/core';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { html, PropertyValues } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customField, getLibrary, LabeledField, SignatureFieldDefinition, translate } from '@formsey/core';
+import { html, PropertyValues, TemplateResult } from "lit";
+import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import SignaturePad from 'signature_pad';
 
 /**
  * `<formsey-signature>`, field type `signature`: A canvas to draw a signature.
- * The value is a PNG data URL.
+ * The value is a PNG data URL or undefined if there is no signature.
+ *
+ * @cssprop --formsey-signature-pen-color
  */
-@customElement("formsey-signature")
+@customField("formsey-signature")
 export class SignatureField extends LabeledField<SignatureFieldDefinition, string> {
+  static group = true
+
   @property({ type: String })
   value: string | undefined
 
-  @property({ type: Object })
-  width: Number = 0
+  private pad: SignaturePad | undefined
+  /** The value currently visible on the canvas. */
+  private drawn: string | undefined
+  private resizeObserver = new ResizeObserver(() => this.layout())
 
-  @property({ type: Object })
-  height: Number = 0
+  /** The canvas the user draws on. */
+  get canvas(): HTMLCanvasElement | null {
+    return this.renderRoot?.querySelector("canvas") ?? null
+  }
 
-  signaturePad: SignaturePad | undefined
+  protected renderField(): TemplateResult {
+    const size = { width: this.definition?.width || "100%", height: this.definition?.height || "100px" }
+    return html`<div class="input" style=${styleMap(size)}><canvas tabindex=${this.disabled ? -1 : 0} role="img" aria-label=${this.canvasLabel} aria-describedby=${ifDefined(this.describedBy)} @focus=${this.focused} @blur=${this.blurred}></canvas>${this.locked || !this.value ? undefined : html`<button type="button" class="clear" title=${translate("formsey.signature.clear")} aria-label=${translate("formsey.signature.clear")} @click=${this.clear}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4v-4h-8v4h-8v4h24v-4zM24 10v16h-4v-16h-2v16h-4v-16h-2v16h-4v-16h-2v17c0 2 1 3 3 3h14c2 0 3-1 3-3v-17h-2z"></path></svg></button>`}</div>`
+  }
 
-  @query("#signature-pad")
-  canvas: HTMLCanvasElement | undefined
+  private get canvasLabel(): string {
+    const label = this.definition?.label
+    return [typeof label === "string" ? label : this.accessibleName, translate("formsey.signature.canvas")].filter(Boolean).join(": ")
+  }
 
-  private resizeObserver: ResizeObserver
+  connectedCallback() {
+    super.connectedCallback()
+    if (this.hasUpdated) {
+      this.attach()
+    }
+  }
 
-  constructor() {
-    super()
-    this.resizeObserver = new ResizeObserver((entries: any, observer: any) => {
-      for (const entry of entries) {
-        this.layout(entry.contentRect.width, entry.contentRect.height)
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    this.resizeObserver.disconnect()
+    this.pad?.off()
+    this.pad = undefined
+  }
+
+  protected updated(changedProperties: PropertyValues) {
+    super.updated(changedProperties)
+    if (!this.pad) {
+      this.attach()
+      return
+    }
+    this.updatePad()
+    if (this.value !== this.drawn) {
+      this.draw()
+    }
+  }
+
+  private attach() {
+    const canvas = this.canvas
+    if (canvas && this.isConnected) {
+      this.pad = new SignaturePad(canvas)
+      this.pad.addEventListener("endStroke", this.strokeEnded)
+      this.updatePad()
+      this.resizeObserver.observe(canvas)
+      this.layout()
+    }
+  }
+
+  private updatePad() {
+    if (this.pad) {
+      this.pad.penColor = getComputedStyle(this).getPropertyValue('--formsey-signature-pen-color').trim() || "black"
+      // The pad adds its listeners again on every call
+      this.pad.off()
+      if (!this.locked) {
+        this.pad.on()
       }
-    });
-  }
-
-  renderField() {
-    if (this.definition) {
-      let fieldstyle = `width:${(this.definition.width && this.definition.width.length > 0) ? this.definition.width : "100%"};height:${(this.definition.height && this.definition.height.length > 0) ? this.definition.height : "100px"}`;
-      return html`<div class="input" style="${fieldstyle}"><canvas id="signature-pad" tabindex="0" @focus="${this.focused}" @blur="${this.blurred}"></canvas><svg viewBox="0 0 32 32" @click="${this.clear}"><title>Clear</title><path d="M20 4v-4h-8v4h-8v4h24v-4zM24 10v16h-4v-16h-2v16h-4v-16h-2v16h-4v-16h-2v17c0 2 1 3 3 3h14c2 0 3-1 3-3v-17h-2z"></path></svg></div>`;
     }
   }
 
-  firstUpdated() {
-    if (this.canvas) {
-      this.signaturePad = new SignaturePad(this.canvas);
-      this.signaturePad.on();
-      this.signaturePad.addEventListener("endStroke", () => this.onStrokeEnd());
-      this.resizeObserver.observe(this.canvas)
-    }
-  }
-
-  updated(changedProperties: PropertyValues) {
-    if (changedProperties.has("settings")) {
-      const penColor = window.getComputedStyle(this).getPropertyValue('--formsey-signature-pen-color')
-      if (this.signaturePad && penColor) {
-        this.signaturePad.penColor = penColor
+  /** Adapts the resolution of the canvas to its size. This erases the canvas, so the value is drawn again. */
+  private layout() {
+    const canvas = this.canvas
+    if (canvas && this.pad && canvas.offsetWidth > 0) {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1)
+      const width = Math.round(canvas.offsetWidth * ratio)
+      const height = Math.round(canvas.offsetHeight * ratio)
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+        canvas.getContext("2d")!.scale(ratio, ratio)
+        this.draw()
       }
     }
   }
 
-  focusField() {
-    if (this.canvas) {
-      this.canvas.focus()
+  /** Draws the value in its original proportions. */
+  private async draw() {
+    const value = this.value
+    const pad = this.pad
+    this.drawn = value
+    pad?.clear()
+    // Anything but a data URL would make the canvas unreadable
+    if (!pad || !value?.startsWith("data:image/")) {
+      return
+    }
+    const image = new Image()
+    image.src = value
+    try {
+      await image.decode()
+    } catch {
+      console.error("The value of the signature field is not a valid image")
+      return
+    }
+    const canvas = this.canvas
+    if (canvas && this.pad === pad && this.value === value && image.naturalWidth && image.naturalHeight) {
+      const scale = Math.min(canvas.offsetWidth / image.naturalWidth, canvas.offsetHeight / image.naturalHeight)
+      pad.clear()
+      canvas.getContext("2d")!.drawImage(image, 0, 0, image.naturalWidth * scale, image.naturalHeight * scale)
     }
   }
 
-  layout(width: number, height: number) {
-    if (this.canvas) {
-      var ratio = Math.max(window.devicePixelRatio || 1, 1);
-      this.canvas.width = width * ratio;
-      this.canvas.height = height * ratio;
-      this.canvas.getContext("2d")!.scale(ratio, ratio);
-      setTimeout(() => { this.signaturePad?.clear() }, 1);
-    }
+  protected focusControl(): boolean {
+    this.canvas?.focus()
+    return !!this.canvas && !this.disabled
   }
 
   protected clear(e: Event) {
-    this.signaturePad?.clear();
-    this.value = "";
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+    e.stopPropagation()
+    this.pad?.clear()
+    this.drawn = undefined
+    this.commit(undefined)
+    // The button disappears
+    this.canvas?.focus()
   }
 
-  protected onStrokeEnd() {
-    this.value = this.signaturePad?.toDataURL();
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  private strokeEnded = () => {
+    this.drawn = this.pad?.toDataURL()
+    this.commit(this.drawn)
   }
 }
 
-getLibrary("native").registerComponent("signature", {
-  importPath: "@formsey/fields-native-extended/SignatureField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<SignatureFieldDefinition, string>) => {
-    return html`<formsey-signature id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-signature>`
-  }
-})
+getLibrary("native").registerField("signature", "formsey-signature", "@formsey/fields-native-extended/SignatureField")

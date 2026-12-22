@@ -1,77 +1,46 @@
-import { KEYCODE, walkAndFocus } from "@floreysoft/utils";
-import { LabeledField } from '@formsey/core';
-import { ToggleFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getIcon, getLibrary, Resources } from '@formsey/core/Registry';
-import { FieldChangeEvent } from '@formsey/core/Events';
+import { customField, getLibrary, LabeledField, resolveIcon, ToggleFieldDefinition, translate } from '@formsey/core';
 import { html } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { property } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-
-function assertIsDefined<T>(val: T): asserts val is NonNullable<T> {
-  if (val === undefined || val === null) {
-    throw new Error(
-      `Expected 'val' to be defined, but received ${val}`
-    );
-  }
-}
+import { moveFocus } from './helpers';
 
 /**
  * `<formsey-toggle>`, field type `toggle`: A group of buttons of which one is
- * selected.
+ * selected. Unless the field is required, a click on the selected button clears
+ * the value.
  */
-@customElement("formsey-toggle")
+@customField("formsey-toggle")
 export class ToggleField extends LabeledField<ToggleFieldDefinition, string> {
-  @property({ converter: String })
+  static group = true
+
+  @property({ type: String })
   value: string | undefined
 
   renderField() {
-    assertIsDefined(this.definition)
-    const buttons = []
-    for (let i = 0; i < this.definition.buttons?.length; i++) {
-      const button = this.definition.buttons[i]
-      const icon = typeof button.icon == "string" ? getIcon(button.icon as string) : button.icon
-      const text = button.text ? html`<span>${button.text}</span>` : undefined
-      buttons.push(html`<button type="button" class=${classMap({ left: button?.align == "left" })} ?selected=${button.name == this.value} ?disabled=${this.definition.disabled} @click=${(e: Event) => this.select(e, button.name)} @keydown=${this.keyDown}>${icon}${text}</button>`)
-    }
-    return html`<div @select=${this.select}>${buttons}</div>`
+    return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} @keydown=${this.keyDown}>${this.definition?.buttons?.map(button => {
+      const selected = button.name === this.value
+      const name = button.text ? undefined : button.ariaLabel || button.tooltip || (typeof button.icon == "string" ? button.icon : button.name)
+      return html`<button type="button" class=${classMap({ left: button.align == "left" })} title=${ifDefined(button.tooltip)} aria-label=${ifDefined(name)} aria-pressed=${selected ? "true" : "false"} ?selected=${selected} ?disabled=${this.locked || button.disabled} @click=${(e: Event) => this.select(e, button.name)} @focus=${this.focused} @blur=${this.blurred}>${resolveIcon(button.icon)}${button.text ? html`<span>${button.text}</span>` : undefined}</button>`
+    })}</div>`
+  }
+
+  protected get requiredMessage() {
+    return translate("formsey.requiredSelection")
   }
 
   private select(e: Event, value?: string) {
     e.stopPropagation()
-    if (!this.definition?.required && this.value == value) {
-      this.value = undefined
-    } else {
-      this.value = value
+    if (this.value !== value) {
+      this.commit(value)
+    } else if (!this.required) {
+      this.commit(undefined)
     }
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
   }
 
   private keyDown(e: KeyboardEvent) {
-    if (!e.ctrlKey && !e.altKey) {
-      switch (e.keyCode) {
-        case KEYCODE.LEFT:
-          if (!walkAndFocus((<HTMLElement>e.currentTarget), "l")) {
-            this.dispatchEvent(new CustomEvent('focusLeft', { bubbles: true, composed: true }))
-          }
-          break;
-        case KEYCODE.RIGHT:
-          if (!walkAndFocus((<HTMLElement>e.currentTarget), "r")) {
-            this.dispatchEvent(new CustomEvent('focusRight', { bubbles: true, composed: true }))
-          }
-          break
-        case KEYCODE.UP:
-          break
-        case KEYCODE.DOWN:
-          break
-      }
-    }
+    moveFocus(e, [...this.renderRoot.querySelectorAll("button")])
   }
 }
 
-getLibrary("native").registerComponent("toggle", {
-  importPath: "@formsey/fields-native/ToggleField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<ToggleFieldDefinition, string>) => {
-    return html`<formsey-toggle id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-toggle>`
-  }
-})
+getLibrary("native").registerField("toggle", "formsey-toggle", "@formsey/fields-native/ToggleField")

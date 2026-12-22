@@ -2,35 +2,43 @@
 // used as a type and is therefore removed by the compiler.
 import '@floreysoft/ace';
 import type { Ace } from '@floreysoft/ace';
-import { FieldInputEvent, InputFieldDefinition, LabeledField } from '@formsey/core';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customField, getLibrary, InputFieldDefinition, LabeledField } from '@formsey/core';
+import { html, TemplateResult } from "lit";
+import { property, query } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-
+import { styleMap } from 'lit/directives/style-map.js';
 
 export interface SourceCodeFieldDefinition extends InputFieldDefinition {
+  /** Ace theme. The default takes its colors from the theme of the form. */
   theme?: string
+  /** Language mode of Ace, e.g. "json". */
   mode?: string
+  /** Show line numbers. */
   gutter?: boolean
+  /** Height in pixels. */
   height?: number
 }
+
 /**
  * `<formsey-sourcecode>`, field type `sourceCode`: A code editor based on Ace.
  * Ace loads its modes and themes from `/ace`, see the README.
  */
-@customElement("formsey-sourcecode")
+@customField("formsey-sourcecode")
 export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, string> {
+  static group = true
+
   @property({ type: String })
   value: string | undefined
 
   @query("fs-ace")
   editor: Ace | undefined
 
-  protected renderField() {
-    if (this.definition) {
-      return html`
+  /** The value when the editor received the focus. */
+  private committed: string | undefined
+
+  protected renderField(): TemplateResult {
+    const { height, gutter, mode, theme } = this.definition!
+    return html`
     <style>
       fs-ace {
         flex-grow: 1;
@@ -49,32 +57,38 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
         --fs-token-variable: var(--formsey-palette-4);
         --fs-marker-step: var(--formsey-palette-4);
         --fs-marker-stack: var(--formsey-palette-4);
-        --fs-marker-selection: var(--formsey-shade);
-        --fs-marker-selected-word: var(--formsey-shade);
-        --fs-token-constant: var(--formsey-text);
-        --fs-text-color: var(--formsey-color);
+        --fs-marker-selection: var(--formsey-shade, #80808040);
+        --fs-marker-selected-word: var(--formsey-shade, #80808040);
+        --fs-token-constant: var(--formsey-color, inherit);
+        --fs-text-color: var(--formsey-color, inherit);
     }
     </style>
-    <fs-ace class="input" style="min-height:${ifDefined(this.definition.height)}" .value=${this.value} ?gutter="${this.definition.gutter}" mode="${ifDefined(this.definition.mode)}" theme="${ifDefined(this.definition.theme)}" ?readonly="${this.definition.readonly}" @change=${this.changed} @focus="${this.focused}" @blur="${this.blurred}"></fs-ace>`;
-    }
+    <fs-ace class="input" role="group" style=${styleMap(height ? { "min-height": `${height}px` } : {})} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} .value=${this.value ?? ""} ?gutter=${gutter} mode=${ifDefined(mode)} theme=${ifDefined(theme)} ?readonly=${this.locked} @change=${this.typed} @focus=${this.entered} @blur=${this.left}></fs-ace>`
   }
 
-  focusField() {
-    if (this.editor) {
-      this.editor.focus()
-    }
+  protected focusControl(): boolean {
+    this.editor?.focus()
+    return !!this.editor
   }
 
-  protected changed(e: any) {
+  /** The editor reports every key stroke as a change. */
+  private typed(e: Event) {
     e.stopPropagation()
-    this.value = e.detail.value;
-    this.dispatchEvent(new FieldInputEvent(this.path(), this.value));
+    this.edit((<CustomEvent>e).detail.value || undefined)
+  }
+
+  private entered(e: Event) {
+    this.committed = this.value
+    this.focused(e)
+  }
+
+  private left(e: Event) {
+    if (this.value !== this.committed) {
+      this.committed = this.value
+      this.commit(this.value)
+    }
+    this.blurred(e)
   }
 }
 
-getLibrary("native").registerComponent("sourceCode", {
-  importPath: "@formsey/fields-native-extended/SourceCodeField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<SourceCodeFieldDefinition, string>) => {
-    return html`<formsey-sourcecode id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-sourcecode>`
-  }
-})
+getLibrary("native").registerField("sourceCode", "formsey-sourcecode", "@formsey/fields-native-extended/SourceCodeField")

@@ -1,12 +1,7 @@
-<p align="center">
-  <img src="https://www.formsey.com/assets/images/formsey.png" alt="Formsey" width="400" height="auto" />
-</p>
-<p align="center">
-  <a href="https://www.npmjs.com/package/@formsey/core"><img alt="NPM Version" src="https://img.shields.io/npm/v/@formsey/core.svg" height="20"/></a>
-  <a href="https://npmcharts.com/compare/@formsey/core?minimal=true"><img alt="Downloads per month" src="https://img.shields.io/npm/dm/@formsey/core.svg" height="20"/></a>
-</p>
-
 # Formsey
+
+[![npm](https://img.shields.io/npm/v/@formsey/core.svg)](https://www.npmjs.com/package/@formsey/core)
+[![license](https://img.shields.io/npm/l/@formsey/core.svg)](LICENSE)
 
 Responsive forms from JSON definitions, built with Web Components and [Lit](https://lit.dev).
 
@@ -16,8 +11,6 @@ and reports changes and validation errors through events. Layouts are
 responsive to the width of the form itself, not of the viewport, so the same
 form works in a sidebar and on a full page.
 
-Demo: <https://www.formsey.com>
-
 ## Quick start
 
 ```
@@ -25,6 +18,8 @@ npm install @formsey/fields-native
 ```
 
 ```html
+<!doctype html>
+<meta charset="utf-8">
 <formsey-form></formsey-form>
 
 <script type="module">
@@ -43,99 +38,55 @@ npm install @formsey/fields-native
       { type: "string", name: "firstName", label: "First name", required: true },
       { type: "string", name: "lastName", label: "Last name" },
       { type: "email", name: "email", label: "Email", helpText: "We will never share your address" },
-      { type: "button", name: "send", text: "Send", theme: "primary" }
+      { type: "button", buttonType: "submit", text: "Send", theme: "primary" }
     ]
   }
   form.value = { firstName: "Ada" }
 
   form.addEventListener('change', e => console.log(e.detail.name, 'changed', form.value))
-  form.addEventListener('click', e => {
-    if (e.detail.name == "send") form.reportValidity()
-  })
-  form.addEventListener('invalid', e => console.log('errors by field path', e.detail))
+  // Only fires if all fields are valid
+  form.addEventListener('submit', e => console.log('send', e.detail.value))
 </script>
 ```
 
-The native library has no built-in color palette. Pass theme settings to make
-it look right, see [demo/src/settings.ts](demo/src/settings.ts) for a complete
-example:
+### Without a build step
+
+The package `formsey` contains a bundle with all native fields and Lit:
+
+```html
+<script type="module" src="https://unpkg.com/formsey"></script>
+```
+
+Use the bundle on its own. An application that imports the packages as well
+would load Lit and the components twice.
+
+### Theme
+
+The form works without any settings and takes over the font and the text color
+of the page. Colors, fonts and spacing are CSS custom properties, set either on
+the page or with `settings`. See [demo/src/settings.ts](demo/src/settings.ts)
+for a complete example:
 
 ```js
 form.settings = {
-  mode: "light", // "light", "dark" or "auto"
+  mode: "auto", // "light" (default), "dark" or "auto" to follow the operating system
   colors: { light: { "--formsey-accent-color": "#d97706", /* ... */ }, dark: { /* ... */ } },
   fonts: { "--formsey-font": "14px system-ui" },
   spacing: { "--formsey-space-narrow": "8px", "--formsey-space-wide": "16px" }
 }
 ```
 
-## Running it locally
-
-Requirements: Node.js 20.19+ or 22.12+ (needed by Vite), npm 10 or newer, and
-a checkout of [floreysoft-components](https://github.com/floreysoft/floreysoft-components)
-next to this repository (see [Linked components](#linked-components)).
-
-```
-npm install
-npm start
-```
-
-This starts the playground at <http://localhost:5173>. It renders the example
-forms in [demo/src/examples.ts](demo/src/examples.ts) straight from the
-TypeScript sources of the packages, shows the live value and logs the events.
-Edit any file under `packages/` and the page reloads. The link
-"Material / Vaadin" opens a second page that renders a form with the two
-alternative field libraries.
-
-| Command | What it does |
-|---------|--------------|
-| `npm start` | Starts the playground with hot reload |
-| `npm test` | Runs the `*.spec.ts` files in headless Chrome (needs Chrome installed) |
-| `npm run test:watch` | Same, re-running on change |
-| `npm run typecheck` | Type checks all packages and the demo without writing files |
-| `npm run build:demo` | Production build of the playground into `demo/dist` |
-| `npm run compile` | Compiles the packages in place (`.js` and `.d.ts` next to each `.ts`), as published to npm |
-| `npm run rollup` | Compiles this repository and the linked components, then creates the minified CDN bundles in `packages/*/esm` |
-| `npm run clean` | Removes everything `compile` and `rollup` generated |
-
-## Linked components
-
-Formsey builds on the `@floreysoft/*` web components (icon, theme, splitter,
-Ace editor, utilities). They are developed in the repository
-`floreysoft-components`, which is expected next to this one:
-
-```
-floreysoft-components/
-formsey/
-```
-
-The `overrides` in the root [package.json](package.json) replace the published
-`@floreysoft/*` packages with links to that checkout, so `npm install` fails
-without it. Run `npm install` in `floreysoft-components` as well, the linked
-packages resolve their own dependencies there.
-
-The playground, the type check and the tests use the TypeScript sources of the
-components directly (through the export condition `@floreysoft/source`), so a
-change in a component shows up immediately. Only `npm run rollup` needs
-compiled components and takes care of that itself.
-
-To work against the versions published on npm instead, delete the `overrides`
-block and reinstall. Keep in mind that the components have to be published on
-Lit 3 for that.
-
 ## Packages
-
-This is an npm workspace. All packages live in `packages/`.
 
 | Package | Content |
 |---------|---------|
 | [`@formsey/core`](packages/formsey-core) | `<formsey-form>`, the field base classes, the registry, layouts and events. No visible fields. |
 | [`@formsey/fields-native`](packages/formsey-fields-native) | The "native" library: fields built on plain HTML controls. This is the complete one, with sections, tabs, tables, dialogs and more. |
 | [`@formsey/fields-native-extended`](packages/formsey-fields-native-extended) | Heavier native fields: `markdown`, `sourceCode` (Ace) and `signature`. |
-| [`@formsey/fields-compound`](packages/formsey-fields-compound) | Fields composed of other fields: `name`, `address`, `creditCard`. |
-| [`@formsey/fields-material`](packages/formsey-fields-material) | The "material" library: input fields rendered with Material Web Components. |
+| [`@formsey/fields-compound`](packages/formsey-fields-compound) | Fields composed of other fields: `name` and `address`. |
+| [`@formsey/fields-material`](packages/formsey-fields-material) | The "material" library: input fields rendered with `@material/web`. |
 | [`@formsey/fields-vaadin`](packages/formsey-fields-vaadin) | The "vaadin" library: input fields rendered with Vaadin components. |
-| [`formsey`](packages/formsey) | Convenience package: `fields-native` plus `fields-native-extended`. |
+| [`formsey`](packages/formsey) | All native fields in one package, plus the bundle for the use without a build step. |
 
 ## Concepts
 
@@ -159,7 +110,10 @@ Field types of the native library:
 - Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `template`, `button`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
 - Extended: `markdown`, `sourceCode`, `signature`
-- Compound: `name`, `address`, `creditCard`
+- Compound: `name`, `address`
+
+`migrateDefinition(definition)` upgrades a definition that has been saved with
+an older version of Formsey. It returns a copy.
 
 ### Layouts
 
@@ -193,88 +147,129 @@ defined in [Events.ts](packages/formsey-core/Events.ts).
 | `click` | a named button has been clicked | `{ name, value }` |
 | `focus` / `blur` | a field received or lost focus | `{ name }` |
 | `invalid` | validation found errors | `InvalidErrors`: a `Map` from field path to error |
+| `submit` | a valid form is submitted | `{ value }`. Cancel it to prevent the native submit of a form with an `action` |
+| `reset` | the form is reset to the value set by the application | |
 
 ### Validation
 
-`form.reportValidity()` validates all fields and shows the messages,
-`form.checkValidity()` validates silently. Both lead to an `invalid` event
-carrying all errors. Use `form.setCustomValidity(errors)` to display errors
-that come from elsewhere, for example from a server.
+`form.reportValidity()` validates all fields, shows the messages and moves the
+focus to the first invalid field. `form.checkValidity()` validates silently.
+Both return whether the form including all nested fields is valid and lead to
+an `invalid` event with all errors, which are also available as `form.errors`.
 
-Note that for nested forms the *return value* of these methods does not
-reflect invalid child fields unless a form field overrides
-`reportNestedErrors()`. Rely on the `invalid` event or `form.errors`.
+Show errors that come from elsewhere, for example from a server, with
+`setCustomValidity`. They disappear when the user changes the field:
+
+```js
+import { InvalidError, InvalidErrors } from '@formsey/core'
+
+form.setCustomValidity(new InvalidErrors([["email", new InvalidError("This address is already registered", true)]]))
+```
+
+### Languages
+
+The texts of Formsey itself are available in English and German and follow the
+`lang` attribute of the page. `setLanguage("de")` selects a language,
+`registerMessages(locale, messages)` adds one (see
+[Messages.ts](packages/formsey-core/Messages.ts) for the keys).
 
 ### Libraries and the registry
 
-A library is a named set of components. `getLibrary("native")` returns it,
-`library.registerComponent(type, component)` adds a field type. Field types a
-library does not provide are looked up in the other registered libraries, which
-is how the material and vaadin libraries reuse the native containers.
+A library is a named set of components. `getLibrary("native")` returns it. Set
+`form.library` to choose one, by default the first registered library is used.
+Field types a library does not provide are looked up in the other registered
+libraries, which is how the material and vaadin libraries reuse the native
+containers.
 
 To add your own field, extend `LabeledField` (or `Field`) and register it:
 
 ```ts
-import { LabeledField, getLibrary, type FieldDefinition, type Resources } from '@formsey/core'
+import { customField, getLibrary, LabeledField, type InputFieldDefinition } from '@formsey/core'
 import { html } from 'lit'
-import { customElement } from 'lit/decorators.js'
 
-@customElement("my-rating")
-export class RatingField extends LabeledField<FieldDefinition, number> {
+@customField("my-rating")
+export class RatingField extends LabeledField<InputFieldDefinition, string> {
   protected renderField() {
-    return html`<input type="range" min="1" max="5" .value=${String(this.value ?? 3)}
+    return html`<input type="range" min="1" max="5" id=${this.controlId} .value=${this.value ?? "3"}
       @input=${this.inputted} @change=${this.changed}>`
   }
 }
 
-getLibrary("native").registerComponent("rating", {
-  importPath: "my-rating",
-  template: ({ library, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler }: Resources<FieldDefinition, number>) =>
-    html`<my-rating .library=${library} .settings=${settings} .definition=${definition} .value=${value}
-      .parentPath=${parentPath} .errors=${errors}
-      @change=${changeHandler} @input=${inputHandler} @invalid=${invalidHandler}></my-rating>`
-})
+getLibrary("native").registerField("rating", "my-rating", "my-package/RatingField")
 ```
 
-The registry ([Registry.ts](packages/formsey-core/Registry.ts)) also holds
-icons (`registerIcon`), layout formatters (`registerFormatter`), translations
-(`registerMessages`) and the editors used by the form designer.
+`customField` works like the `customElement` decorator of Lit but keeps an
+element that has been registered before. The registry
+([Registry.ts](packages/formsey-core/Registry.ts)) also holds icons
+(`registerIcon`), layout formatters, translations and the editors used by the
+form designer.
 
 ## Notes for integrators
 
-- **Lit 3.** All packages use Lit 3 with TypeScript's legacy decorators
-  (`experimentalDecorators`, `useDefineForClassFields: false`).
+- **Lit 3.** All packages including the Material and Vaadin libraries use
+  Lit 3. Applications share one copy, check with `npm ls lit`. Fields are
+  written with TypeScript's legacy decorators (`experimentalDecorators`,
+  `useDefineForClassFields: false`).
+- **Browsers.** Popups use the Popover API and dialogs the `<dialog>` element:
+  Chrome and Edge 123, Firefox 125, Safari 17.5 or newer.
 - **Source code field.** Ace loads modes, themes and workers at runtime from
   `/ace`. Serve `node_modules/ace-builds/src-min-noconflict` under that path.
   The playground does this in [demo/vite.config.ts](demo/vite.config.ts).
-- **Vaadin.** Vaadin 25 components are unstyled until a theme is loaded. Import
-  `@vaadin/vaadin-lumo-styles/lumo.css` in the page.
-- **Material.** The material library is built on `@material/mwc-*` 0.27, the
-  final release of the deprecated Material Web Components. They only run on
-  Lit 2, so installing `@formsey/fields-material` brings a second copy of Lit.
-  This works, but Lit logs a "multiple versions" warning. Moving to
-  `@material/web` is the way forward.
-- **CDN bundles.** `npm run rollup` writes single file bundles to
-  `packages/*/esm`. They import Lit from `https://unpkg.com/@floreysoft/lit?module`
-  (configured in each `rollup.config.js`). That package is the Lit bundle built
-  in `floreysoft-components`. Publish it on Lit 3 before publishing new Formsey
-  bundles, the version currently on npm still contains Lit 2.
+- **Vaadin.** Vaadin components are unstyled until a theme is loaded. Import
+  `@vaadin/vaadin-lumo-styles/lumo.css` in the page. The dark mode relies on
+  the CSS function `light-dark()`, which build tools may replace for old
+  browsers: set `build.cssTarget` in Vite like the playground does.
 
-## Publishing
+## Development
 
-Publish `floreysoft-components` first if it changed: Formsey depends on its
-packages, and the CDN bundles load Lit from `@floreysoft/lit`.
+Requirements: Node.js 20.19+ or 22.12+ and npm 10 or newer.
 
-Set the new version in every `package.json` and in `lerna.json`, commit, then
+```
+npm install
+npm start
+```
+
+This starts the playground at <http://localhost:5173>. It renders the example
+forms in [demo/src/examples.ts](demo/src/examples.ts) straight from the
+TypeScript sources of the packages, shows the live value and logs the events.
+Edit any file under `packages/` and the page reloads. The link
+"Material / Vaadin" opens a second page that renders a form with the two
+alternative field libraries.
+
+| Command | What it does |
+|---------|--------------|
+| `npm start` | Starts the playground with hot reload |
+| `npm test` | Runs the tests of all packages in headless Chrome (needs Chrome installed) |
+| `npm run test:watch` | Same, re-running on change |
+| `npm run typecheck` | Type checks packages, playground and tests without writing files |
+| `npm run build:demo` | Production build of the playground into `demo/dist` |
+| `npm run compile` | Compiles the packages in place (`.js` and `.d.ts` next to each `.ts`), as published to npm |
+| `npm run rollup` | Compiles and creates the bundle `packages/formsey/esm/formsey.min.js` |
+| `npm run clean` | Removes everything `compile` and `rollup` generated |
+| `npm run link:components` | Uses a local checkout of the `@floreysoft/*` components, see below |
+
+### Linked components
+
+Formsey builds on the `@floreysoft/*` web components (icon, theme, splitter,
+Ace editor, utilities), which are installed from npm. To work on both at once,
+clone [floreysoft-components](https://github.com/floreysoft/floreysoft-components)
+next to this repository, compile it there and run `npm run link:components`.
+The components have to be compiled after every change. `npm install` brings
+back the published versions.
+
+### Publishing
+
+Set the new version in every `package.json` including the dependencies between
+the packages, update the [changelog](CHANGELOG.md), commit, then
 
 ```
 npm run release
 ```
 
-compiles, builds the CDN bundles and publishes every package whose version is not on npm
-yet. It can be run again after a failure, packages that are already published
-are skipped. npm requires two-factor authentication for publishing: either
-confirm in the browser when npm asks, or pass a one-time password with
+type checks, tests, builds and publishes every package whose version is not on
+npm yet. It can be run again after a failure, packages that are already
+published are skipped. npm requires two-factor authentication for publishing:
+either confirm in the browser when npm asks, or pass a one-time password with
 `npm run release -- --otp=123456`. `npm run release -- --dry-run` shows what
 would be published.
 
@@ -289,4 +284,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

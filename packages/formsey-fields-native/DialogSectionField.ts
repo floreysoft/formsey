@@ -1,223 +1,216 @@
-// Registers <focus-trap>, which keeps keyboard focus inside the open dialog
-import '@a11y/focus-trap';
-import { KEYCODE } from '@floreysoft/utils';
-import { createField, Field, FieldClickEvent, FormField, LabeledField } from '@formsey/core';
-import { FieldChangeEvent, FieldInputEvent } from '@formsey/core/Events';
-import { ButtonFieldDefinition, DialogSectionFieldDefinition, FormDefinition } from '@formsey/core/FieldDefinitions';
-import { InvalidEvent } from '@formsey/core/InvalidEvent';
-import { LayoutController } from '@formsey/core/LayoutController';
-import { getFormatter, getLibrary, Resources } from '@formsey/core/Registry';
+import { ButtonFieldDefinition, clone, containsPath, createField, customField, DialogSectionFieldDefinition, Field, FieldChangeEvent, FieldClickEvent, FormDefinition, getLibrary, InvalidErrors, joinPath, LabeledField, LayoutController } from '@formsey/core';
 import { html } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { ButtonField } from './ButtonField';
+import './ButtonField';
+import { boxStyles } from './helpers';
 
 /**
  * `<formsey-dialog-section>`, field type `dialogSection`: A trigger button
  * that opens a nested form in a modal dialog.
+ *
+ * A click on one of the actions validates the nested form, dispatches a click
+ * event with the value and closes the dialog. Enter stands for the primary
+ * action. The action `cancel` and Escape restore the previous value.
  */
-@customElement("formsey-dialog-section")
+@customField("formsey-dialog-section")
 export class DialogSectionField extends LabeledField<DialogSectionFieldDefinition, { [key: string]: any }> {
-  @state() visible = false
+  static container = true
+  static group = true
 
-  @query("#form")
-  form: HTMLElement | undefined
+  /** Whether the dialog is open. */
+  @state()
+  visible = false
 
-  @query(".dialog")
-  private _dialog: HTMLDialogElement | undefined
+  /** Position after the user has moved the dialog. */
+  @state()
+  private position: { left: number, top: number } | undefined
 
-  private x: number | undefined
-  private y: number | undefined
-  private dragging: boolean | undefined
-  private left: string | undefined
-  private top: string | undefined
-  private keyHandler = (e: KeyboardEvent) => this.keyDown(e)
-  private cancelValue = undefined
+  /** Distance between the pointer and the corner of the dialog while dragging. */
+  private offset: { x: number, y: number } | undefined
+  private cancelValue: { [key: string]: any } | undefined
   private layoutController: LayoutController | undefined
 
-  protected shouldUpdate(): boolean {
-    if (typeof this.definition === "undefined") {
-      return false
-    } else if (typeof this.value === "undefined" && typeof this.definition.default != "undefined") {
-      this.value = this.definition.default
-    }
-    return true
+  private get dialog(): HTMLDialogElement | null {
+    return this.renderRoot.querySelector<HTMLDialogElement>("#" + this.elementId + "-dialog")
+  }
+
+  /** The nested form, which is only rendered while the dialog is open. */
+  private get form(): Field<any, any> | undefined {
+    return this.nestedFields().find(field => field.parentElement?.classList.contains("form"))
+  }
+
+  protected willUpdate() {
+    this.errors = this.errors || new InvalidErrors()
   }
 
   renderField() {
     if (this.definition) {
-      const formatter = this.layoutController?.layout?.formatter ? getFormatter(this.layoutController.layout.formatter) : undefined
-      const style = `left:${this.left || "auto"};top:${this.top || "auto"};position:${this.left ? "fixed" : "relative"};width:${this.definition.width || "auto"};max-height:${this.definition.height || "auto"};${formatter ? `${formatter.outerBoxStyle?.(this.layoutController?.layout)};${formatter.backgroundStyle?.(this.layoutController?.layout)}` : ""}`
-      return html`${this.definition.trigger ? createField({ id: this.elementId, library: this.library, context: this.context, settings: this.settings, definition: this.definition.trigger, parentPath: this.path(), errors: this.errors, clickHandler: this.triggered, invalidHandler: this.invalid }) : undefined}
-    ${this.visible ? html`
-    <div class="dialogWrapper" @mouseup=${this.endDrag} @mousemove=${this.drag}>
-      <focus-trap>
-        <div class="dialog" style=${style}>
-          ${this.definition.header ? html`<header @mousedown=${this.startDrag} @mouseup=${this.endDrag} @mousemove=${this.drag}>${this.definition.header}</header>` : undefined}
-          <div id="form" style="overflow-y:auto;flex-grow:1;${formatter ? formatter.innerBoxStyle?.(this.layoutController?.layout) : ""}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields: this.definition.fields, deferLayout: true, layout: this.definition.layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.changed, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>
-          <footer>
-            ${this.definition.actions?.map((action: ButtonFieldDefinition) => html`${createField({ id: this.elementId, library: this.library, context: this.context, settings: this.settings, definition: { type: "button", buttonType: "button", name: action.name, text: action.text, icon: action.icon, theme: action.theme } as ButtonFieldDefinition, parentPath: this.path(), clickHandler: this.buttonClicked })}`)}
-          </footer>
-        </div>
-      </focus-trap>
-    </div>` : undefined
-        } `
+      const { trigger, header, label, ariaLabel, width, height, fields, layout, actions, disabled } = this.definition
+      const { inner, outer, background } = boxStyles(this.layoutController)
+      const headerId = this.elementId + "-header"
+      const place = this.position ? `position:fixed;left:${this.position.left}px;top:${this.position.top}px` : ""
+      const name = typeof label == "string" ? label : ariaLabel || trigger?.tooltip || (typeof trigger?.text == "string" ? trigger.text : undefined) || this.definition.name
+      return html`${trigger ? createField({ library: this.library, context: this.context, settings: this.settings, definition: { ...trigger, type: trigger.type || "button", disabled: trigger.disabled || disabled } as ButtonFieldDefinition, parentPath: this.path(), errors: this.errors, clickHandler: this.triggered, invalidHandler: this.invalid }) : undefined}
+    ${this.visible ? html`<dialog class="dialogWrapper" id="${this.elementId}-dialog" aria-labelledby=${ifDefined(header ? headerId : undefined)} aria-label=${ifDefined(header ? undefined : name)} @cancel=${this.escaped} @close=${this.closed} @keydown=${this.keyDown}>
+      <div class="dialog" style="${place};width:${width || "auto"};${height ? `height:${height};` : ""}${outer};${background}">
+        ${header ? html`<header id=${headerId} @pointerdown=${this.startDrag} @pointermove=${this.drag} @pointerup=${this.endDrag} @pointercancel=${this.endDrag}>${header}</header>` : undefined}
+        <div class="form" style=${inner}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, deferLayout: true, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>
+        ${actions?.length ? html`<footer>${actions.map(action => createField({ library: this.library, context: this.context, settings: this.settings, definition: { ...action, type: "button", buttonType: "button" } as ButtonFieldDefinition, parentPath: this.path(), clickHandler: this.actionClicked }))}</footer>` : undefined}
+      </div>
+    </dialog>` : undefined}`
     }
   }
 
-  public focusField(path: string) {
-    if (path == this.path()) {
-      this.open()
-      return true
-    } else {
-      let child = this.form?.firstElementChild as Field<any, any>
-      if (child && typeof (<any>child)['focusField'] == "function") {
-        return (<any>child).focusField(path)
-      }
-      return false
-    }
-  }
-
-  public validate(report: boolean) {
-    let valid = true
-    if (this.form) {
-      let child = this.form.firstElementChild as Field<any, any>
-      if (report) {
-        valid = valid && child.reportValidity();
-      } else {
-        valid = valid && child.checkValidity();
-      }
-    }
-    return valid
-  }
-
-  public async close(e?: Event) {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    this.top = undefined
-    this.left = undefined
-    document.removeEventListener('keydown', this.keyHandler)
-    const trigger = this.renderRoot.querySelector('formsey-button') as ButtonField
-    if (trigger) {
-      trigger.focusField()
-    }
-    this.visible = false;
-    // Await is required to avoid reopening the dialog on render
-    await this.updateComplete;
-    if (this.layoutController) {
-      this.removeController(this.layoutController)
-      this.layoutController = undefined
-    }
-  }
-
-  protected invalid(e: InvalidEvent) {
-    this.dispatchEvent(new InvalidEvent(e.detail))
-  }
-
-  protected changed(e: FieldChangeEvent<any>) {
-    e.stopPropagation()
-    if (e.detail?.name && this.definition?.name) {
-      let name = e.detail.name.substring(this.path().length + 1).split('.')[0].split('[')[0]
-      if (!this.value) {
-        this.value = {}
-      }
-      this.value[name] = e.detail.value;
-      this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, this.value) : new FieldChangeEvent(e.detail.name, this.value));
-    }
-  }
-
-  protected startDrag(e: MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    const rect = this._dialog?.getBoundingClientRect()
-    if (rect) {
-      let left = rect.left
-      let top = rect.top
-      this.x = e.screenX - left
-      this.y = e.screenY - top
-      this.dragging = true;
-    }
-  }
-
-  protected endDrag(e: MouseEvent) {
-    this.dragging = false;
-  }
-
-  protected drag(e: MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    if (this.dragging) {
-      this.left = (e.screenX - (this.x || 0)) + "px"
-      this.top = (e.screenY - (this.y || 0)) + "px"
+  updated() {
+    const dialog = this.visible ? this.dialog : undefined
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+      this.layoutController = new LayoutController(this, dialog.querySelector<HTMLElement>(".dialog")!)
+      this.addController(this.layoutController)
       this.requestUpdate()
     }
   }
 
-  private buttonClicked(e: CustomEvent) {
-    if (e.detail.name?.endsWith("cancel")) {
-      this.cancel()
-      this.close(e)
-    } else if (this.validate(true)) {
-      this.dispatchEvent(new FieldClickEvent(e.detail.name, this.value))
-      this.close(e)
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    this.hide()
+  }
+
+  /** A field in the closed dialog can be reached by opening the dialog. */
+  public findField(path: string): Field<any, any> | undefined {
+    return super.findField(path) || (!this.visible && this.definition?.name && containsPath(this.path(), path) ? this : undefined)
+  }
+
+  /** Opens the dialog or, if it is open already, focuses one of its fields. */
+  public focusField(path: string = this.path()): boolean {
+    if (this.visible) {
+      return !!this.form?.focusField(path)
+    }
+    this.open(path === this.path() ? undefined : path)
+    return true
+  }
+
+  /** Opens the dialog and focuses the field with the given path, by default the first one. */
+  public async open(path?: string) {
+    if (this.visible) {
+      return
+    }
+    this.cancelValue = clone(this.value)
+    this.visible = true
+    await this.updateComplete
+    this.form?.focusField(path || joinPath(this.path(), this.definition?.focus))
+  }
+
+  /** Closes the dialog and keeps the entered values. */
+  public async close(e?: Event) {
+    e?.preventDefault()
+    e?.stopPropagation()
+    this.hide()
+    await this.updateComplete;
+  }
+
+  private hide() {
+    if (this.visible) {
+      // Gives the focus back to the trigger
+      this.dialog?.close()
+      this.visible = false
+      this.position = undefined
+      this.offset = undefined
+      this.layoutController?.hostDisconnected()
+      if (this.layoutController) {
+        this.removeController(this.layoutController)
+        this.layoutController = undefined
+      }
     }
   }
 
-  private keyDown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case KEYCODE.RETURN:
-        // Send primary button
-        if (this.form) {
-          let child = this.form.firstElementChild as FormField<FormDefinition, any>
-          this.value = child.value
-        }
-        const primaryAction = this.definition?.actions?.filter((action: ButtonFieldDefinition) => typeof action.name != "undefined" && action.theme == "primary")?.[0]
-        if (primaryAction) {
-          this.dispatchEvent(new FieldClickEvent(this.path() + "." + primaryAction.name, this.value))
-        }
-        this.close(e)
-        break;
-      case KEYCODE.ESCAPE:
-        // Send cancel
-        this.cancel()
-        this.close(e)
-        this.dispatchEvent(new FieldClickEvent(this.path() + ".cancel", this.value))
-        break;
-    }
-  }
-
-  private triggered(e: Event) {
+  private triggered(e: FieldClickEvent) {
     e.stopPropagation()
     this.open()
   }
 
-  private open() {
-    this.layoutController = new LayoutController(this, this._dialog)
-    this.addController(this.layoutController)
-    this.visible = true
-    this.cancelValue = JSON.parse(JSON.stringify(this.value || {}))
-    document.addEventListener('keydown', this.keyHandler)
-    setTimeout(() => {
-      if (this.definition) {
-        this.focusField(this.path() + "." + (this.definition.focus || this.definition.fields[0].name))
-      }
-    }, 1)
+  private actionClicked(e: FieldClickEvent) {
+    e.stopPropagation()
+    this.perform(e.detail.name?.split(".").pop())
   }
 
+  private perform(action: string | undefined) {
+    const name = joinPath(this.path(), action)
+    if (action == "cancel") {
+      this.cancel()
+    } else if (!this.form || this.form.reportValidity()) {
+      this.dispatchEvent(new FieldClickEvent(name, this.value))
+      this.hide()
+    } else {
+      const invalid = [...this.errors!.keys()].find(path => this.form?.findField(path)?.valid === false)
+      if (invalid) {
+        this.form.focusField(invalid)
+      }
+    }
+  }
+
+  /** Restores the value from before the dialog was opened and closes it. */
   private cancel() {
+    this.dropErrors(this.path())
+    const changed = JSON.stringify(this.value) !== JSON.stringify(this.cancelValue)
     this.value = this.cancelValue
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
+    if (changed && this.definition?.name) {
+      this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
+    } else if (changed) {
+      // The values belong to the enclosing form
+      this.definition?.fields.filter(field => field.name).forEach(field => this.dispatchEvent(new FieldChangeEvent(joinPath(this.path(), field.name), this.value?.[field.name!])))
+    }
+    this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "cancel"), this.value))
+    this.hide()
+  }
+
+  private escaped(e: Event) {
+    // File inputs fire cancel events as well
+    if (e.target === e.currentTarget) {
+      e.preventDefault()
+      this.cancel()
+    }
+  }
+
+  /** The browser may close the dialog without asking. */
+  private closed(e: Event) {
+    if (e.target === e.currentTarget && this.visible) {
+      this.cancel()
+    }
+  }
+
+  private keyDown(e: KeyboardEvent) {
+    const target = e.composedPath()[0]
+    if (e.key == "Enter" && !e.defaultPrevented && !e.isComposing && target instanceof HTMLInputElement && target.type != "file") {
+      // Must not submit the enclosing form
+      e.preventDefault()
+      e.stopPropagation()
+      const primaryAction = this.definition?.actions?.find(action => action.name && action.theme == "primary")
+      if (primaryAction && !primaryAction.disabled) {
+        this.perform(primaryAction.name)
+      }
+    }
+  }
+
+  private startDrag(e: PointerEvent) {
+    const header = e.currentTarget as HTMLElement
+    const rect = header.parentElement!.getBoundingClientRect()
+    this.offset = { x: e.clientX - rect.left, y: e.clientY - rect.top }
+    header.setPointerCapture(e.pointerId)
+  }
+
+  private drag(e: PointerEvent) {
+    if (this.offset) {
+      this.position = { left: e.clientX - this.offset.x, top: Math.max(0, e.clientY - this.offset.y) }
+    }
+  }
+
+  private endDrag() {
+    this.offset = undefined
   }
 }
 
-getLibrary("native").registerComponent("dialogSection", {
-  importPath: "@formsey/fields-native/DialogSectionField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, clickHandler, invalidHandler, id }: Resources<DialogSectionFieldDefinition, Object>) => {
-    return html`<formsey-dialog-section id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change=${changeHandler} @input=${inputHandler} @click=${clickHandler} @invalid=${invalidHandler}></formsey-dialog-section>`
-  },
-  nestedFields: (definition: FormDefinition, value: any) => {
-    return definition.fields
-  }
+getLibrary("native").registerField("dialogSection", "formsey-dialog-section", "@formsey/fields-native/DialogSectionField", {
+  nestedFields: (definition: FormDefinition) => definition.fields
 })

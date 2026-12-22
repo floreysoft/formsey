@@ -1,14 +1,14 @@
 // Renders one definition with the Material and the Vaadin field library.
 //
 // A library only has to provide the field types it wants to restyle. Types it
-// does not know (here: the "form" container) are looked up in the other
-// registered libraries, which is why the native library is imported as well.
+// does not know (here: the "form" container and the group of checkboxes) are
+// looked up in the other registered libraries. `?mode=dark` shows the dark themes.
 import '@formsey/fields-native';
 import '@formsey/fields-material';
 import '@formsey/fields-vaadin';
 // Vaadin 25 components are unstyled until a theme stylesheet is loaded
 import '@vaadin/vaadin-lumo-styles/lumo.css';
-import { getLibrary, type Form, type FormDefinition } from '@formsey/core';
+import { getLibrary, type Form, type FormDefinition, type Settings } from '@formsey/core';
 
 const options = [
   { label: "Red", value: "red" },
@@ -36,15 +36,24 @@ function createDefinition(): FormDefinition {
       { type: "list", name: "list", label: "List", options },
       { type: "color", name: "color", label: "Color" },
       { type: "time", name: "time", label: "Time" },
-      { type: "url", name: "url", label: "URL" }
+      { type: "url", name: "url", label: "URL" },
+      { type: "button", name: "send", text: "Send", buttonType: "submit", theme: "primary" }
     ]
   } as FormDefinition
+}
+
+const mode = new URLSearchParams(location.search).get("mode") == "dark" ? "dark" : "light"
+document.documentElement.dataset.mode = mode
+const settings: { [library: string]: Settings } = {
+  material: { theme: { selected: mode } },
+  vaadin: { theme: mode }
 }
 
 for (const name of ["material", "vaadin"]) {
   const form = document.querySelector<Form>(`#${name}`)!
   form.library = getLibrary(name)
   form.definition = createDefinition()
-  form.value = { string: "hello" }
+  form.value = { string: "hello", list: "green", checkboxes: ["red"], multipleChoice: "green", number: 3, checkbox: true, switch: true }
+  form.settings = settings[name]
   form.addEventListener('change', () => console.log(name, JSON.stringify(form.value)))
 }

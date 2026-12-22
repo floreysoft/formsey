@@ -1,35 +1,21 @@
-import { createField } from '@formsey/core/Field';
-import { LabelFieldDefinition, RepeatingFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { LabeledField } from "@formsey/core/LabeledField";
-import { getLibrary, Resources } from '@formsey/core/Registry';
+import { createField, customField, findComponent, getLibrary, LabeledField, RepeatingFieldDefinition } from '@formsey/core';
 import { html } from "lit";
-import { customElement } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import './LabelField';
 
 /**
  * `<formsey-repeating-section-renderer>`, field type
  * `repeatingSectionRenderer`: Read only rendering of the value of a repeating
  * section, used inside tables.
  */
-@customElement("formsey-repeating-section-renderer")
+@customField("formsey-repeating-section-renderer")
 export class RepeatingSectionRenderer extends LabeledField<RepeatingFieldDefinition, { [key: string]: any }[]> {
+  static group = true
+
   protected renderField() {
-    if (this.definition) {
-      const templates = []
-      for (let i = 0; i < this.definition.fields?.length; i++) {
-        const field = this.definition.fields[i]
-        if (field.type && field.name) {
-          const renderer = this.library?.components[field.type]?.renderer || "label"
-          templates.push(createField({ library: this.library, settings: this.settings, definition: { ...field, type: renderer, label: undefined, helpText: undefined }, value: this.value?.[i][field.name] }))
-        }
-      }
-      return html`<div>${templates}</div>`
-    }
+    const fields = this.definition?.fields?.filter(field => field.type && field.name) || []
+    const entries = Array.isArray(this.value) ? this.value : []
+    return html`<div>${entries.map(entry => html`<div>${fields.map(field => createField({ library: this.library, settings: this.settings, definition: { ...field, type: findComponent(field.type!, this.library)?.renderer || "label", name: undefined, default: undefined, label: undefined, helpText: undefined }, value: entry?.[field.name!] }))}</div>`)}</div>`
   }
 }
-getLibrary("native").registerComponent("repeatingSectionRenderer", {
-  importPath: "@formsey/fields-native/RepeatingSectionRenderer",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<LabelFieldDefinition, any>) => {
-    return html`<formsey-repeating-section-renderer id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath}></formsey-repeating-section-renderer>`
-  }
-})
+
+getLibrary("native").registerField("repeatingSectionRenderer", "formsey-repeating-section-renderer", "@formsey/fields-native/RepeatingSectionRenderer", { focusable: false })

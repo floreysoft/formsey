@@ -1,68 +1,67 @@
-import { InputFieldDefinition, LabeledField, StringFieldDefinition } from '@formsey/core';
-import { InvalidError, InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { html } from "lit";
-import { property, query } from "lit/decorators.js";
+import { InputFieldDefinition, LabeledField } from '@formsey/core';
+import { html, TemplateResult } from "lit";
+import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 
 /**
- * Base class for all fields that wrap a native `<input>` element. Subclasses
- * choose the input type by overriding `type` and inherit validation, focus
- * handling and the event translation.
+ * Base class for all fields that wrap a native `<input>` or `<textarea>`
+ * element. Subclasses choose the input type by overriding `type` and inherit
+ * validation, focus handling and the event translation.
  */
 export class InputField<T extends InputFieldDefinition, V> extends LabeledField<T, V> {
   @property({ type: String })
   value: any;
 
-  @query("#input")
-  input: HTMLInputElement | undefined
-
-  protected formResetCallback() {
-    this.value = '';
+  /** The native control. */
+  get input(): HTMLInputElement | undefined {
+    return this.renderRoot?.querySelector<HTMLInputElement>("#" + this.controlId) || undefined
   }
 
-  protected renderField() {
-    if (this.definition) {
-      return html`<input id="input" class="${this.inputClassName}" type="${this.type}" ?autofocus=${this.definition.autofocus} ?readonly=${this.definition.readonly} ?disabled=${this.definition.disabled} ?required="${this.definition.required}" @input=${this.inputted} @change=${this.changed} @blur="${this.blurred}" @focus="${this.focused}" @invalid="${this.invalid}" name="${this.path()}" aria-labelledby=${this.elementId} placeholder="${ifDefined((<StringFieldDefinition>this.definition).placeholder)}" autocomplete="${ifDefined(this.definition.autocomplete)}" pattern="${ifDefined(((<StringFieldDefinition>this.definition).pattern))}" minlength="${ifDefined((<StringFieldDefinition>this.definition).minlength)}" maxlength="${ifDefined((<StringFieldDefinition>this.definition).maxlength)}"  min="${ifDefined((<any>this.definition).min)}" max="${ifDefined((<any>this.definition).max)}" step="${ifDefined((<any>this.definition).step)}" .value="${typeof this.value == "undefined" ? '' : this.value}">`
+  protected renderField(): TemplateResult | undefined {
+    const definition = this.definition as any
+    // The value comes last: ranges clamp it to the limits set before
+    return html`<input id=${this.controlId} class=${this.inputClassName} type=${this.type} ?autofocus=${definition.autofocus} ?readonly=${definition.readonly} ?disabled=${definition.disabled} ?required=${definition.required} @input=${this.inputted} @change=${this.changed} @blur=${this.blurred} @focus=${this.focusReceived} name=${this.path()} aria-label=${ifDefined(this.accessibleName)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} placeholder=${ifDefined(definition.placeholder)} autocomplete=${ifDefined(definition.autocomplete)} pattern=${ifDefined(definition.pattern)} minlength=${ifDefined(definition.minlength)} maxlength=${ifDefined(definition.maxlength)} min=${ifDefined(definition.min)} max=${ifDefined(definition.max)} step=${ifDefined(definition.step)} .value=${live(this.displayValue())}>`
+  }
+
+  /** The value as shown in the native control. */
+  protected displayValue(): string {
+    return this.value === undefined || this.value === null ? "" : String(this.value)
+  }
+
+  protected focusReceived(e: Event) {
+    if ((<any>this.definition)?.autoselect) {
+      this.input?.select()
     }
+    this.focused(e)
   }
 
-  focusField() {
+  protected focusControl(): boolean {
     this.input?.focus()
-    return true
+    return !!this.input && !this.disabled
   }
 
   focus() {
     this.input?.focus()
   }
 
+  /** Relies on the validation of the browser. Disabled and readonly controls are always valid. */
   validate(report: boolean) {
-    if (this.input) {
-      this.input.setCustomValidity("")
-      return this.input.checkValidity()
-    } else {
+    const input = this.input
+    if (!input || !input.willValidate || input.validity.valid) {
       return true
     }
-  }
-
-  invalid(e: Event) {
-    e.preventDefault()
-    let validityState: { [key: string]: any } = {}
-    if (this.definition && this.input) {
-      for (let key in this.input.validity) {
-        if ((<any>this.input.validity)[key]) {
-          validityState[key] = (<any>this.input.validity)[key]
-        }
+    const validityState: { [key: string]: boolean } = {}
+    for (const key in input.validity) {
+      if ((<any>input.validity)[key]) {
+        validityState[key] = true
       }
-      if (this.definition.customValidity && !this.input.validity.valid) {
-        this.input.setCustomValidity(this.definition.customValidity)
-      }
-      this.errors = this.errors || new InvalidErrors()
-      this.errors.set(this.path(), new InvalidError(this.input.validationMessage, false, validityState))
-      this.dispatchEvent(new InvalidEvent(this.errors))
     }
+    this.fail(input.validationMessage, validityState)
+    return false
   }
 
-  protected get type(): "hidden" | "text" | "search" | "tel" | "url" | "email" | "password" | "datetime" | "date" | "month" | "week" | "time" | "datetime-local" | "number" | "range" | "color" | "checkbox" | "radio" | "file" | "submit" | "image" | "reset" | "button" {
+  protected get type(): "hidden" | "text" | "search" | "tel" | "url" | "email" | "password" | "date" | "month" | "week" | "time" | "datetime-local" | "number" | "range" | "color" {
     return "text"
   }
 

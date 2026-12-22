@@ -1,30 +1,34 @@
-import { NumberFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import "@vaadin/number-field";
-import { NumberField as VaadinNumberField } from '@vaadin/number-field';
-import { html } from "lit";
-import { customElement, query } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { customField, getLibrary, NumberFieldDefinition } from '@formsey/core';
+import { parseNumber } from '@formsey/fields-native/helpers';
+import '@vaadin/number-field';
 import { InputField } from './InputField';
 
 /**
  * `<formsey-number-vaadin>`, field type `number`: A number field rendered with
- * Vaadin web components.
+ * Vaadin web components. The value is a number, or undefined if the field is
+ * empty.
  */
-@customElement("formsey-number-vaadin")
-export class NumberField extends InputField<NumberFieldDefinition, string> {
-  @query("vaadin-number-field")
-  vaadinField: VaadinNumberField | undefined
+@customField("formsey-number-vaadin")
+export class NumberField extends InputField<NumberFieldDefinition, number> {
+  protected get tag() {
+    return "vaadin-number-field"
+  }
 
-  renderField(customValidity : string) {
-    if ( !this.definition ) return
-    return html`<vaadin-number-field style="display:flex;width:100%" label="${ifDefined(this.definition.label)}" .helperText="${typeof this.definition.helpText == "string" ? this.definition.helpText : ""}" has-controls ?autofocus="${this.definition.autofocus}" ?required="${this.definition.required}" autocomplete=${!!this.definition.autocomplete} @change="${this.changed}" @input="${this.inputted}" name="${ifDefined(this.definition.name)}" min="${ifDefined(this.definition.min)}" max="${ifDefined(this.definition.max)}" step="${ifDefined(this.definition.step)}" error-message="${ifDefined(customValidity)}" ?disabled="${this.definition.disabled}" preventinvalidinput="true" .value="${this.value? this.value : ''}">`
+  protected updateInput() {
+    super.updateInput()
+    const { min, max, step } = this.definition || {}
+    Object.assign(this.component, { min, max, step, stepButtonsVisible: true })
+  }
+
+  protected applyEvent(e: Event) {
+    this.value = parseNumber((<HTMLInputElement>e.currentTarget).value)
+  }
+
+  /** Keeps the text of the user, e.g. "1.0", as long as it stands for the current value. */
+  protected displayValue(): string {
+    const text = this.component?.value
+    return text !== undefined && parseNumber(text) === this.value ? text : super.displayValue()
   }
 }
 
-getLibrary("vaadin").registerComponent("number", {
-  importPath: "@formsey/fields-vaadin/NumberField",
-    template: ( { library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id } : Resources<NumberFieldDefinition, string> ) => {
-    return html`<formsey-number-vaadin id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-number-vaadin>`
-  }
-})
+getLibrary("vaadin").registerField("number", "formsey-number-vaadin", "@formsey/fields-vaadin/NumberField")

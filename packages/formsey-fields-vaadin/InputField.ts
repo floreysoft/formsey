@@ -1,52 +1,69 @@
-import { Field } from '@formsey/core/Field';
-import { InputFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { InvalidError, InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { TemplateResult } from 'lit';
-import { query } from "lit/decorators.js";
-
+import { InputFieldDefinition } from '@formsey/core';
+import { InputField as NativeInputField } from '@formsey/fields-native/InputField';
+import { PropertyValues, TemplateResult } from "lit";
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { html, unsafeStatic } from 'lit/static-html.js';
 
 /**
- * Base class of the vaadin fields that wrap a text field component: forwards
- * value, validation and focus.
+ * Base class of the fields that wrap a Vaadin input component. The component
+ * shows label, help text and error message itself. Vaadin puts a native input
+ * into its light DOM, which is used for the validation like in the native
+ * library.
  */
-export abstract class InputField<D extends InputFieldDefinition, V extends string> extends Field<D, V> {
-  @query("vaadin-text-field")
-  vaadinField: any
+export abstract class InputField<T extends InputFieldDefinition, V> extends NativeInputField<T, V> {
+  /** Tag of the Vaadin component. */
+  protected abstract get tag(): string
 
-  render() {
-    if (this.definition) {
-      const customValidity = this.errors?.get(this.path())?.validityMessage || this.definition.customValidity
-      return this.renderField(customValidity)
-    }
+  /** The Vaadin component. */
+  get component(): any {
+    return this.renderRoot?.querySelector("#" + this.controlId) || undefined
   }
 
-  abstract renderField(customValidity?: string): TemplateResult | undefined
-
-  focusField(path: string) {
-    if (path == this.definition?.name) {
-      this.vaadinField.focus()
-    }
+  /** The native input within the Vaadin component. */
+  get input(): HTMLInputElement | undefined {
+    return this.component?.inputElement || undefined
   }
 
-  validate(report: boolean) {
-    this.valid = report ? this.vaadinField.validate() : this.vaadinField.checkValidity() as boolean
-    if (!this.valid) {
-      this.invalid()
-    }
-    return this.valid
+  protected render(): TemplateResult | undefined {
+    return this.renderField()
   }
 
-  invalid() {
-    let validityState: { [key: string]: string } = {}
-    const validity = (this.vaadinField.focusElement as any).validity
-    for (let key in validity) {
-      if (validity[key]) {
-        validityState[key] = validity[key]
+  protected renderField(): TemplateResult | undefined {
+    const definition = this.definition as any
+    const { label, helpText } = definition
+    // A readonly value is not validated, so the component must not show errors on its own either
+    return html`<${unsafeStatic(this.tag)} id=${this.controlId} .manualValidation=${true} .label=${typeof label == "string" ? label : undefined} .accessibleName=${this.accessibleName} .helperText=${typeof helpText == "string" ? helpText : undefined} .errorMessage=${this.error?.validityMessage} .invalid=${!!this.error} .required=${this.required} .disabled=${this.disabled} .readonly=${!!definition.readonly} ?autofocus=${definition.autofocus} .autoselect=${!!definition.autoselect} .name=${this.path()} .placeholder=${definition.placeholder} autocomplete=${ifDefined(definition.autocomplete)} .pattern=${definition.pattern} .minlength=${definition.minlength} .maxlength=${definition.maxlength} .value=${live(this.displayValue())} @input=${this.inputted} @change=${this.changed} @focusin=${this.focused} @focusout=${this.blurred}>${typeof label == "object" ? html`<label slot="label">${label}</label>` : undefined}${typeof helpText == "object" ? html`<div slot="helper">${helpText}</div>` : undefined}${this.renderSlots()}</${unsafeStatic(this.tag)}>`
+  }
+
+  /** Additional content of the component, e.g. a suffix. */
+  protected renderSlots(): TemplateResult | undefined {
+    return undefined
+  }
+
+  protected updated(changedProperties: PropertyValues) {
+    super.updated(changedProperties)
+    this.component?.updateComplete?.then(() => this.updateInput())
+  }
+
+  /** Passes on what the Vaadin component has no property for. */
+  protected updateInput() {
+    const { input, component } = this
+    if (input && component.localName == "vaadin-text-field") {
+      input.type = this.type
+      for (const name of ["min", "max", "step"]) {
+        const value = (<any>this.definition)?.[name]
+        value === undefined || value === null ? input.removeAttribute(name) : input.setAttribute(name, value)
       }
     }
-    const validationMessage = this.vaadinField.errorMessage || (this.vaadinField.focusElement as any).validationMessage
-    this.errors = this.errors || new InvalidErrors()
-    this.errors.set(this.path(), new InvalidError(validationMessage, false, validityState))
-    this.dispatchEvent(new InvalidEvent(this.errors))
+  }
+
+  protected focusControl(): boolean {
+    this.component?.focus()
+    return !!this.component && !this.disabled
+  }
+
+  focus() {
+    this.component?.focus()
   }
 }

@@ -1,30 +1,54 @@
 {
   "name": "formsey",
-  "version": "0.5.0",
+  "version": "0.6.0",
+  "description": "Responsive forms from JSON definitions: all native Formsey fields in one package",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
+  ],
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey"
+  },
   "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./esm/*": "./esm/*",
+    "./package.json": "./package.json"
+  },
+  "unpkg": "./esm/formsey.min.js",
+  "jsdelivr": "./esm/formsey.min.js",
   "files": [
     "/esm/*",
-    "/*.js.map",
-    "/*.d.ts.map",
     "/*.js",
+    "/*.js.map",
     "/*.d.ts",
-    "!/test/"
+    "/*.d.ts.map",
+    "!/rollup.config.js"
   ],
-  "description": "Formsey including all native fields types",
-  "dependencies": {
-    "@formsey/fields-native": "^0.5.0",
-    "@formsey/fields-native-extended": "^0.5.0"
-  },
   "scripts": {
-    "tsc": "tsc",
-    "link": "npm link",
-    "unlink": "npm unlink",
-    "pub:check": "npm publish --dry-run",
     "rollup": "rollup --config"
   },
-  "license": "MIT",
+  "dependencies": {
+    "@formsey/core": "^0.6.0",
+    "@formsey/fields-compound": "^0.6.0",
+    "@formsey/fields-native": "^0.6.0",
+    "@formsey/fields-native-extended": "^0.6.0"
+  },
   "publishConfig": {
     "access": "public"
-  },
-  "gitHead": "6386b603b4eb5c531fb4b7597e4cbe76cb054c76"
+  }
 }

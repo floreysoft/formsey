@@ -1,37 +1,58 @@
 {
   "name": "@formsey/fields-native",
-  "version": "0.5.0",
+  "version": "0.6.0",
+  "description": "Formsey fields built on plain HTML controls",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
+  ],
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey-fields-native"
+  },
   "type": "module",
-  "description": "Native fields",
-  "module": "/esm/formsey-fields-native.min.js",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./*": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "/esm/*.js",
-    "/*.js.map",
-    "/*.d.ts.map",
     "/*.js",
+    "/*.js.map",
     "/*.d.ts",
-    "!/test/",
-    "/esm/*"
+    "/*.d.ts.map",
+    "!/rollup.config.js",
+    "!/testdata.*"
   ],
   "dependencies": {
-    "@a11y/focus-trap": "^1.0.5",
-    "@floreysoft/ace": "^0.6.0",
     "@floreysoft/splitter": "^0.6.0",
     "@floreysoft/theme": "^0.6.0",
-    "@floreysoft/utils": "^0.6.0",
-    "@formsey/core": "^0.5.0",
+    "@formsey/core": "^0.6.0",
     "lit": "^3.3.3"
   },
-  "scripts": {
-    "tsc": "tsc",
-    "link": "npm link",
-    "unlink": "npm unlink",
-    "pub:check": "npm publish --dry-run",
-    "rollup": "rollup --config"
-  },
-  "license": "MIT",
   "publishConfig": {
     "access": "public"
-  },
-  "gitHead": "6386b603b4eb5c531fb4b7597e4cbe76cb054c76"
+  }
 }

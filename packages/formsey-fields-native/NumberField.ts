@@ -1,38 +1,26 @@
-import { FieldChangeEvent, FieldInputEvent, NumberFieldDefinition } from '@formsey/core';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { html } from "lit";
-import { customElement } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { customField, getLibrary, NumberFieldDefinition } from '@formsey/core';
+import { parseNumber } from './helpers';
 import { InputField } from './InputField';
-
 
 /**
  * `<formsey-number>`, field type `number`: Native number input. The value is a
- * number.
+ * number, or undefined if the field is empty.
  */
-@customElement("formsey-number")
+@customField("formsey-number")
 export class NumberField extends InputField<NumberFieldDefinition, number> {
-
-  protected changed(e: any) {
-    e.stopPropagation()
-    this.value = +e.currentTarget.value;
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  protected applyEvent(e: Event) {
+    this.value = parseNumber((<HTMLInputElement>e.currentTarget).value)
   }
 
-  protected inputted(e: any) {
-    e.stopPropagation()
-    this.value = +e.currentTarget.value;
-    this.dispatchEvent(new FieldInputEvent(this.path(), this.value));
+  /** Keeps the text of the user, e.g. "1.0", as long as it stands for the current value. */
+  protected displayValue(): string {
+    const text = this.input?.value
+    return text !== undefined && parseNumber(text) === this.value ? text : super.displayValue()
   }
 
-  protected get type() : "number" | "range" {
+  protected get type(): "number" | "range" {
     return "number"
   }
 }
 
-getLibrary("native").registerComponent("number", {
-  importPath: "@formsey/fields-native/NumberField",
-    template: ( { library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id } : Resources<NumberFieldDefinition, number>) => {
-    return html`<formsey-number id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-number>`
-  }
-})
+getLibrary("native").registerField("number", "formsey-number", "@formsey/fields-native/NumberField")

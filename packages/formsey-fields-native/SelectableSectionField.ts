@@ -1,38 +1,20 @@
-import { createField, FieldInputEvent, LabeledField, ListFieldDefinition, SelectableSectionFieldDefinition } from '@formsey/core';
-import { FieldChangeEvent, FieldFocusEvent } from '@formsey/core/Events';
-import { FieldDefinition, FormDefinition } from '@formsey/core/FieldDefinitions';
-import { LayoutController } from '@formsey/core/LayoutController';
-import { Layout } from '@formsey/core/Layouts';
-import { Formatter, getFormatter, getLibrary, Resources } from '@formsey/core/Registry';
+import { clone, createField, customField, FieldChangeEvent, FieldDefinition, FormDefinition, getFormatter, getLibrary, joinPath, LabeledField, LayoutController, ListFieldDefinition, SelectableSectionFieldDefinition, Selection } from '@formsey/core';
 import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { boxStyles, optionValue } from './helpers';
+import './SelectField';
+
+const DEFAULT_KEY = "selected"
 
 /**
  * `<formsey-selectable-section>`, field type `selectableSection`: A selection
- * control that switches between several nested forms.
+ * control that switches between several nested forms. The selected value is
+ * stored under `key` next to the values of the nested form.
  */
-@customElement("formsey-selectable-section")
+@customField("formsey-selectable-section")
 export class SelectableSectionField extends LabeledField<SelectableSectionFieldDefinition, { [key: string]: any }> {
-  @property({ converter: Object })
-  // @ts-ignore()
-  set definition(definition: SelectableSectionFieldDefinition) {
-    this._definition = definition;
-    this.requestUpdate();
-  }
+  static container = true
+  static group = true
 
-  get definition() {
-    // @ts-ignore()
-    return this._definition
-  }
-
-  @property()
-  protected layout: Layout | undefined
-
-  private values: string[] | undefined
-  private selectedValue: string | undefined
-  private index: number | undefined
-  protected _definition: SelectableSectionFieldDefinition | undefined
   protected layoutController: LayoutController = new LayoutController(this)
 
   constructor() {
@@ -40,112 +22,76 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
     this.addController(this.layoutController)
   }
 
-  render() {
-    let form = undefined
-    if (!this.definition) return
-    if (this.definition.selections) {
-      this.values = this.definition.selections.map(selection => (selection.value ? selection.value : selection.label));
-      this.index = 0
-      let selected = this.value?.[this.getKey()]
-      if (this.value && selected) {
-        this.index = this.values.indexOf(selected);
-      } else {
-        this.value = {}
-        this.value[this.getKey()] = this.values[0]
-      }
-      const selection = this.definition.selections[this.index];
-      if (selection) {
-        let previousValue = this.selectedValue
-        this.selectedValue = selection.value || selection.label
-        if (this.selectedValue != previousValue) {
-          this.value = selection.default && JSON.parse(JSON.stringify(selection.default))
-            this.value = this.value || {}
-            this.value[this.getKey()] = this.selectedValue
-            this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
-            // this.dispatchEvent(new FieldChangeEvent(this.path() + "." + this.getKey(), this.value));
-        }
-      }
-      if (selection) {
-        const value = selection.name ? this.value?.[selection.name] : this.value
-        form = html`${selection?.fields ? html`<div class="form">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", name: selection.name, fields: selection.fields, layout: selection.layout } as FormDefinition, value, parentPath: this.path(), errors: this.errors, clickHandler: this.clicked, changeHandler: this.changed, inputHandler: this.changed, invalidHandler: this.invalid })}</div>` : undefined}`;
-      }
+  private get key(): string {
+    return this.definition?.key || DEFAULT_KEY
+  }
+
+  private get selection(): Selection | undefined {
+    return this.definition?.selections?.find(selection => optionValue(selection) === this.value?.[this.key])
+  }
+
+  /** The first selection is active until the user chooses another one. */
+  protected applyDefault() {
+    super.applyDefault()
+    const first = this.definition?.selections?.[0]
+    if (first && this.value?.[this.key] === undefined) {
+      this.value = { ...clone(first.default), ...this.value, [this.key]: optionValue(first) }
+      this.publish()
     }
-    this.layoutController.updateLayout(this.definition.layout)
-    const formatter: Formatter | undefined = this.layoutController?.layout?.formatter ? getFormatter(this.layoutController.layout.formatter) : undefined
-    const style: string = formatter ? `${formatter?.innerBoxStyle?.(this.layoutController?.layout) || ""};${formatter?.outerBoxStyle?.(this.layoutController?.layout) || ""};${formatter?.containerStyle?.(this.layoutController.layout, this.definition) || ""};${formatter?.backgroundStyle?.(this.layoutController?.layout) || ""}` : ""
-    return html`<section class="ffg" style=${style}>${super.render()}${form}<div class="fbg" style=${formatter?.elevationStyle?.(this.layoutController.layout) || ""}></div></section>`;
+  }
+
+  render() {
+    if (!this.definition) return
+    const { inner, outer, background, elevation } = boxStyles(this.layoutController)
+    const layout = this.layoutController.layout
+    const container = layout ? getFormatter(layout.formatter)?.containerStyle?.(layout, this.definition) || "" : ""
+    const selection = this.selection
+    const value = selection?.name ? this.value?.[selection.name] : this.value
+    const form = selection?.fields ? html`<div class="form">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", name: selection.name, fields: selection.fields, layout: selection.layout } as FormDefinition, value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>` : undefined
+    return html`<section class="ffg" style="${inner};${outer};${container};${background}">${super.render()}${form}<div class="fbg" style=${elevation}></div></section>`;
   }
 
   renderField() {
-    let options = this.definition?.selections?.map(selection => { return { label: selection.label, value: selection.value } });
-    return html`${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: this.definition.control || "select", name: "selection", options } as ListFieldDefinition, value: this.selectedValue, parentPath: this.path(), errors: this.errors, changeHandler: this.selectionChanged, invalidHandler: this.invalid })}`
-  }
-
-  public focusField(path: string) {
-    if (path == this.path() + "." + this.getKey()) {
-      let child = this.firstElementChild?.firstElementChild?.nextElementSibling
-      this.dispatchEvent(new FieldFocusEvent(this.path() + "." + this.getKey()));
-      return (<any>child).focusField()
-    }
-    return false
+    const { selections, control, disabled, readonly, label } = this.definition!
+    const options = selections?.map(selection => ({ label: selection.label, value: optionValue(selection), icon: selection.icon }))
+    return createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: control || "select", name: this.key, ariaLabel: typeof label == "string" ? label : this.accessibleName, options, disabled, readonly } as ListFieldDefinition, value: this.value?.[this.key], parentPath: this.path(), errors: this.errors, changeHandler: this.selectionChanged, inputHandler: this.selectionChanged, invalidHandler: this.invalid })
   }
 
   protected selectionChanged(e: FieldChangeEvent<string>) {
     e.stopPropagation()
-    let value = e.detail.value
-    let selection = this.definition.selections.filter(selection => (selection.value ? selection.value === value : selection.label === value))[0];
-    if (selection) {
-      if (this.definition.name) {
-        this.value = selection.default && JSON.parse(JSON.stringify(selection.default))
-        this.value = this.value || {}
-        this.value[this.getKey()] = selection.value || selection.label
-        this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
-      } else {
-        const path = this.path()
-        this.dispatchEvent(new FieldChangeEvent(path ? path + "." + this.getKey() : this.getKey(), e.detail.value));
-      }
-      this.requestUpdate()
+    const value = e.detail.value
+    const selection = this.definition?.selections.find(selection => optionValue(selection) === value)
+    if (selection && value !== this.value?.[this.key]) {
+      this.dropErrors(this.path())
+      // A named section starts over, otherwise the values belong to the enclosing form
+      this.value = { ...this.definition?.name ? undefined : this.value, ...clone(selection.default), [this.key]: value }
+      this.publish()
     }
   }
 
-  protected changed(e: FieldChangeEvent<any>) {
-    e.stopPropagation()
-    this.value = this.value || {}
-    if (e.detail.name.startsWith(this.path())) {
-      if (this.definition.name) {
-        let name = e.detail.name.substring(this.path().length + 1).split('.')[0].split('[')[0]
-        if (name) {
-          this.value[name] = e.detail.value;
-        }
-        this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, this.value) : new FieldChangeEvent(e.detail.name, this.value));
-      } else {
-        this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, e.detail.value) : new FieldChangeEvent(e.detail.name, e.detail.value));
+  private publish() {
+    if (this.definition?.name) {
+      this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
+    } else {
+      this.dispatchEvent(new FieldChangeEvent(joinPath(this.path(), this.key), this.value?.[this.key]))
+      const defaults = this.selection?.default
+      for (const name in defaults) {
+        this.dispatchEvent(new FieldChangeEvent(joinPath(this.path(), name), this.value?.[name]))
       }
     }
-  }
-
-  private getKey() {
-    return this.definition.key || "selected"
   }
 }
 
-getLibrary("native").registerComponent("selectableSection", {
-  importPath: "@formsey/fields-native/SelectableSectionField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, clickHandler, invalidHandler, id }: Resources<SelectableSectionFieldDefinition, { [key: string]: any }>) => {
-    return html`<formsey-selectable-section id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @click=${clickHandler} @change=${changeHandler} @input=${inputHandler}  @invalid=${invalidHandler}></formsey-selectable-section>`
-  },
+getLibrary("native").registerField("selectableSection", "formsey-selectable-section", "@formsey/fields-native/SelectableSectionField", {
   nestedFields: (definition: SelectableSectionFieldDefinition, value: any) => {
-    let fields: FieldDefinition[] = []
-    const selected = value?.[definition.key || "selected"]
-    let selection = definition.selections.filter(selection => (selection.value ? selection.value === selected : selection.label === selected))[0];
-    if (selection) {
-      if (selection.name) {
-        fields.push({ ...selection, type: "form" })
-      } else if ( selection?.fields ) {
-        fields = [...selection.fields]
-      }
+    const key = definition.key || DEFAULT_KEY
+    const fields: FieldDefinition[] = [{ name: key, type: "string" }]
+    const selection = definition.selections?.find(selection => optionValue(selection) === value?.[key])
+    if (selection?.name) {
+      fields.push({ ...selection, type: "form" })
+    } else if (selection?.fields) {
+      fields.push(...selection.fields)
     }
-    fields.push({ name: definition.key || "selected", type: "string" })
     return fields
   }
 })

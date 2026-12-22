@@ -1,113 +1,76 @@
-import { createField } from '@formsey/core/Field';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { FormDefinition } from '@formsey/core/FieldDefinitions';
-import { FieldInputEvent } from '@formsey/core/Events';
-import { Form } from '@formsey/core/Form';
-import { InvalidEvent } from '@formsey/core/InvalidEvent';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { css, html } from "lit";
-import { customElement, query } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { FORM_STYLES } from './styles';
+import { customField, getLibrary } from '@formsey/core';
+import { StyledForm as NativeStyledForm } from '@formsey/fields-native/StyledForm';
+import { MATERIAL_STYLES } from './styles';
 
-
-const themes = new Map([
-  ["light", {
-    style: html`<style>
-      * {
-        --mdc-theme-primary: #6200ee;
-        --mdc-theme-secondary: #018786;
-        --mdc-theme-surface: #ffffff;
-        --mdc-theme-background: #ffffff;
-        --mdc-theme-on-primary: #ffffff;
-        --mdc-theme-on-secondary: #ffffff;
-        --mdc-theme-on-surface: #000000;
-        --mdc-theme-text-primary-on-background: #000000;
-      }
-    </style>`
-  }],
-  ["dark", {
-    style: html`<style>
-      * {
-        --mdc-theme-primary: #6200ee;
-        --mdc-theme-secondary: #018786;
-        --mdc-theme-surface: #333333;
-        --mdc-theme-background: #000000;
-        --mdc-theme-on-primary: #ffffff;
-        --mdc-theme-on-secondary: #ffffff;
-        --mdc-theme-on-surface: #ffffff;
-        --mdc-theme-text-primary-on-background: #ffffff;
-        --mdc-text-field-fill-color: #99999930;
-      }
-    </style>`
-  }],
-  ["none", {
-    style: undefined
-  }]
-])
-
-/**
- * `<formsey-styled-form-material>`, field type `styledForm`: The root element
- * of a form rendered with the material library: provides the shadow root, the
- * stylesheet and the theme for all material fields.
- */
-@customElement("formsey-styled-form-material")
-export class StyledForm extends Form {
-  // Render into a shadow root created by Lit, so that `styles` get adopted
-  static shadowDom = true
-
-  static get styles() {
-    return [FORM_STYLES, css`
-    .themed {
-      color: var(--mdc-theme-text-primary-on-background, inherit);
-      background: var(--mdc-theme-background, inherit);
-    }
-  `]
-  }
-
-  @query(".themed")
-  themed: HTMLElement | undefined
-
-  render() {
-    if (!this.definition) return
-    let field = undefined
-    field = createField({ id: 'form', library: this.library, context: this.context, settings: this.settings, definition: this.definition, value: this.value, parentPath: this.definition?.name, errors: this.errors, changeHandler: (event: FieldChangeEvent<any>) => this.changed(event), inputHandler: (event: FieldInputEvent<any>) => this.inputted(event), invalidHandler: (event: InvalidEvent) => this.invalid(event) });
-    const form = html`<slot name="top"></slot><form novalidate @submit="${this.submit}" action="${ifDefined((<any>this.definition)?.['action'])}" method="${ifDefined((<any>this.definition)?.['method'])}" target="${ifDefined((<any>this.definition)?.['target'])}">${field}<slot></slot></form>`
-    return this.settings ? html`<fs-theme theme=${ifDefined(this.settings?.['theme']?.['selection'])} .themes=${themes}><div class="themed">${form}</div></fs-theme>` : form
-  }
-
-  updated() {
-    if (this.settings && this.themed) {
-      const theme = this.settings?.['theme']?.['selection']
-      this.themed.setAttribute("style", "")
-      if (theme == "custom") {
-        const properties = this.settings?.['theme']?.['value']
-        if (properties) {
-          Object.entries(properties).forEach(([key, value]) => {
-            this.themed!.style.setProperty(key, value as string);
-          })
-        }
-      }
-    }
-  }
-
-  protected changed(e: FieldChangeEvent<any>) {
-    this.dispatchEvent(new FieldChangeEvent(e.detail?.name, e.detail?.value));
-  }
-
-  protected inputted(e: FieldInputEvent<any>) {
-    this.dispatchEvent(new FieldInputEvent(e.detail?.name, e.detail?.value));
-  }
-
-
-  protected invalid(e: InvalidEvent) {
-    this.dispatchEvent(new InvalidEvent(e.detail));
+const THEMES = {
+  light: {
+    "--md-sys-color-primary": "#6750a4",
+    "--md-sys-color-on-primary": "#ffffff",
+    "--md-sys-color-primary-container": "#eaddff",
+    "--md-sys-color-on-primary-container": "#21005d",
+    "--md-sys-color-secondary-container": "#e8def8",
+    "--md-sys-color-on-secondary-container": "#1d192b",
+    "--md-sys-color-error": "#b3261e",
+    "--md-sys-color-on-error": "#ffffff",
+    "--md-sys-color-surface": "#fef7ff",
+    "--md-sys-color-on-surface": "#1d1b20",
+    "--md-sys-color-on-surface-variant": "#49454f",
+    "--md-sys-color-surface-container": "#f3edf7",
+    "--md-sys-color-surface-container-high": "#ece6f0",
+    "--md-sys-color-surface-container-highest": "#e6e0e9",
+    "--md-sys-color-outline": "#79747e",
+    "--md-sys-color-outline-variant": "#cac4d0"
+  },
+  dark: {
+    "--md-sys-color-primary": "#d0bcff",
+    "--md-sys-color-on-primary": "#381e72",
+    "--md-sys-color-primary-container": "#4f378b",
+    "--md-sys-color-on-primary-container": "#eaddff",
+    "--md-sys-color-secondary-container": "#4a4458",
+    "--md-sys-color-on-secondary-container": "#e8def8",
+    "--md-sys-color-error": "#f2b8b5",
+    "--md-sys-color-on-error": "#601410",
+    "--md-sys-color-surface": "#141218",
+    "--md-sys-color-on-surface": "#e6e0e9",
+    "--md-sys-color-on-surface-variant": "#cac4d0",
+    "--md-sys-color-surface-container": "#211f26",
+    "--md-sys-color-surface-container-high": "#2b2930",
+    "--md-sys-color-surface-container-highest": "#36343b",
+    "--md-sys-color-outline": "#938f99",
+    "--md-sys-color-outline-variant": "#49454f"
   }
 }
 
-getLibrary("material").registerComponent("styledForm", {
-  importPath: "@formsey/fields-material/StyledForm",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<FormDefinition, any>) => {
-    return html`<formsey-styled-form-material id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-styled-form-material>`
+/**
+ * `<formsey-styled-form-material>`, field type `styledForm`: The root element
+ * of a form rendered with the Material library. Fields without a Material
+ * component use the native ones, with the colors, fonts and sizes of the theme.
+ *
+ * The setting `theme` is an object. `theme.selected` is "light" (default),
+ * "dark", "custom" for the light theme with the changes in `theme.custom`, or
+ * "none" if the page defines the custom properties `--md-sys-color-*` itself.
+ */
+@customField("formsey-styled-form-material")
+export class StyledForm extends NativeStyledForm {
+  static get styles() {
+    return [...super.styles, MATERIAL_STYLES]
   }
-})
+
+  private get selectedTheme(): string {
+    return this.settings?.['theme']?.['selected'] ?? "light"
+  }
+
+  protected get themeMode(): string {
+    return this.selectedTheme == "dark" ? "dark" : "light"
+  }
+
+  protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {
+    switch (this.selectedTheme) {
+      case "none": return {}
+      case "custom": return { ...THEMES.light, ...this.settings?.['theme']?.['custom'] }
+      default: return THEMES[mode]
+    }
+  }
+}
+
+getLibrary("material").registerField("styledForm", "formsey-styled-form-material", "@formsey/fields-material/StyledForm", { focusable: false })

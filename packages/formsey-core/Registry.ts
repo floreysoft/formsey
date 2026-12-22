@@ -1,55 +1,33 @@
 import { TemplateResult } from 'lit';
-import { FieldChangeEvent } from './Events';
-import { FieldClickEvent } from './Events';
-import { FieldDefinition, FormDefinition } from './FieldDefinitions';
-import { FieldInputEvent } from './Events';
-import { InvalidErrors, InvalidEvent } from './InvalidEvent';
-import { Layout } from './Layouts';
-import { Form } from './Form';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import type { FieldChangeEvent, FieldClickEvent, FieldInputEvent } from './Events';
+import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
+import type { InvalidErrors, InvalidEvent } from './InvalidEvent';
+import type { Layout } from './Layouts';
+import { MESSAGES } from './Messages';
+import { getPath } from './Paths';
 
 /**
  * The registry is the global lookup for everything that is pluggable: component
  * libraries, icons, layout formatters, editors and translations. It lives on
  * `window.__formsey` so that separately loaded bundles share one instance.
- *
- * Formsey bundles may be loaded more than once on a page. Make
- * `customElements.define` log instead of throw when an element is registered twice.
  */
-let customElementRegistry = window.customElements;
-// @ts-ignore
-if (!customElementRegistry.oldDefine) {
-  // @ts-ignore
-  customElementRegistry.oldDefine = customElementRegistry.define
-  customElementRegistry.define = function (tag, cstr) {
-    try {
-      // @ts-ignore
-      return customElementRegistry.oldDefine(tag, cstr)
-    } catch (exception) {
-      console.error(`Error while registering web component: ${tag}`, exception)
-    }
-  }
-}
 
 /** Reads a value from nested data using a path like `"a.b[0].c"`. */
-export function resolve(data: { [key: string]: any }, path: string): any {
-  if (!data || !path) {
-    return undefined
-  }
-  let tokens = path.split('.')
-  let token = tokens.shift()
-  if (token) {
-    path = tokens.join('.')
-    let found: any
-    if (token.endsWith(']')) {
-      let index = token.substring(token.indexOf('[') + 1, token.indexOf(']'));
-      found = data[token.substring(0, token.indexOf('['))][index]
+export const resolve = getPath
+
+/**
+ * Class decorator that registers a custom element. Unlike the decorator of Lit
+ * it keeps the existing element if the name is already taken, because Formsey
+ * bundles may be loaded more than once on a page.
+ */
+export function customField(tag: string) {
+  return (constructor: any) => {
+    if (customElements.get(tag)) {
+      console.warn(`<${tag}> is already registered, keeping the existing element. Is Formsey loaded twice?`)
     } else {
-      found = data[token]
-    }
-    if (found && path) {
-      return resolve(found, path)
-    } else {
-      return found
+      customElements.define(tag, constructor)
     }
   }
 }
@@ -80,6 +58,7 @@ export interface Resources<D extends FieldDefinition, V> {
  * - `template`: creates the template that renders the field
  * - `focusable`: false for fields that cannot receive focus (default: true)
  * - `nestedFields`: returns the fields contained in a container field
+ * - `valueKeys`: keys the field adds to its value besides its nested fields
  * - `migrateDefinition` / `migrateValue`: upgrade data saved by older versions
  */
 export interface Component<D extends FieldDefinition, V> {
@@ -89,12 +68,23 @@ export interface Component<D extends FieldDefinition, V> {
   module?: string,
   focusable?: boolean
   nestedFields?: (definition: D, value: V) => FieldDefinition[]
+  valueKeys?: string[]
   migrateDefinition?(from: number, definition: D) : D
   migrateValue?(from: number, value: V) : V
 }
 
 export interface Components {
   [index: string]: Component<any, any>
+}
+
+/**
+ * Creates the default template of a component: renders the custom element
+ * `tag` and hands over all resources.
+ */
+export function fieldTemplate(tag: string): (resources: Resources<any, any>) => TemplateResult {
+  const name = unsafeStatic(tag)
+  return ({ id, library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, clickHandler, invalidHandler }) =>
+    staticHtml`<${name} id=${ifDefined(id)} .library=${library} .settings=${settings} .definition=${definition} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change=${changeHandler} @input=${inputHandler} @click=${clickHandler} @invalid=${invalidHandler}></${name}>`
 }
 
 /** Library specific settings, e.g. the theme of a form. */
@@ -117,6 +107,15 @@ export class Library {
   /** Registers the component that renders fields of the given type. */
   registerComponent<D extends FieldDefinition, V>(type: string, component: Component<D, V>) {
     this.components[type] = { focusable: true, ...component }
+  }
+
+  /**
+   * Registers a custom element as the component for the given type.
+   *
+   * @param importPath - module that defines the element
+   */
+  registerField(type: string, tag: string, importPath: string | string[], options?: Partial<Component<any, any>>) {
+    this.registerComponent(type, { importPath, template: fieldTemplate(tag), ...options })
   }
 }
 
@@ -225,6 +224,14 @@ export function getDefaultLibrary(): Library | undefined {
   return undefined
 }
 
+/**
+ * Returns the component for a field type: the one of the given library or, if
+ * that library does not provide the type, of any other registered library.
+ */
+export function findComponent(type: string, library?: Library): Component<any, any> | undefined {
+  return library?.components[type] || Object.values(getLibraries()).find(other => other.components[type])?.components[type]
+}
+
 function getRegistry(name: string, init?: any): any {
   let registries = (window as any)['__formsey']
   if (typeof registries === "undefined") {
@@ -303,6 +310,11 @@ export function getIcon(name: string): TemplateResult | undefined {
   return get("icons", name)
 }
 
+/** Resolves the `icon` of a definition, which is either a template or the name of a registered icon. */
+export function resolveIcon(icon?: string | TemplateResult): TemplateResult | undefined {
+  return typeof icon == "string" ? getIcon(icon) : icon
+}
+
 /** Registers an icon. Definitions refer to icons by name. */
 export function registerIcon(name: string, template: TemplateResult) {
   register("icons", name, template)
@@ -322,41 +334,43 @@ export function registerFormatter(name: string, formatter: Formatter) {
   register("formatters", name, formatter)
 }
 
-/** Sets the language used by {@link translate}. */
+/** Sets the language used by {@link translate}, e.g. "de" or "de-AT". */
 export function setLanguage(lang: string) {
   (window as any)['__lang'] = lang
 }
 
+/** The language set with {@link setLanguage}, the language of the page or "en". */
+export function getLanguage(): string {
+  return (window as any)['__lang'] || document.documentElement.lang || "en"
+}
+
 export type Value = string | number;
 export type Values = { [key: string]: Value };
+export type Messages = { [key: string]: any };
 
 /**
  * Looks up a message for the current language and replaces `{placeholders}`.
- * Returns the path itself if no messages are registered for the language.
+ * Messages registered with {@link registerMessages} win over the built-in ones
+ * (key `formsey`, English and German). Falls back to the base language, then
+ * to English and finally to the path itself.
  */
 export function translate(path: string, values?: Values): string {
-  const lang = (window as any)['__lang'] || "en"
-  const messages = get<{ [key: string]: any; }>("messages", lang)
-  if (messages) {
-    let message = resolve(messages, path)
-    if (values) {
-      Object.entries(values).forEach(([key, value]) => {
-        message = message.replace(`{${key}}`, value)
-      })
+  const lang = getLanguage()
+  for (const candidate of [lang, lang.split("-")[0], "en"]) {
+    const message = getPath(getMessages(candidate), path) ?? getPath(MESSAGES[candidate], path)
+    if (typeof message === "string") {
+      return message.replace(/\{(\w+)\}/g, (placeholder, key) => String(values?.[key] ?? placeholder))
     }
-    return message
-  } else {
-    return path
   }
+  return path
 }
 
-export function getMessages(lang: string): Formatters {
+export function getMessages(lang: string): Messages | undefined {
   return get("messages", lang)
 }
 
-/** Registers the messages for a locale. */
-export function registerMessages(locale: string, messages: { [key: string]: any }) {
-  const allMessages = getMessages(locale);
+/** Registers the messages for a locale and replaces those registered before. */
+export function registerMessages(locale: string, messages: Messages) {
   register("messages", locale, messages)
 }
 

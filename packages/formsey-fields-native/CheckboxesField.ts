@@ -1,96 +1,91 @@
-import { CheckboxesFieldDefinition, CheckboxFieldDefinition, createField, LabeledField, StringFieldDefinition } from '@formsey/core';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { html, TemplateResult } from "lit";
-import { customElement, query, queryAll } from "lit/decorators.js";
+import { CheckboxesFieldDefinition, CheckboxFieldDefinition, createField, customField, FieldChangeEvent, FieldInputEvent, getLibrary, LabeledField, StringFieldDefinition, translate } from '@formsey/core';
+import { html, PropertyValues } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { CheckboxField } from './CheckboxField';
-import { StringField } from './StringField';
-
+import './CheckboxField';
+import { optionLabel, optionValue } from './helpers';
+import './StringField';
 
 /**
  * `<formsey-checkboxes>`, field type `checkboxes`: A group of checkboxes. The
- * value is the list of the selected option values.
+ * value is the list of the selected option values. With `other` the user can
+ * add a text of their own.
  */
-@customElement("formsey-checkboxes")
+@customField("formsey-checkboxes")
 export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, string[]> {
-  @query("formsey-string")
-  otherTextField: StringField | undefined
+  static group = true
 
-  @queryAll("formsey-checkbox")
-  protected checkboxes: CheckboxField[] | undefined
+  /** True if "Other" is checked, even if no text has been entered yet. */
+  private other = false
+  /** The last value set by the user. */
+  private emitted: string | undefined
+
+  private get values(): string[] {
+    return Array.isArray(this.value) ? this.value : []
+  }
+
+  protected willUpdate(changedProperties: PropertyValues) {
+    if (changedProperties.has("value") && JSON.stringify(this.value) !== this.emitted) {
+      this.other = false
+    }
+  }
 
   renderField() {
-    if (!this.value) {
-      this.value = []
-    }
-    let templates: (TemplateResult | undefined)[] = [];
-    if (this.definition?.options) {
-      for (let i = 0; i < this.definition.options.length; i++) {
-        let option = this.definition.options[i]
-        let label = option.label || option.value;
-        let value = option.value || option.label;
-        let checked = this.value.includes(value);
-        templates.push(createField({ library: this.library, context: this.context, definition: { type: "checkbox", name: value, controlLabel: label } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler: this.changed }));
-      }
-    }
-    if (this.definition?.other) {
-      let other = this.value.filter(value => this.definition?.options.filter(option => value == (option.value ? option.value : option.label)).length == 0)
-      let checked = other.length > 0
-      templates.push(html`<div class="other">${createField({ library: this.library, context: this.context, definition: { type: "checkbox", name: "__other", controlLabel: "Other" } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler: this.changed })}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", "name": "other", disabled: this.definition.disabled || !checked } as StringFieldDefinition, value: checked ? other[0] : "", parentPath: this.path(), changeHandler: this.changed })}</div>`);
-    }
-    return html`<div class=${this.definition?.layout == "horizontal" ? "options horizontal" : "options vertical"}>${templates}</div>`;
+    if (!this.definition) return
+    const { options = [], layout, other } = this.definition
+    const extras = this.extras
+    const otherSelected = extras.length > 0 || this.other
+    const checkbox = (label: string, checked: boolean, changeHandler: (e: FieldChangeEvent<boolean>) => void) => createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "checkbox", controlLabel: label, disabled: this.locked } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler, inputHandler: stop })
+    return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} class=${layout == "horizontal" ? "choices horizontal" : "choices"}>
+      ${options.map(option => checkbox(optionLabel(option), this.values.includes(optionValue(option)), e => this.toggle(e, optionValue(option))))}
+      ${other ? html`<div class="other">${checkbox(translate("formsey.other"), otherSelected, e => this.toggleOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked || !otherSelected } as StringFieldDefinition, value: extras[0] ?? "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
+    </div>`;
   }
 
-  otherChanged(e: FieldChangeEvent<string[]>) {
-    this.value = e.detail.value
+  protected get requiredMessage() {
+    return translate("formsey.requiredSelection")
+  }
+
+  /** The selected values that are not among the options. */
+  private get extras(): string[] {
+    const known = (this.definition?.options || []).map(optionValue)
+    return this.values.filter(value => !known.includes(value))
+  }
+
+  private toggle(e: FieldChangeEvent<boolean>, value: string) {
+    e.stopPropagation()
+    this.publish(value, !!e.detail.value, this.extras)
+  }
+
+  private async toggleOther(e: FieldChangeEvent<boolean>) {
+    e.stopPropagation()
+    this.other = !!e.detail.value
+    this.publish(undefined, false, this.other ? this.extras : [])
+    if (this.other) {
+      await this.updateComplete
+      const fields = this.nestedFields()
+      fields[fields.length - 1]?.focusField()
+    }
+  }
+
+  private otherChanged(e: FieldChangeEvent<string> | FieldInputEvent<string>) {
+    e.stopPropagation()
+    this.other = true
+    const text = e.detail.value
+    this.publish(undefined, false, [...text ? [text] : [], ...this.extras.slice(1)], e.type == "input")
+  }
+
+  /** Selects or deselects one option and publishes the new value in the order of the options. */
+  private publish(changed: string | undefined, checked: boolean, extras: string[], editing = false) {
+    const selected = (this.definition?.options || []).map(optionValue).filter(value => value === changed ? checked : this.values.includes(value))
+    const value = [...selected, ...extras]
+    this.emitted = JSON.stringify(value)
+    editing ? this.edit(value) : this.commit(value)
     this.requestUpdate()
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
-  }
-
-  focusField() {
-    this.checkboxes?.[0].focus()
-    return true
-  }
-
-  changed(e: Event) {
-    e.stopPropagation();
-    let values = []
-    let other = false
-    for (let value of this.values()) {
-      if (value == "__other" && this.otherTextField?.definition) {
-        other = true
-        this.otherTextField.definition.disabled = false
-        values.push(this.otherTextField.value)
-        this.otherTextField.requestUpdate()
-        this.otherTextField.updateComplete.then(() => {
-          this.otherTextField?.focusField()
-        })
-      } else {
-        values.push(value)
-      }
-    }
-    if (!other && this.otherTextField) {
-      this.otherTextField.value = ""
-    }
-    this.value = values
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
-  }
-
-  private values(): string[] {
-    let values: string[] = []
-    this.checkboxes?.forEach(checkbox => {
-      if (checkbox.definition?.name && checkbox.value) {
-        values.push(checkbox.definition.name)
-      }
-    })
-    return values;
   }
 }
 
-getLibrary("native").registerComponent("checkboxes", {
-  importPath: "@formsey/fields-native/CheckboxesField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<CheckboxesFieldDefinition, string[]>) => {
-    return html`<formsey-checkboxes id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @invalid=${invalidHandler}></formsey-checkboxes>`
-  }
-})
+function stop(e: Event) {
+  e.stopPropagation()
+}
+
+getLibrary("native").registerField("checkboxes", "formsey-checkboxes", "@formsey/fields-native/CheckboxesField")

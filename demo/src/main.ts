@@ -81,15 +81,13 @@ form.addEventListener('invalid', e => {
   errors.forEach((error, path) => log(`invalid ${path}: ${error.validityMessage}`))
 })
 
+// Fired by a submit button if the form is valid. Without an `action` nothing is sent.
+form.addEventListener('submit', e => log(`submit  ${JSON.stringify(detail(e).value)}`))
+form.addEventListener('reset', () => log("reset"))
+
 validateButton.addEventListener('click', () => {
-  // reportValidity() marks invalid fields and collects their errors, which
-  // arrive asynchronously in the "invalid" event. Its return value is not
-  // a reliable summary for nested forms (see FormField.reportNestedErrors),
-  // so look at the collected errors instead.
-  form.reportValidity()
-  setTimeout(() => {
-    if (!form.errors?.size) log("valid")
-  }, 50)
+  // Marks the invalid fields, moves the focus to the first one and fires "invalid"
+  if (form.reportValidity()) log("valid")
 })
 modeButton.addEventListener('click', () => {
   mode = mode == "light" ? "dark" : "light"

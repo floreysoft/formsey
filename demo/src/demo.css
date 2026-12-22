@@ -14,7 +14,7 @@
   --border: #33383f;
 }
 * { box-sizing: border-box; }
-body {
+html body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -30,6 +30,9 @@ header {
   background: var(--panel-bg);
   border-bottom: 1px solid var(--border);
 }
+header, main { color: var(--text); }
+/* Lumo sets a color for all headings of the page */
+html header h1, html main h2 { color: inherit; }
 h1 { font-size: 16px; margin: 0 12px 0 0; }
 header a { color: var(--accent); }
 nav { display: flex; flex-wrap: wrap; gap: 4px; }

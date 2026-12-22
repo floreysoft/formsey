@@ -1,31 +1,55 @@
 {
   "name": "@formsey/core",
-  "version": "0.5.0",
-  "type": "module",
-  "module": "/esm/formsey-core.min.js",
-  "files": [
-    "/esm/*",
-    "/*.js.map",
-    "/*.d.ts.map",
-    "/*.js",
-    "/*.d.ts",
-    "!/test/"
+  "version": "0.6.0",
+  "description": "The core of Formsey: responsive forms from JSON definitions, built with web components and Lit",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
   ],
-  "description": "Formsey core components",
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey-core"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./*": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "/*.js",
+    "/*.js.map",
+    "/*.d.ts",
+    "/*.d.ts.map",
+    "!/rollup.config.js"
+  ],
   "dependencies": {
     "@floreysoft/icon": "^0.6.0",
     "lit": "^3.3.3"
   },
-  "scripts": {
-    "tsc": "tsc",
-    "link": "npm link",
-    "unlink": "npm unlink",
-    "pub:check": "npm publish --dry-run",
-    "rollup": "rollup --config"
-  },
-  "license": "MIT",
   "publishConfig": {
     "access": "public"
-  },
-  "gitHead": "6386b603b4eb5c531fb4b7597e4cbe76cb054c76"
+  }
 }

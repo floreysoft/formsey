@@ -1,62 +1,24 @@
-import { FieldChangeEvent } from '@formsey/core';
-import { SwitchFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import "@material/mwc-formfield/mwc-formfield";
-import "@material/mwc-switch/mwc-switch";
-import { Switch } from "@material/mwc-switch/mwc-switch";
-import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customField, getLibrary } from '@formsey/core';
+import '@material/web/switch/switch.js';
+import type { MdSwitch } from '@material/web/switch/switch.js';
+import { html, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { MaterialField } from './MaterialField';
-
+import { live } from 'lit/directives/live.js';
+import { CheckboxField } from './CheckboxField';
 
 /**
  * `<formsey-switch-material>`, field type `switch`: A switch rendered with
- * Material Web Components (MWC).
+ * Material Web components.
  */
-@customElement("formsey-switch-material")
-export class SwitchField extends MaterialField<SwitchFieldDefinition, boolean> {
-  @property({ type: Boolean })
-  value: boolean | undefined
-
-  @query("mwc-switch")
-  materialSwitch: Switch | undefined
-
-  renderField() {
-    if (!this.definition) return
-    return html`<mwc-formfield label="${this.definition.controlLabel || ''}"><mwc-switch @input="${(event: Event) => this.changed(event)}" @change="${(event: Event) => this.changed(event)}" ?disabled="${this.definition.disabled}" ?checked="${this.value}"></mwc-switch></mwc-formfield>`;
+@customField("formsey-switch-material")
+export class SwitchField extends CheckboxField {
+  protected renderControl(): TemplateResult {
+    return html`<md-switch id=${this.controlId} data-aria-label=${ifDefined(this.controlName)} .name=${this.path()} .disabled=${this.locked} .selected=${live(!!this.value)} @change=${this.changed} @input=${this.inputted} @focusin=${this.focused} @focusout=${this.blurred}></md-switch>`
   }
 
-  focusField(path: string) {
-    this.materialSwitch?.focus()
-    return true
-  }
-
-  public validate(report: boolean) {
-    let valid = !this.definition?.required || this.materialSwitch!.selected
-    if (!valid) {
-      let errors: InvalidErrors = new InvalidErrors()
-      errors.set(this.path(), {
-        "validityMessage": this.definition!.customValidity ? this.definition!.customValidity : "Please check this box if you want to proceed", "validityState": {
-          "valueMissing": true
-        }
-      })
-      this.dispatchEvent(new InvalidEvent(errors))
-    }
-    return valid
-  }
-
-  protected changed(e: Event) {
-    e.stopPropagation()
-    this.value = this.materialSwitch!.selected
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  protected applyEvent(e: Event) {
+    this.value = (<MdSwitch>e.currentTarget).selected
   }
 }
 
-getLibrary("material").registerComponent("switch", {
-  importPath: "@formsey/fields-material/SwitchField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<SwitchFieldDefinition, boolean>) => {
-    return html`<formsey-switch-material id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-switch-material>`
-  }
-})
+getLibrary("material").registerField("switch", "formsey-switch-material", "@formsey/fields-material/SwitchField")

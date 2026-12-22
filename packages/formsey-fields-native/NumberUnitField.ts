@@ -1,62 +1,74 @@
-import { createField, LabeledField } from '@formsey/core';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { ListFieldDefinition, NumberFieldDefinition, NumberUnitFieldDefinition, ToggleFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { FieldInputEvent } from '@formsey/core/Events';
-import { getLibrary, Resources } from '@formsey/core/Registry';
+import { createField, customField, FieldChangeEvent, FieldInputEvent, getLibrary, LabeledField, NumberFieldDefinition, NumberUnitFieldDefinition, ToggleFieldDefinition, translate } from '@formsey/core';
 import { html } from "lit";
-import { customElement } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-
+import './NumberField';
+import './ToggleField';
 
 /**
  * `<formsey-numberunit>`, field type `numberUnit`: A number field with a unit
- * toggle. The value is the number followed by the unit, e.g. `12px`.
+ * toggle. The value is the number followed by the unit, e.g. `12px`. The first
+ * unit is preselected.
  */
-@customElement("formsey-numberunit")
+@customField("formsey-numberunit")
 export class NumberUnitField extends LabeledField<NumberUnitFieldDefinition, string> {
-  /* @ts-ignore */
-  set value(value: string) {
-    if (this.definition && typeof value === "string") {
-      // Extract number and unit part
-      this.definition.buttons?.forEach(button => {
-        const unit = button.name
-        if (unit && value.endsWith(unit)) {
-          this._unit = unit
-          this._value = value.substring(0, value.length - unit.length)
-        }
-      })
-    }
-  }
+  static group = true
 
-  get value() {
-    /* @ts-ignore */
-    return this._value && this._unit ? `${this._value}${this._unit}` : undefined
-  }
+  /** The unit chosen while there is no number yet. */
+  private unit: string | undefined
 
-  private _unit: string | undefined
-  private _value: string | undefined
+  /** Splits the value into number and unit. */
+  private parse(): { number: number | undefined, unit: string } {
+    const units = (this.definition?.buttons || []).map(button => button.name || "").sort((a, b) => b.length - a.length)
+    const text = this.value === undefined || this.value === null ? "" : String(this.value)
+    const unit = units.find(unit => unit && text.endsWith(unit))
+    const number = parseFloat(text)
+    return { number: isNaN(number) ? undefined : number, unit: unit ?? this.unit ?? this.definition?.buttons?.[0]?.name ?? "" }
+  }
 
   renderField() {
     if (this.definition) {
-      const number = createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "number", name: "value", min: this.definition.min, max: this.definition.max, step: this.definition.step } as NumberFieldDefinition, value: this._value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.inputted })
-      const toggle = createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "toggle", name: "unit", buttons: this.definition.buttons } as ToggleFieldDefinition, value: this._unit, parentPath: this.path(), errors: this.errors, changeHandler: this.unitChanged })
-      return html`<div class="nu">${number}${toggle}</div>`
+      const { min, max, step, buttons, autofocus, disabled, readonly, required, label } = this.definition
+      const { number, unit } = this.parse()
+      const numberDefinition = { type: "number", ariaLabel: typeof label == "string" ? label : this.accessibleName, min, max, step, autofocus, disabled, readonly, required } as NumberFieldDefinition
+      return html`<div class="nu" role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)}>
+        ${createField({ library: this.library, context: this.context, settings: this.settings, definition: numberDefinition, value: number, parentPath: this.path(), changeHandler: this.numberChanged, inputHandler: this.numberChanged, invalidHandler: stop })}
+        ${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "toggle", ariaLabel: translate("formsey.unit"), buttons, disabled: this.locked, required: true } as ToggleFieldDefinition, value: unit, parentPath: this.path(), changeHandler: this.unitChanged })}
+      </div>`
     }
   }
 
-  protected applyEvent(e: CustomEvent) {
-    this._value = e.detail.value
+  validate(report: boolean): boolean {
+    const number = this.nestedFields()[0]
+    if (number && !number.checkValidity()) {
+      const error = number.errors?.get(number.path())
+      this.fail(error?.validityMessage || "", error?.validityState)
+      return false
+    }
+    return super.validate(report)
   }
 
-  private unitChanged(e: CustomEvent) {
-    this._unit = e.detail.value
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
+  private numberChanged(e: FieldChangeEvent<number | undefined> | FieldInputEvent<number | undefined>) {
+    e.stopPropagation()
+    const { unit } = this.parse()
+    this.unit = unit
+    const value = e.detail.value === undefined ? undefined : `${e.detail.value}${unit}`
+    e.type == "input" ? this.edit(value) : this.commit(value)
+  }
+
+  private unitChanged(e: FieldChangeEvent<string>) {
+    e.stopPropagation()
+    const { number } = this.parse()
+    this.unit = e.detail.value
+    if (number === undefined) {
+      this.requestUpdate()
+    } else {
+      this.commit(`${number}${this.unit}`)
+    }
   }
 }
 
-getLibrary("native").registerComponent("numberUnit", {
-  importPath: "@formsey/fields-native/NumberUnitField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<ListFieldDefinition, string>) => {
-    return html`<formsey-numberunit id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}" @invalid=${invalidHandler}></formsey-numberunit>`
-  }
-})
+function stop(e: Event) {
+  e.stopPropagation()
+}
+
+getLibrary("native").registerField("numberUnit", "formsey-numberunit", "@formsey/fields-native/NumberUnitField")

@@ -1,25 +1,22 @@
-import { StringFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { TextFieldType } from "@material/mwc-textfield/mwc-textfield.js";
-import { html } from "lit";
-import { customElement } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { customField, getLibrary } from '@formsey/core';
+import { openColorPicker, renderColorPicker } from '@formsey/fields-native/ColorField';
+import { html, TemplateResult } from "lit";
 import { StringField } from './StringField';
 
 /**
- * `<formsey-color-material>`, field type `color`: A color field rendered with
- * Material Web Components (MWC).
+ * `<formsey-color-material>`, field type `color`: A text field for a color
+ * value combined with the native color picker. Enter opens the picker.
  */
-@customElement("formsey-color-material")
+@customField("formsey-color-material")
 export class ColorField extends StringField {
-  protected get type(): TextFieldType {
-    return "color"
+  constructor() {
+    super()
+    this.addEventListener("keydown", e => openColorPicker(e, this.renderRoot))
+  }
+
+  protected renderSlots(): TemplateResult {
+    return html`<div slot="trailing-icon" class="picker">${renderColorPicker(this.value, this.locked, this.changed, this.inputted)}</div>`
   }
 }
 
-getLibrary("material").registerComponent("color", {
-  importPath: "@formsey/fields-material/ColorField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<StringFieldDefinition, string>) => {
-    return html`<formsey-color-material id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-color-material>`
-  }
-})
+getLibrary("material").registerField("color", "formsey-color-material", "@formsey/fields-material/ColorField")

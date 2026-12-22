@@ -1,0 +1,42 @@
+# Changelog
+
+## 0.6.0 (unreleased)
+
+All packages have the same version and are licensed under MIT.
+
+### Breaking changes
+
+- All packages use Lit 3.3. The Material library is based on `@material/web`
+  instead of the discontinued `@material/mwc-*` components, so there is only one
+  copy of Lit.
+- The packages are ES modules with `exports`. Internal files outside of the
+  package root cannot be imported anymore.
+- The CDN bundles of the single packages are gone. `formsey/esm/formsey.min.js`
+  contains all native fields and Lit.
+- The field type `creditCard` has been removed: card data does not belong into
+  the value of a form. Use the form of a payment provider.
+- `reportValidity()` and `checkValidity()` return `false` if any nested field is
+  invalid. `reportValidity()` moves the focus to the first invalid field.
+- Forms fire `submit` when they are valid and `reset` after a reset. Without an
+  `action` nothing is sent and the page is not reloaded.
+- `findField(path)` returns the field with that name instead of an unnamed
+  field inside of it.
+- Material themes are set with `settings.theme = { selected, custom }`, themes of
+  the Vaadin library with `settings.theme`, `light` and `dark`.
+
+### Improvements
+
+- Labels, help texts and errors of all fields are connected with their controls,
+  and every field can be used with the keyboard.
+- Popups use the Popover API and dialogs the `<dialog>` element, so they are
+  neither clipped nor covered. They close on Escape and give the focus back.
+- Forms look complete without theme settings.
+- The texts of Formsey are available in English and German.
+- `migrateDefinition()` upgrades definitions of older versions.
+- Markdown is sanitized. YouTube videos are embedded without cookies.
+
+### Development
+
+- npm workspaces without lerna, TypeScript 7.
+- More than 500 tests in a real browser, including an accessibility check for
+  every field, and a workflow for GitHub Actions.

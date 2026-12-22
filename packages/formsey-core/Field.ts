@@ -1,9 +1,10 @@
-import { LitElement, TemplateResult } from "lit";
+import { LitElement, PropertyValues, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { FieldBlurEvent, FieldChangeEvent, FieldClickEvent, FieldFocusEvent, FieldInputEvent } from './Events';
-import { FieldDefinition, InputFieldDefinition } from './FieldDefinitions';
-import { InvalidErrors, InvalidEvent } from './InvalidEvent';
-import { getDefaultLibrary, getLibraries, Library, Resources, Settings } from './Registry';
+import type { FieldDefinition, FormDefinition, InputFieldDefinition } from './FieldDefinitions';
+import { InvalidError, InvalidErrors, InvalidEvent } from './InvalidEvent';
+import { clone, containsPath, joinPath, relativePath, splitPath } from './Paths';
+import { findComponent, getDefaultLibrary, Library, Resources, Settings } from './Registry';
 
 /**
  * Creates the template for a field definition.
@@ -19,21 +20,18 @@ export const createField = (resources: Resources<FieldDefinition, any>): Templat
   if (!resources.definition?.type) {
     throw Error("Cannot create field as type is undefined")
   }
-  const component = resources.library?.components[resources.definition.type];
-  if (component) {
-    return component.template(resources)
-  } else {
-    const libraries = getLibraries()
-    for (let key of Object.keys(libraries)) {
-      const library = libraries[key]
-      const component = library.components[resources.definition.type]
-      if (component) {
-        return component.template(resources)
-      }
-    }
+  const component = findComponent(resources.definition.type, resources.library)
+  if (!component) {
     console.error(`Your form is using a field of type=${resources.definition.type} but no matching component has been registered in any library!`);
   }
-  return undefined
+  return component?.template(resources)
+}
+
+const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
+
+/** Works for fields of another copy of Formsey as well, where `instanceof` fails. */
+function isField(element: Element): element is Field<any, any> {
+  return typeof (<any>element).reportValidity === "function" && typeof (<any>element).path === "function"
 }
 
 /**
@@ -42,6 +40,9 @@ export const createField = (resources: Resources<FieldDefinition, any>): Templat
  * A field renders one {@link FieldDefinition} and holds the matching value.
  * Fields render into light DOM by default (see {@link Field.shadowDom}), so the
  * styles of the enclosing styled form apply to them.
+ *
+ * Fields that contain other fields set {@link Field.container}. Validation,
+ * custom errors and focus handling are then passed on to the nested fields.
  *
  * @typeParam T - type of the field definition
  * @typeParam V - type of the value
@@ -52,11 +53,11 @@ export const createField = (resources: Resources<FieldDefinition, any>): Templat
  */
 export class Field<T extends FieldDefinition, V> extends LitElement {
   /** Component library used to render nested fields. Defaults to the first registered library. */
-  @property({ converter: Object })
+  @property({ attribute: false })
   library: Library | undefined
 
   /** Library specific settings, e.g. theme colors. Defaults to the settings of the default library. */
-  @property({ converter: Object })
+  @property({ attribute: false })
   settings: Settings | undefined
 
   /** Describes what to render. Nothing is rendered until a definition is set. */
@@ -68,7 +69,7 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   value: V | undefined
 
   /** Arbitrary data handed down to all nested fields, e.g. the value of the enclosing form. */
-  @property({ type: Object })
+  @property({ attribute: false })
   context: any
 
   /** Path of the enclosing field. See {@link Field.path}. */
@@ -84,70 +85,225 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   report: boolean = false
 
   /** Errors of the whole form. Each field picks its own entry using its path. */
-  @property({ type: Object })
+  @property({ attribute: false })
   errors: InvalidErrors | undefined
 
   /** Errors set by the application via {@link Field.setCustomValidity}. */
-  @property({ type: Object })
+  @property({ attribute: false })
   customErrors: InvalidErrors | undefined
 
   /** Set to true in a subclass to render into a shadow root instead of light DOM. */
   static shadowDom = false
+
+  /** Set to true in a subclass that contains other fields with values of their own. */
+  static container = false
+
+  /** Path for which the user has changed the value, so that the default is not applied again. */
+  private _touchedPath: string | undefined
+
+  /** True if this field itself is invalid, false if only fields nested in it are. */
+  private _failed = false
 
   /**
    * Path of this field within the form value, e.g. `"address.city"` or `"guests[0].name"`.
    * Unnamed fields share the path of their parent.
    */
   public path(): string {
-    return typeof this.definition?.name !== "undefined" && this.definition.name !== "" ? (this.parentPath ? (this.parentPath + "." + this.definition.name) : this.definition.name) : this.parentPath || ""
+    return joinPath(this.parentPath, this.definition?.name)
+  }
+
+  /** The error to display for this field, if any. */
+  public get error(): InvalidError | undefined {
+    return this._failed && this.report ? this.errors?.get(this.path()) : undefined
+  }
+
+  /** The fields directly nested in this one, in document order. */
+  public nestedFields(): Field<any, any>[] {
+    const fields: Field<any, any>[] = []
+    const collect = (parent: Element | DocumentFragment) => {
+      for (const child of parent.children) {
+        if (isField(child)) {
+          fields.push(child)
+        } else {
+          collect(child)
+        }
+      }
+    }
+    collect(this.renderRoot as Element | DocumentFragment ?? this)
+    return fields
+  }
+
+  /** Finds the field with the given path in this field and everything nested in it. */
+  public findField(path: string): Field<any, any> | undefined {
+    if (!containsPath(this.path(), path)) {
+      return undefined
+    }
+    if (this.isContainer && !(path === this.path() && this.definition?.name && this.ownsPath)) {
+      // Unnamed fields share the path of their parent, but the field with the name is the one to find
+      for (const child of this.nestedFields()) {
+        const found = child.findField(path)
+        if (found) {
+          return found
+        }
+      }
+    }
+    return this.path() === path ? this : undefined
   }
 
   /** Removes the errors set via {@link Field.setCustomValidity}. */
   public clearCustomValidity() {
+    if (this.ownsPath && this.customErrors?.has(this.path())) {
+      this.clearError()
+      this.valid = true
+    }
     this.customErrors = undefined
+    if (this.isContainer) {
+      this.nestedFields().forEach(field => field.clearCustomValidity())
+    }
   }
 
-  /** Marks fields as invalid from the outside, e.g. with errors returned by a server. */
+  /**
+   * Marks fields as invalid from the outside, e.g. with errors returned by a
+   * server. The errors are shown immediately. An error disappears when the user
+   * changes the field.
+   */
   public setCustomValidity(customErrors: InvalidErrors) {
+    this.clearCustomValidity()
     this.customErrors = customErrors
+    const error = customErrors.get(this.path())
+    if (this.isContainer) {
+      this.nestedFields().forEach(field => field.setCustomValidity(customErrors))
+    }
+    if (error && this.ownsPath) {
+      this.errors = this.errors || new InvalidErrors()
+      this.errors.set(this.path(), error)
+      this._failed = true
+      this.report = true
+      this.valid = false
+      this.requestUpdate()
+    }
   }
 
   /**
    * Validates the field and shows validation errors to the user.
-   * @returns true if the field is valid
+   * @returns true if the field and all fields nested in it are valid
    */
   public reportValidity(path?: string): boolean {
-    this.report = true
-    if (this.customErrors?.get(this.path())) {
-      this.dispatchEvent(new InvalidEvent(this.customErrors))
-      this.valid = false
-    } else {
-      this.valid = this.validate(true, path)
-    }
-    return this.valid
+    return this.runValidation(true, path)
   }
 
   /**
    * Validates the field without showing errors (invalid events are still fired).
-   * @returns true if the field is valid
+   * @returns true if the field and all fields nested in it are valid
    */
   public checkValidity(path?: string): boolean {
-    this.report = false
-    if (this.customErrors?.get(this.path())) {
-      this.dispatchEvent(new InvalidEvent(this.customErrors))
-      this.valid = false
-    } else {
-      this.valid = this.validate(false, path)
+    return this.runValidation(false, path)
+  }
+
+  private runValidation(report: boolean, path?: string) {
+    this.report = report
+    this.clearError()
+    let valid = this.validate(report, path)
+    const error = this.ownsPath ? this.customErrors?.get(this.path()) : undefined
+    if (error) {
+      this.fail(error.validityMessage, error.validityState, true)
+      valid = false
     }
-    return this.valid
+    if (!valid && !this.isContainer) {
+      this._failed = true
+    }
+    this.valid = valid
+    return valid
+  }
+
+  /** Removes the error of this field, but not those of nested fields. */
+  private clearError() {
+    if (this._failed) {
+      this._failed = false
+      this.errors?.delete(this.path())
+      this.requestUpdate()
+    }
+  }
+
+  /** Forgets the errors of nested fields that have been removed. */
+  protected dropErrors(path: string) {
+    for (const key of [...this.errors?.keys() || []]) {
+      if (key !== this.path() && containsPath(path, key)) {
+        this.errors!.delete(key)
+      }
+    }
+  }
+
+  /** Resolves once all nested fields have been rendered as well. */
+  protected async getUpdateComplete(): Promise<boolean> {
+    const result = await super.getUpdateComplete()
+    await Promise.all(this.nestedFields().map(field => field.updateComplete))
+    return result
+  }
+
+  /** False for containers without a name, which share the path of their parent. */
+  protected get ownsPath(): boolean {
+    return !this.isContainer || !!this.definition?.name
   }
 
   /**
-   * Performs the actual validation. Overridden by fields that can be invalid.
+   * Performs the actual validation. Overridden by fields that can be invalid,
+   * which call {@link Field.fail} to publish the error.
    * @param report - true if errors should be shown to the user
    */
   public validate(report: boolean, path?: string): boolean {
-    return true
+    return this.isContainer ? this.validateNested(report) : true
+  }
+
+  /** Validates all nested fields. Does not stop at the first error, so that all errors are found. */
+  protected validateNested(report: boolean): boolean {
+    let valid = true
+    for (const field of this.nestedFields()) {
+      valid = (report ? field.reportValidity() : field.checkValidity()) && valid
+    }
+    return valid
+  }
+
+  /** Publishes an error for this field. `customValidity` of the definition replaces the message. */
+  protected fail(message: string, validityState: any = {}, custom = false) {
+    this.errors = this.errors || new InvalidErrors()
+    this._failed = true
+    this.errors.set(this.path(), new InvalidError(!custom && (<InputFieldDefinition>this.definition)?.customValidity || message, custom, validityState))
+    this.dispatchEvent(new InvalidEvent(this.errors))
+  }
+
+  /**
+   * Moves the focus to this field or, for containers, to the nested field with the given path.
+   * @returns true if a control has been focused
+   */
+  public focusField(path: string = this.path()): boolean {
+    if (!this.isContainer) {
+      return this.focusControl()
+    }
+    for (const field of this.nestedFields()) {
+      if (field.findField(path) && field.focusField(path)) {
+        return true
+      }
+    }
+    // The path of the container itself: focus its first control
+    return path === this.path() && this.nestedFields().some(field => field.focusField(field.path()))
+  }
+
+  /** Focuses the control of this field. */
+  protected focusControl(): boolean {
+    const control = this.renderRoot?.querySelector<HTMLElement>(FOCUSABLE)
+    control?.focus()
+    return !!control
+  }
+
+  /** Forgets that the user has changed the field, so that defaults are applied again. */
+  public untouch() {
+    this._touchedPath = undefined
+    this.nestedFields().forEach(field => field.untouch())
+  }
+
+  protected get isContainer(): boolean {
+    return (this.constructor as typeof Field).container
   }
 
   protected createRenderRoot(): HTMLElement | DocumentFragment {
@@ -158,37 +314,79 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
    * Blocks rendering until a definition and a library are available and applies
    * the default value from the definition.
    */
-  protected shouldUpdate(changedProperties?: Map<string | number | symbol, unknown>): boolean {
+  protected shouldUpdate(changedProperties?: PropertyValues): boolean {
     if (typeof this.definition === "undefined") {
       return false
-    } else if (typeof this.value === "undefined" && typeof this.definition.default != "undefined") {
-      this.value = this.definition.default as V;
-      if (this.value && this.definition.name) {
+    }
+    this.applyDefault()
+    this.library = this.library || getDefaultLibrary()
+    this.settings = this.settings || getDefaultLibrary()?.defaultSettings
+    return typeof this.library !== "undefined"
+  }
+
+  /** Uses `default` of the definition as value until the user has changed the field. */
+  protected applyDefault() {
+    if (typeof this.value === "undefined" && typeof this.definition?.default !== "undefined" && this._touchedPath !== this.path()) {
+      this.value = clone(this.definition.default) as V;
+      if (this.definition.name) {
         this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
       }
     }
-    if (!this.library) {
-      this.library = getDefaultLibrary()
-      return typeof this.library != "undefined"
+  }
+
+  /** Commits a value entered by the user and dispatches a {@link FieldChangeEvent}. */
+  protected commit(value: V | undefined) {
+    this.value = value
+    this.edited()
+    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
+    this.revalidate()
+  }
+
+  /** Takes over a value while the user is editing and dispatches a {@link FieldInputEvent}. */
+  protected edit(value: V | undefined) {
+    this.value = value
+    this.edited()
+    this.dispatchEvent(new FieldInputEvent(this.path(), this.value))
+    this.revalidate()
+  }
+
+  private edited() {
+    this._touchedPath = this.path()
+    if (this.customErrors?.has(this.path())) {
+      this.customErrors = undefined
     }
-    if (!this.settings) {
-      this.settings = getDefaultLibrary()?.defaultSettings
+  }
+
+  /** Once an error is shown, it disappears as soon as the user has corrected the field. */
+  private revalidate() {
+    if (!this._failed) {
+      return
     }
-    return true
+    if (this.isContainer) {
+      // Nested fields keep their state, e.g. those of an entry that has just been added
+      this.clearError()
+    } else if (this.report) {
+      this.updateComplete.then(() => {
+        if (this.isConnected && this.reportValidity() && this.errors) {
+          // Everything that lists the errors has to know that this one is gone
+          this.dispatchEvent(new InvalidEvent(this.errors))
+        }
+      })
+    }
   }
 
   /** Handler for native change events: takes over the value and dispatches a {@link FieldChangeEvent}. */
   protected changed(e: Event) {
     e.stopPropagation()
     this.applyEvent(e)
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+    this.commit(this.value)
   }
 
   /** Handler for native input events: takes over the value and dispatches a {@link FieldInputEvent}. */
   protected inputted(e: Event) {
     e.stopPropagation()
     this.applyEvent(e)
-    this.dispatchEvent(new FieldInputEvent(this.path(), this.value));
+    this.edit(this.value)
   }
 
   /** Copies the value of the event target into this field. */
@@ -199,38 +397,53 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
     }
   }
 
-  /** Re-dispatches a click of a nested field. */
-  protected clicked(e: FieldClickEvent) {
+  /**
+   * Containers: merges the change of a nested field into the value and passes
+   * the event on. Containers without a name do not add a level to the value and
+   * only pass the event on.
+   */
+  protected nestedChanged(e: FieldChangeEvent<any> | FieldInputEvent<any>) {
+    if (!e.detail?.name) {
+      return
+    }
     e.stopPropagation()
-    this.dispatchEvent(new FieldClickEvent(e.detail.name, e.detail.value, e.bubbles, e.closeable));
+    let value = e.detail.value
+    if (this.definition?.name) {
+      const key = splitPath(relativePath(this.path(), e.detail.name))[0]
+      if (key) {
+        this.value = { ...this.value, [key]: value } as V
+      }
+      value = this.value
+    }
+    this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, value) : new FieldChangeEvent(e.detail.name, value))
+  }
+
+  /** Re-dispatches a click of a nested field. Native clicks are left alone. */
+  protected clicked(e: FieldClickEvent) {
+    if (e instanceof CustomEvent) {
+      e.stopPropagation()
+      this.dispatchEvent(new FieldClickEvent(e.detail?.name, e.detail?.value, e.bubbles, e.closeable));
+    }
   }
 
   /** Translates a native focus event into a {@link FieldFocusEvent} carrying the path. */
   protected focused(e: Event) {
     e.stopPropagation()
-    e.preventDefault()
     this.dispatchEvent(new FieldFocusEvent(this.path()));
   }
 
   /** Translates a native blur event into a {@link FieldBlurEvent} carrying the path. */
   protected blurred(e: Event) {
     e.stopPropagation()
-    e.preventDefault()
     this.dispatchEvent(new FieldBlurEvent(this.path()));
   }
 
+  /** Passes the errors of a nested field on to the parent. */
   protected invalid(e: InvalidEvent) {
-    if (this.errors) {
-      this.dispatchEvent(new InvalidEvent(this.errors))
+    e.stopPropagation()
+    if (e.detail instanceof Map) {
+      this.dispatchEvent(new InvalidEvent(e.detail));
     }
-  }
-
-  protected firstPathElement(path: string) {
-    return path.split('.')[0]
-  }
-
-  protected prependPath(path: string) {
-    return (this.definition?.name ? this.definition.name : "") + "." + path
   }
 }
 
@@ -239,24 +452,20 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
  * their definition, e.g. name or address fields.
  */
 export abstract class CompoundField<T extends FieldDefinition, V> extends Field<T, V> {
-  protected abstract renderField(): TemplateResult | undefined
+  static container = true
+
+  /** Creates the definitions of the nested fields. */
+  protected abstract createFields(): FieldDefinition[]
 
   protected render(): TemplateResult | undefined {
-    return this.renderField()
+    const definition = { type: "form", label: this.definition?.label, helpText: this.definition?.helpText, fields: this.createFields() } as FormDefinition
+    return createField({ library: this.library, context: this.context, settings: this.settings, definition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })
   }
 
-  protected renderHeader() {
-  }
-
-  /** Adds a field to `fields` if `include` is true. */
-  protected includeOptionalField(fields: InputFieldDefinition[], include: boolean, type: string, name: string, helpText: string, autocomplete: "on" | "off" | "additional-name" | "address-level1" | "address-level2" | "address-level3" | "address-level4" | "address-line1" | "address-line2" | "address-line3" | "bday" | "bday-year" | "bday-day" | "bday-month" | "billing" | "cc-additional-name" | "cc-csc" | "cc-exp" | "cc-exp-month" | "cc-exp-year" | "cc-family-name" | "cc-given-name" | "cc-name" | "cc-number" | "cc-type" | "country" | "country-name" | "current-password" | "email" | "family-name" | "fax" | "given-name" | "home" | "honorific-prefix" | "honorific-suffix" | "impp" | "language" | "mobile" | "name" | "new-password" | "nickname" | "organization" | "organization-title" | "pager" | "photo" | "postal-code" | "sex" | "shipping" | "street-address" | "tel-area-code" | "tel" | "tel-country-code" | "tel-extension" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-national" | "transaction-amount" | "transaction-currency" | "url" | "username" | "work") {
+  /** Adds a text field to `fields` if `include` is true. */
+  protected includeOptionalField(fields: FieldDefinition[], include: boolean | undefined, name: string, label: string, autocomplete: InputFieldDefinition["autocomplete"]) {
     if (include) {
-      fields.push({
-        type: type,
-        name: name,
-        helpText: helpText,
-        autocomplete: autocomplete
-      })
+      fields.push({ type: "string", name, label, autocomplete } as InputFieldDefinition)
     }
   }
 }

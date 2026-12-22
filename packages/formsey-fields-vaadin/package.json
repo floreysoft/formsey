@@ -1,40 +1,67 @@
 {
   "name": "@formsey/fields-vaadin",
-  "version": "0.5.0",
+  "version": "0.6.0",
+  "description": "Formsey fields rendered with Vaadin web components",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
+  ],
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey-fields-vaadin"
+  },
   "type": "module",
-  "description": "Vaadin fields",
-  "module": "/esm/formsey-fields-vaadin.min.js",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./*": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "/esm/*.js",
     "/*.js",
+    "/*.js.map",
     "/*.d.ts",
-    "!/test/"
+    "/*.d.ts.map",
+    "!/rollup.config.js"
   ],
   "dependencies": {
-    "@formsey/core": "^0.5.0",
-    "@vaadin/checkbox": "^25.3.5",
-    "@vaadin/checkbox-group": "^25.3.5",
-    "@vaadin/combo-box": "^25.3.5",
-    "@vaadin/date-picker": "^25.3.5",
-    "@vaadin/email-field": "^25.3.5",
-    "@vaadin/number-field": "^25.3.5",
-    "@vaadin/password-field": "^25.3.5",
-    "@vaadin/radio-group": "^25.3.5",
-    "@vaadin/text-area": "^25.3.5",
-    "@vaadin/text-field": "^25.3.5",
-    "@vaadin/vaadin-lumo-styles": "^25.3.5",
+    "@formsey/core": "^0.6.0",
+    "@formsey/fields-native": "^0.6.0",
+    "@vaadin/button": "^25.4.1",
+    "@vaadin/checkbox": "^25.4.1",
+    "@vaadin/checkbox-group": "^25.4.1",
+    "@vaadin/combo-box": "^25.4.1",
+    "@vaadin/date-picker": "^25.4.1",
+    "@vaadin/email-field": "^25.4.1",
+    "@vaadin/number-field": "^25.4.1",
+    "@vaadin/password-field": "^25.4.1",
+    "@vaadin/radio-group": "^25.4.1",
+    "@vaadin/text-area": "^25.4.1",
+    "@vaadin/text-field": "^25.4.1",
     "lit": "^3.3.3"
   },
-  "main": "./index.js",
-  "scripts": {
-    "tsc": "tsc",
-    "link": "npm link",
-    "unlink": "npm unlink",
-    "rollup": "rollup --config"
-  },
-  "license": "MIT",
   "publishConfig": {
     "access": "public"
-  },
-  "gitHead": "6386b603b4eb5c531fb4b7597e4cbe76cb054c76"
+  }
 }

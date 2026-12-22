@@ -1,41 +1,58 @@
 {
   "name": "@formsey/fields-material",
-  "version": "0.5.0",
+  "version": "0.6.0",
+  "description": "Formsey fields rendered with Material Web",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
+  ],
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey-fields-material"
+  },
   "type": "module",
-  "description": "Material design fields",
-  "module": "/esm/formsey-fields-material.min.js",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./*": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "/esm/*",
-    "/*.js.map",
-    "/*.d.ts.map",
     "/*.js",
+    "/*.js.map",
     "/*.d.ts",
-    "!/test/"
+    "/*.d.ts.map",
+    "!/rollup.config.js"
   ],
   "dependencies": {
-    "@formsey/fields-native": "^0.5.0",
-    "@material/mwc-checkbox": "^0.27.0",
-    "@material/mwc-formfield": "^0.27.0",
-    "@material/mwc-line-ripple": "^0.27.0",
-    "@material/mwc-list": "^0.27.0",
-    "@material/mwc-radio": "^0.27.0",
-    "@material/mwc-ripple": "^0.27.0",
-    "@material/mwc-select": "^0.27.0",
-    "@material/mwc-switch": "^0.27.0",
-    "@material/mwc-textarea": "^0.27.0",
-    "@material/mwc-textfield": "^0.27.0",
+    "@floreysoft/theme": "^0.6.0",
+    "@formsey/core": "^0.6.0",
+    "@formsey/fields-native": "^0.6.0",
+    "@material/web": "^2.5.0",
     "lit": "^3.3.3"
   },
-  "scripts": {
-    "tsc": "tsc",
-    "link": "npm link",
-    "unlink": "npm unlink",
-    "pub:check": "npm publish --dry-run",
-    "rollup": "rollup --config"
-  },
-  "license": "MIT",
   "publishConfig": {
     "access": "public"
-  },
-  "gitHead": "6386b603b4eb5c531fb4b7597e4cbe76cb054c76"
+  }
 }

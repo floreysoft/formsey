@@ -1,43 +1,114 @@
 import { html, TemplateResult } from "lit";
 import { classMap } from 'lit/directives/class-map.js';
 import { Field } from './Field';
-import { FieldDefinition, InputFieldDefinition } from './FieldDefinitions';
-import { getUniqueElementId } from './Registry';
-
+import type { FieldDefinition, InputFieldDefinition } from './FieldDefinitions';
+import { getUniqueElementId, translate } from './Registry';
 
 /**
  * Base class for fields with a label, a required marker, help text and
  * validation message. Subclasses only implement {@link LabeledField.renderField}.
  *
+ * To make a control accessible give it the id `controlId` and bind
+ * `aria-describedby` to `describedBy`, `aria-invalid` to `ariaInvalidState` and
+ * `aria-label` to `accessibleName`. Fields without a single control set
+ * {@link LabeledField.group} and refer to the label with
+ * `aria-labelledby=${this.labelledBy}` instead.
+ *
+ * `required` is checked here for all fields that are not based on a native
+ * input, see {@link LabeledField.isEmpty}.
+ *
  * CSS classes used in the markup: `lfw` wrapper, `lfi` invalid, `lfl` label,
  * `lfr` required marker, `lfht` help text, `lfet` error text.
  */
 export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T, V> {
-  /** Unique id that links the label with the control (`aria-labelledby`). */
-  protected elementId = getUniqueElementId()
+  /** Set to true in a subclass if the label does not belong to a single control. */
+  static group = false
 
-  protected render() : TemplateResult | undefined {
-    return html`<div class="${classMap({ lfw: true, lfi: !this.valid && this.report })}">${this.renderHeader()}${this.renderFooter()}</div>`
-  } 
+  /** Unique prefix of all ids used by this field. */
+  protected readonly elementId = getUniqueElementId()
+  /** Id of the label. */
+  protected readonly labelId = `${this.elementId}-label`
+  /** Id of the control the label belongs to. */
+  protected readonly controlId = `${this.elementId}-control`
+  /** Id of the help text or validation message. */
+  protected readonly footerId = `${this.elementId}-footer`
+
+  /** Id of the label, undefined if there is none. */
+  protected get labelledBy(): string | undefined {
+    return this.definition?.label ? this.labelId : undefined
+  }
+
+  /** Name for assistive technology if there is no visible label. */
+  protected get accessibleName(): string | undefined {
+    return this.definition?.label ? undefined : this.definition?.ariaLabel || (<any>this.definition)?.placeholder || this.definition?.name || undefined
+  }
+
+  /** Id of the help text or validation message, undefined if there is none. */
+  protected get describedBy(): string | undefined {
+    return this.error?.validityMessage || this.definition?.helpText ? this.footerId : undefined
+  }
+
+  protected get ariaInvalidState(): "true" | undefined {
+    return this.error ? "true" : undefined
+  }
+
+  protected get required(): boolean {
+    return !!(<InputFieldDefinition>this.definition)?.required
+  }
+
+  protected get disabled(): boolean {
+    return !!(<InputFieldDefinition>this.definition)?.disabled
+  }
+
+  /** True if the user must not change the value. For controls without a native readonly state. */
+  protected get locked(): boolean {
+    return this.disabled || !!(<InputFieldDefinition>this.definition)?.readonly
+  }
+
+  protected render(): TemplateResult | undefined {
+    return html`<div class="${classMap({ lfw: true, lfi: !!this.error })}">${this.renderHeader()}${this.renderFooter()}</div>`
+  }
 
   /** Renders the actual control. */
   protected abstract renderField(): TemplateResult | undefined
 
   /** Renders the label followed by the control. */
   protected renderHeader(): TemplateResult | undefined {
-    let required = false
-    if (this.definition?.hasOwnProperty('required')) {
-      required = (<InputFieldDefinition>this.definition).required || false
+    if (!this.definition?.label) {
+      return this.renderField()
     }
-    return this.definition?.label ? html`<label class="lfl" id="${this.elementId}">${this.definition.label}${required ? html`<span class="lfr">&#9679;</span>` : undefined}</label>${this.renderField()}` : this.renderField()
+    const label = html`${this.definition.label}${this.required ? html`<span class="lfr" aria-hidden="true">&#9679;</span>` : undefined}`
+    return (this.constructor as typeof LabeledField).group ?
+      html`<div class="lfl" id=${this.labelId}>${label}</div>${this.renderField()}` :
+      html`<label class="lfl" id=${this.labelId} for=${this.controlId}>${label}</label>${this.renderField()}`
   }
 
   /** Renders the validation message if the field is invalid, the help text otherwise. */
   protected renderFooter(): TemplateResult | undefined {
-    const error = this.errors?.get(this.path())
-    const validityMessage = error?.validityMessage || (<InputFieldDefinition>this.definition).customValidity
-    let help = this.definition?.helpText
-    let helpText = help ? html`<div class="lfht">${help}</div>` : undefined
-    return !this.valid && this.report && validityMessage ? html`<div class="lfet">${validityMessage}</div>` : helpText
+    const message = this.error?.validityMessage
+    if (message) {
+      return html`<div class="lfet" id=${this.footerId} role="alert">${message}</div>`
+    }
+    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}>${this.definition.helpText}</div>` : undefined
+  }
+
+  /** Whether the value counts as missing for `required`. */
+  protected isEmpty(): boolean {
+    const value = this.value as any
+    return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length == 0)
+  }
+
+  /** Message shown if a required field is empty. */
+  protected get requiredMessage(): string {
+    return translate("formsey.required")
+  }
+
+  public validate(report: boolean, path?: string): boolean {
+    let valid = true
+    if (this.required && !this.disabled && this.isEmpty()) {
+      this.fail(this.requiredMessage, { valueMissing: true })
+      valid = false
+    }
+    return super.validate(report, path) && valid
   }
 }

@@ -1,80 +1,94 @@
-import { LabeledField } from '@formsey/core';
-import { FieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { Marked, Renderer } from '@ts-stack/markdown';
-import hljs from  'highlight.js';
-import langTypescript from 'highlight.js/lib/languages/typescript';
-import langJavascript from 'highlight.js/lib/languages/javascript';
-import langShell from 'highlight.js/lib/languages/shell';
-import langXML from 'highlight.js/lib/languages/xml';
-import { html } from "lit";
-import { customElement, property } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { customField, FieldDefinition, getLibrary, LabeledField } from '@formsey/core';
+import DOMPurify from 'dompurify';
+import hljs from 'highlight.js/lib/core';
+import javascript from 'highlight.js/lib/languages/javascript';
+import json from 'highlight.js/lib/languages/json';
+import shell from 'highlight.js/lib/languages/shell';
+import typescript from 'highlight.js/lib/languages/typescript';
+import xml from 'highlight.js/lib/languages/xml';
+import { html, PropertyValues, TemplateResult } from "lit";
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { Marked } from 'marked';
+
+hljs.registerLanguage('typescript', typescript)
+hljs.registerLanguage('javascript', javascript)
+hljs.registerLanguage('json', json)
+hljs.registerLanguage('shell', shell)
+hljs.registerLanguage('html', xml)
+
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+// Own instances, so that neither the options nor the hooks affect other users of these libraries
+const marked = new Marked({
+  gfm: true,
+  renderer: {
+    code({ text, lang }) {
+      const language = lang?.trim().split(/\s/)[0]
+      let code: string
+      if (!language) {
+        code = hljs.highlightAuto(text).value
+      } else {
+        code = hljs.getLanguage(language) ? hljs.highlight(text, { language }).value : escapeHtml(text)
+      }
+      return `<pre><code class="hljs">${code}</code></pre>\n`
+    }
+  }
+})
+
+const purifier = DOMPurify(window)
+purifier.addHook("afterSanitizeAttributes", node => {
+  if (node.nodeName === "A" && node.hasAttribute("href")) {
+    node.setAttribute("target", "_blank")
+    node.setAttribute("rel", "noopener nofollow")
+  }
+})
 
 /**
- * `<formsey-markdown>`, field type `markdown`: Renders the `default` of its
- * definition as markdown with syntax highlighted code blocks. Has no value.
+ * Converts markdown to HTML that is safe to display: scripts, event handlers,
+ * styles and form controls are removed.
  */
-@customElement("formsey-markdown")
+export function renderMarkdown(markdown: string): string {
+  return purifier.sanitize(marked.parse(markdown, { async: false }), {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "dialog"],
+    FORBID_ATTR: ["style", "id", "name"]
+  })
+}
+
+/**
+ * `<formsey-markdown>`, field type `markdown`: Renders its value or the
+ * `default` of its definition as markdown with syntax highlighted code blocks.
+ * The user cannot change it.
+ */
+@customField("formsey-markdown")
 export class MarkdownField extends LabeledField<FieldDefinition, string> {
-  @property({ converter: Object })
-  // @ts-ignore
-  set definition(definition: FieldDefinition) {
-    this._definition = definition
-    this.markup = Marked.parse(definition?.default ? definition.default : "")
-    this.requestUpdate()
+  static group = true
+
+  private source: string | undefined
+  private markup = ""
+
+  protected applyDefault() {
+    // The default is content, not a value of the form
   }
 
-  get definition() {
-    return this._definition
-  }
-
-  private markup: string = ""
-  private _definition: FieldDefinition = {}
-
-  constructor() {
-    super()
-    hljs.registerLanguage('typescript', langTypescript);
-    hljs.registerLanguage('javascript', langJavascript);
-    hljs.registerLanguage('shell', langShell);
-    hljs.registerLanguage('html', langXML);
-    const renderer = new Renderer();
-    const linkRenderer = renderer.link;
-    renderer.link = (href, title, text) => {
-      const html = linkRenderer.call(renderer, href, title, text);
-      return html.replace(/^<a /, '<a target="_blank" rel="nofollow" ');
-    };
-    Marked.setOptions({
-      renderer,
-      gfm: true,
-      tables: true,
-      breaks: false,
-      pedantic: false,
-      sanitize: false,
-      smartLists: true,
-      smartypants: false,
-      highlight: (code, language) => language ? hljs.highlight(code, { language }).value : hljs.highlightAuto(code).value
-    });
-  }
-
-  protected shouldUpdate(): boolean {
-    if (typeof this.definition === "undefined") {
-      return false
-    } else if (typeof this.value === "undefined" && typeof this.definition.default != "undefined") {
-      this.value = this.definition.default
+  protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
+    // Without a name the value belongs to the enclosing form
+    const value = this.definition?.name ? this.value : undefined
+    const source = String(value ?? this.definition?.default ?? "")
+    if (source !== this.source) {
+      this.source = source
+      this.markup = renderMarkdown(source)
     }
-    return true
   }
 
-  renderField() {
+  protected renderField(): TemplateResult {
     return html`<div class="content">${unsafeHTML(this.markup)}</div>`
+  }
+
+  protected focusControl(): boolean {
+    return false
   }
 }
 
-getLibrary("native").registerComponent("markdown", {
-  importPath: "@formsey/fields-native-extended/MarkdownField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<FieldDefinition, string>) => {
-    return html`<formsey-markdown id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors as any} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-markdown>`
-  }
-})
+getLibrary("native").registerField("markdown", "formsey-markdown", "@formsey/fields-native-extended/MarkdownField", { focusable: false })

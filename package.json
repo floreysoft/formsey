@@ -12,37 +12,30 @@
     "start": "npm run dev",
     "dev": "npm run dev --workspace=demo",
     "build:demo": "npm run build --workspace=demo",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
     "compile": "tsc",
     "watch": "tsc -w",
     "clean": "node scripts/clean.mjs",
-    "compile:components": "npm run compile --prefix ../floreysoft-components",
-    "rollup": "tsc && npm run compile:components && npm run rollup --workspaces --if-present",
+    "rollup": "npm run compile && npm run rollup --workspace=formsey",
     "test": "web-test-runner",
     "test:watch": "web-test-runner --watch",
-    "release": "npm run rollup && node scripts/publish.mjs"
+    "release": "npm run typecheck && npm test && npm run rollup && node scripts/publish.mjs",
+    "link:components": "node scripts/link-components.mjs"
   },
   "devDependencies": {
     "@lit-labs/rollup-plugin-minify-html-literals": "^0.2.0",
     "@open-wc/testing": "^5.0.0",
-    "@rollup/plugin-commonjs": "^29.0.3",
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-terser": "^1.0.2",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-terser": "^1.1.0",
     "@types/mocha": "^10.0.10",
     "@web/dev-server-esbuild": "^2.0.1",
     "@web/test-runner": "^1.0.1",
-    "lerna": "^10.1.1",
+    "chai-a11y-axe": "^1.5.0",
     "lit": "^3.3.3",
-    "rollup": "^4.68.2",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8"
-  },
-  "overrides": {
-    "@floreysoft/ace": "file:../floreysoft-components/packages/floreysoft-ace",
-    "@floreysoft/icon": "file:../floreysoft-components/packages/floreysoft-icon",
-    "@floreysoft/splitter": "file:../floreysoft-components/packages/floreysoft-splitter",
-    "@floreysoft/theme": "file:../floreysoft-components/packages/floreysoft-theme",
-    "@floreysoft/utils": "file:../floreysoft-components/packages/floreysoft-utils"
+    "rollup": "^4.71.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   },
   "contributors": [
     {
@@ -55,5 +48,8 @@
       "url": "https://github.com/DJCordhose",
       "img": "https://avatars0.githubusercontent.com/u/394409?s=460&v=4"
     }
-  ]
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
 }

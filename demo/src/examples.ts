@@ -48,7 +48,8 @@ export const EXAMPLES: Example[] = [
         { type: "phone", name: "phone", label: "Phone" },
         { type: "text", name: "message", label: "Message", placeholder: "How can we help?" },
         { type: "checkbox", name: "newsletter", label: "Newsletter", controlLabel: "Keep me posted" },
-        { type: "button", name: "send", text: "Send", buttonType: "submit", theme: "primary" }
+        { type: "button", name: "send", text: "Send", buttonType: "submit", theme: "primary" },
+        { type: "button", name: "reset", text: "Start over", buttonType: "reset", confirm: true }
       ]
     }),
     value: { firstName: "Ada" }
@@ -85,7 +86,7 @@ export const EXAMPLES: Example[] = [
       fields: [
         { type: "checkbox", name: "checkbox", label: "Checkbox", controlLabel: "I agree" },
         { type: "switch", name: "switch", label: "Switch", controlLabel: "Enabled" },
-        { type: "checkboxes", name: "checkboxes", label: "Checkboxes", options: OPTIONS, layout: "vertical" },
+        { type: "checkboxes", name: "checkboxes", label: "Checkboxes", options: OPTIONS, layout: "vertical", other: true },
         { type: "multipleChoice", name: "multipleChoice", label: "Multiple choice", options: OPTIONS, layout: "vertical" },
         { type: "select", name: "select", label: "Select", options: OPTIONS },
         { type: "list", name: "list", label: "List", options: OPTIONS },
@@ -117,7 +118,7 @@ export const EXAMPLES: Example[] = [
           ]
         },
         {
-          type: "repeatingSection", name: "guests", label: "Guests", min: 1, max: 4,
+          type: "repeatingSection", name: "guests", label: "Guests", min: 1, max: 4, sortable: true,
           layout: TWO_COLUMNS,
           fields: [
             { type: "string", name: "name", label: "Name", required: true },
@@ -154,13 +155,53 @@ export const EXAMPLES: Example[] = [
     })
   },
   {
+    title: "Tables and popups",
+    definition: define({
+      type: "form",
+      layout: ONE_COLUMN,
+      fields: [
+        {
+          type: "table", name: "invoice", label: "Table", pageLength: 5,
+          layout: {
+            xs: {
+              formatter: "table", columns: [
+                { field: "item", visible: true, sortable: true, searchable: true },
+                { field: "amount", visible: true, sortable: true, horizontal: "right" },
+                { field: "price", visible: true, sortable: true, horizontal: "right" }
+              ]
+            }
+          },
+          fields: [
+            { type: "string", name: "item", label: "Item", required: true },
+            { type: "number", name: "amount", label: "Amount", min: 1 },
+            { type: "number", name: "price", label: "Price", min: 0, step: 0.01 }
+          ]
+        },
+        {
+          type: "popupSection", name: "filter", trigger: { type: "button", text: "Open popup" },
+          layout: ONE_COLUMN,
+          fields: [
+            { type: "string", name: "query", label: "Search for" },
+            { type: "switch", name: "archived", controlLabel: "Include archived" }
+          ]
+        },
+        {
+          type: "list", name: "city", label: "List with search", searchThreshold: 3, options: ["Berlin", "Hamburg", "Cologne", "Munich", "Leipzig"].map(label => ({ label, value: label.toLowerCase() }))
+        },
+        { type: "timezone", name: "timezone", label: "Time zone" },
+        { type: "currency", name: "currency", label: "Currency" }
+      ]
+    }),
+    value: { invoice: { data: [["Coffee", 2, 3.5], ["Tea", 1, 2.8], ["Cake", 3, 4.2], ["Water", 2, 2.1], ["Juice", 1, 3.9], ["Soup", 1, 6.5]].map(([item, amount, price]) => ({ item, amount, price })) }, city: "hamburg" }
+  },
+  {
     title: "Extended",
     definition: define({
       type: "form",
       layout: ONE_COLUMN,
       fields: [
-        { type: "markdown", default: "## Markdown\nRendered with **@ts-stack/markdown** and highlighted by highlight.js:\n```javascript\nconst answer = 42\n```" },
-        { type: "sourceCode", name: "source", label: "Source code", mode: "javascript", gutter: true, height: "140px" },
+        { type: "markdown", default: "## Markdown\nRendered with **marked**, cleaned by DOMPurify and highlighted by highlight.js:\n```javascript\nconst answer = 42\n```" },
+        { type: "sourceCode", name: "source", label: "Source code", mode: "javascript", gutter: true, height: 140 },
         { type: "signature", name: "signature", label: "Signature", width: "100%", height: "140px" },
         { type: "name", name: "name", label: "Name (compound field)" },
         {

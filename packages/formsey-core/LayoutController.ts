@@ -1,8 +1,7 @@
 import { ReactiveController } from "lit";
-import { Field } from "./Field";
-import { LayoutFieldDefinition } from "./FieldDefinitions";
-import { DEFAULT_BREAKPOINTS, SUPPORTED_BREAKPOINTS } from "./FormField";
-import { Layout, ResponsiveLayout } from "./Layouts";
+import type { Field } from "./Field";
+import type { LayoutFieldDefinition } from "./FieldDefinitions";
+import { DEFAULT_BREAKPOINTS, Layout, ResponsiveLayout, SUPPORTED_BREAKPOINTS } from "./Layouts";
 
 /**
  * Reactive controller that makes a field responsive.
@@ -19,29 +18,33 @@ export class LayoutController implements ReactiveController {
   private host: Field<LayoutFieldDefinition, any>
   private size: string | undefined
   private resizeObserver: ResizeObserver
-  private element: HTMLElement
+  private element: HTMLElement | undefined
 
   constructor(host: Field<LayoutFieldDefinition, any>, element?: HTMLElement) {
     this.host = host
-    this.element = element || host
-    this.resizeObserver = new ResizeObserver((entries: any, observer: any) => {
-      for (const entry of entries) {
-        this.resize(entry.contentRect.width)
+    this.element = element
+    this.resizeObserver = new ResizeObserver(entries => {
+      const width = entries[entries.length - 1].contentRect.width
+      if (this.size === undefined) {
+        this.resize(width)
+      } else {
+        // The new layout may change the size again, which the observer reports as an error within the same frame
+        requestAnimationFrame(() => this.resize(width))
       }
     });
     this.updateLayout(host.definition?.layout)
   }
 
   hostConnected() {
-    this.resizeObserver.observe(this.element)
+    this.resizeObserver.observe(this.element || this.host)
   }
 
   hostDisconnected() {
-    this.resizeObserver.unobserve(this.element)
+    this.resizeObserver.disconnect()
   }
 
   hostUpdate() {
-    this.layout = this.size && (<any>this.host.definition?.layout)?.[this.size] || this.layout
+    this.updateLayout(this.host.definition?.layout)
   }
 
   /**

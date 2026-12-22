@@ -1,20 +1,46 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Runs the *.spec.ts files of all packages in a real (headless) Chrome.
 // The TypeScript sources are transpiled on the fly, no compile step needed.
 export default {
   files: 'packages/**/test/*.spec.ts',
-  // The linked @floreysoft/* sources live in the sibling repository: serve
-  // from the common parent directory so that they are inside the server root
+  // Linked @floreysoft/* components (npm run link:components) live next to this
+  // repository: serve from the parent directory so that they can be loaded
   rootDir: fileURLToPath(new URL('..', import.meta.url)),
   nodeResolve: {
-    // Resolve '@formsey/core/Registry' and friends to their .ts sources
-    // The linked @floreysoft/* components export their sources under this condition
-    exportConditions: ['@floreysoft/source'],
+    // Resolves '@formsey/core/Registry' and friends to their .ts sources
+    exportConditions: ['@formsey/source'],
+    // Only one copy of Lit, also for linked components
+    rootDir: fileURLToPath(new URL('.', import.meta.url)),
+    dedupe: ['lit', 'lit-html', 'lit-element', '@lit/reactive-element'],
     extensions: ['.ts', '.mjs', '.js']
   },
   plugins: [
+    {
+      // Compiled files may lie next to the sources (npm run compile): never test those
+      name: 'typescript-sources',
+      resolveImport({ source, context }) {
+        if (context.path.endsWith('.ts') && /^\.\.?\//.test(source)) {
+          const folder = join(fileURLToPath(new URL('..', import.meta.url)), decodeURIComponent(context.path), '..');
+          return existsSync(join(folder, source + '.ts')) ? source + '.ts' : undefined;
+        }
+      }
+    },
+    {
+      // The core of highlight.js and Ace are only available as CommonJS
+      name: 'commonjs-only',
+      transform(context) {
+        if (context.path.endsWith('/highlight.js/lib/core.js')) {
+          return `const module = { exports: {} };\n${context.body}\nexport default module.exports;`;
+        }
+        if (context.path.endsWith('/ace-builds/src-min-noconflict/ace.js')) {
+          return `${context.body}\nexport default window.ace;`;
+        }
+      }
+    },
     esbuildPlugin({
       ts: true,
       target: 'es2022',

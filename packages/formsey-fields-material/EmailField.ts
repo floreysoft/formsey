@@ -1,25 +1,15 @@
-import { StringFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { TextFieldType } from "@material/mwc-textfield/mwc-textfield.js";
-import { html } from "lit";
-import { customElement } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
+import { customField, getLibrary } from '@formsey/core';
 import { StringField } from './StringField';
 
 /**
- * `<formsey-email-material>`, field type `email`: An email field rendered with
- * Material Web Components (MWC).
+ * `<formsey-email-material>`, field type `email`: A field for email addresses
+ * rendered with Material Web components.
  */
-@customElement("formsey-email-material")
+@customField("formsey-email-material")
 export class EmailField extends StringField {
-  protected get type(): TextFieldType {
+  protected get type(): "email" {
     return "email"
   }
 }
 
-getLibrary("material").registerComponent("email", {
-  importPath: "@formsey/fields-material/EmailField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<StringFieldDefinition, string>) => {
-    return html`<formsey-email-material id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-email-material>`
-  }
-})
+getLibrary("material").registerField("email", "formsey-email-material", "@formsey/fields-material/EmailField")

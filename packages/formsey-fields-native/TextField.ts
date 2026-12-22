@@ -1,74 +1,24 @@
-import { KEYCODE } from '@floreysoft/utils';
-import { LabeledField, StringFieldDefinition, TextFieldDefinition } from '@formsey/core';
-import { InvalidError, InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { getLibrary, Resources } from '@formsey/core/Registry';
+import { customField, getLibrary, TextFieldDefinition } from '@formsey/core';
 import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
+import { InputField } from './InputField';
 
-/**
- * `<formsey-text>`, field type `text`: Multi line text field that grows with
- * its content.
- */
-@customElement("formsey-text")
-export class TextField extends LabeledField<TextFieldDefinition, string> {
-  @property({ type: String })
-  value: string = ""
-
-  @query("textarea")
-  textArea: HTMLTextAreaElement | undefined
-
-  protected formResetCallback() {
-    this.value = '';
-  }
-
+/** `<formsey-text>`, field type `text`: Multi line text field. */
+@customField("formsey-text")
+export class TextField extends InputField<TextFieldDefinition, string> {
   protected renderField() {
     if (this.definition) {
-      return html`<textarea class="input" rows="3" ?autofocus=${this.definition.autofocus} ?disabled=${this.definition.disabled} ?required="${this.definition.required}" draggable="true"
-    @dragstart="${(e: DragEvent) => { e.preventDefault(); e.stopPropagation() }}" @keydown="${this.keyDown}" @input="${this.inputted}" @change="${this.changed}" @blur="${this.blurred}" @focus="${this.focused}" @invalid="${this.invalid}" name="${ifDefined(this.definition.name)}" placeholder="${ifDefined((<StringFieldDefinition>this.definition).placeholder)}" autocomplete="${ifDefined(this.definition.autocomplete)}" pattern="${ifDefined(((<StringFieldDefinition>this.definition).pattern))}" minlength="${ifDefined((<StringFieldDefinition>this.definition).minlength)}" maxlength="${ifDefined((<StringFieldDefinition>this.definition).maxlength)}"  min="${ifDefined((<any>this.definition).min)}" max="${ifDefined((<any>this.definition).max)}" step="${ifDefined((<any>this.definition).step)}" .value="${this.value || ''}"></textarea>`
+      return html`<textarea id=${this.controlId} class="input" rows="3" ?autofocus=${this.definition.autofocus} ?readonly=${this.definition.readonly} ?disabled=${this.definition.disabled} ?required=${this.definition.required} @keydown=${this.keyDown} @input=${this.inputted} @change=${this.changed} @blur=${this.blurred} @focus=${this.focusReceived} name=${this.path()} aria-label=${ifDefined(this.accessibleName)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} placeholder=${ifDefined(this.definition.placeholder)} autocomplete=${ifDefined(this.definition.autocomplete)} minlength=${ifDefined(this.definition.minlength)} maxlength=${ifDefined(this.definition.maxlength)} .value=${live(this.displayValue())}></textarea>`
     }
   }
 
-  focusField() {
-    this.textArea?.focus()
-    return true
-  }
-
-  validate(report: boolean) {
-    this.textArea?.setCustomValidity("")
-    return this.textArea?.checkValidity() as boolean
-  }
-
-  invalid() {
-    if (this.textArea && this.definition) {
-      let validityState: { [key: string]: any } = {}
-      for (let key in this.textArea.validity) {
-        if ((<any>this.textArea.validity)[key]) {
-          validityState[key] = (<any>this.textArea.validity)[key]
-        }
-      }
-      if (this.definition.customValidity && !this.textArea.validity.valid) {
-        this.textArea.setCustomValidity(this.definition.customValidity)
-      }
-      this.errors = this.errors || new InvalidErrors()
-      this.errors.set(this.path(), new InvalidError(this.textArea.validationMessage, false, validityState))
-      this.dispatchEvent(new InvalidEvent(this.errors))
-    }
-  }
-
-  keyDown(e: KeyboardEvent) {
-    switch (e.keyCode) {
-      case KEYCODE.RETURN:
-      case KEYCODE.LEFT:
-      case KEYCODE.RIGHT:
-        e.stopPropagation()
+  /** Keys that edit the text must not trigger actions of an enclosing dialog or toolbar. */
+  private keyDown(e: KeyboardEvent) {
+    if (["Enter", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.stopPropagation()
     }
   }
 }
 
-getLibrary("native").registerComponent("text", {
-  importPath: "@formsey/fields-native/TextField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<StringFieldDefinition, string>) => {
-    return html`<formsey-text id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-text>`
-  }
-})
+getLibrary("native").registerField("text", "formsey-text", "@formsey/fields-native/TextField")

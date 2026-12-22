@@ -51,4 +51,6 @@ export { URLField } from './URLField';
 export { WeekField } from './WeekField';
 export { YouTubeField } from './YouTubeField';
 export { HiddenField } from './HiddenField';
-
+export { InputField } from './InputField';
+export { PopupController } from './Popup';
+export * from './helpers';

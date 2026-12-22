@@ -1,28 +1,22 @@
-import { DateFormatFieldDefinition, LabelFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { html } from "lit";
-import { customElement } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { LabelField } from '.';
+import { customField, DateFormatFieldDefinition, getLanguage, getLibrary } from '@formsey/core';
+import { LabelField } from './LabelField';
 
 /**
  * `<formsey-dateformat>`, field type `dateFormat`: Read only: displays the
- * value as a formatted date.
+ * value as a formatted date. Values that cannot be formatted are shown as they are.
  */
-@customElement("formsey-dateformat")
+@customField("formsey-dateformat")
 export class DateFormatField extends LabelField<DateFormatFieldDefinition> {
   protected format(value: any) {
     const date = new Date(value)
-    if ( this.definition ) {
-      return new Intl.DateTimeFormat(this.definition.locale || navigator.language, { dateStyle: this.definition.dateStyle, timeStyle: this.definition.timeStyle } as Intl.DateTimeFormatOptions).format(date)
-    } else {
-      return value;
+    if (isNaN(date.getTime())) {
+      return value
     }
+    const { locale, dateStyle, timeStyle } = this.definition!
+    // A date without a time is meant in the calendar of the reader, not in UTC
+    const timeZone = typeof value == "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : undefined
+    return new Intl.DateTimeFormat(locale || getLanguage(), { dateStyle, timeStyle, timeZone }).format(date)
   }
 }
-getLibrary("native").registerComponent("dateFormat", {
-  importPath: "@formsey/fields-native/DateFormatField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<LabelFieldDefinition, any>) => {
-    return html`<formsey-dateformat id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath}></formsey-dateformat>`
-  }
-})
+
+getLibrary("native").registerField("dateFormat", "formsey-dateformat", "@formsey/fields-native/DateFormatField", { focusable: false })

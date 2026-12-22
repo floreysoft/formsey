@@ -3,7 +3,7 @@
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "customConditions": ["@floreysoft/source"],
+    "customConditions": ["@formsey/source"],
     "lib": ["es2023", "dom", "dom.iterable"],
     "declaration": true,
     "declarationMap": true,
@@ -26,6 +26,6 @@
     "node_modules",
     "**/node_modules",
     "**/*.d.ts",
-    "**/*.spec.ts"
+    "packages/*/test"
   ]
 }

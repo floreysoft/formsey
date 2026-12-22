@@ -1,24 +1,36 @@
-import { KEYCODE } from '@floreysoft/utils';
-import { Field } from '@formsey/core';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { Option } from '@formsey/core/FieldDefinitions';
-import { getIcon, getLibrary, Resources } from '@formsey/core/Registry';
+import { customField, Field, FieldChangeEvent, getIcon, getLibrary, Option, resolveIcon } from '@formsey/core';
 import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { property, query } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
-
+import { ifDefined } from 'lit/directives/if-defined.js';
 
 /**
- * `<formsey-option>`, field type `option`: A single entry of a list,
- * highlighted while it matches the search query.
+ * `<formsey-option>`, field type `option`: A single entry of a list. The part
+ * of the label that matches the search query is highlighted.
  */
-@customElement("formsey-option")
+@customField("formsey-option")
 export class OptionField extends Field<Option, boolean> {
   @property({ type: Boolean })
   hideCheckmark: boolean = false
 
+  /** Part of a list, which decides whether the option gets selected. */
   @property({ type: Boolean })
   passive: boolean = false
+
+  @property({ type: Boolean })
+  disabled: boolean = false
+
+  /** False if the option can only be reached with the arrow keys. */
+  @property({ type: Boolean })
+  tabbable: boolean = true
+
+  /** Highlighted by an enclosing combobox, which keeps the focus. */
+  @property({ type: Boolean })
+  active: boolean = false
+
+  /** Id of the element with the role `option`. */
+  @property()
+  optionId: string | undefined
 
   @property()
   query: string = ""
@@ -28,44 +40,33 @@ export class OptionField extends Field<Option, boolean> {
 
   render() {
     if (this.definition) {
-      const icon = typeof this.definition.icon == "string" ? getIcon(this.definition.icon) : this.definition.icon
-      return html`<button type="button" @keydown=${this.keyDown} @click=${this.clicked} class=${classMap({ left: true, c: !!this.value })} tabindex="0">
+      const icon = resolveIcon(this.definition.icon)
+      return html`<button type="button" id=${ifDefined(this.optionId)} role=${ifDefined(this.passive ? "option" : undefined)} aria-selected=${ifDefined(this.passive ? !!this.value : undefined)} aria-pressed=${ifDefined(this.passive ? undefined : !!this.value)} ?disabled=${this.disabled} @click=${this.clicked} class=${classMap({ left: true, c: !!this.value, active: this.active })} tabindex=${this.tabbable ? "0" : "-1"}>
     ${this.hideCheckmark ? undefined : html`<div class="cm">${this.value ? getIcon("Checkmark") : undefined}</div>`}
-    ${icon ? html`<div class="icon">${icon}</div>` : ""}
-    <div class="label">${this.definition.label ? this.highlight(this.definition.label) : ""}</div>
+    ${icon ? html`<div class="icon">${icon}</div>` : undefined}
+    <div class="label">${this.highlight(this.definition.label ?? this.definition.value ?? "")}</div>
     </button>`;
     }
   }
 
-  protected focusField(path?: string) {
+  protected focusControl(): boolean {
     this.button?.focus()
+    return !!this.button
   }
 
   protected clicked(e: Event) {
     e.stopPropagation()
-    if (!this.passive) { this.value = !this.value }
+    if (!this.passive) {
+      this.value = !this.value
+    }
     this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
   }
 
   private highlight(label: string) {
-    if (this.query && label.toLowerCase().startsWith(this.query.toLowerCase())) {
-      return html`<b>${label.substring(0, this.query.length)}</b>${label.substring(this.query.length)}`
-    } else {
-      return label
-    }
-  }
-
-  private keyDown(e: KeyboardEvent) {
-    if (e.keyCode == KEYCODE.RETURN) {
-      e.preventDefault()
-      this.clicked(e)
-    }
+    const start = this.query ? label.toLowerCase().indexOf(this.query.toLowerCase()) : -1
+    const end = start + this.query?.length
+    return start == -1 ? label : html`${label.substring(0, start)}<b>${label.substring(start, end)}</b>${label.substring(end)}`
   }
 }
 
-getLibrary("native").registerComponent("option", {
-  importPath: "@formsey/fields-native/OptionField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler }: Resources<Option, boolean>) => {
-    return html`<formsey-option .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-option>`
-  }
-})
+getLibrary("native").registerField("option", "formsey-option", "@formsey/fields-native/OptionField")

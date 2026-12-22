@@ -1,86 +1,37 @@
-import { Field } from '@formsey/core/Field';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { CheckboxFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { InvalidError, InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import { Checkbox } from "@vaadin/checkbox";
-import "@vaadin/checkbox";
-import "@vaadin/checkbox-group";
-import { css, html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
-import { ifDefined } from 'lit/directives/if-defined.js';
-
+import { customField, getLibrary } from '@formsey/core';
+import { CheckboxField as NativeCheckboxField } from '@formsey/fields-native/CheckboxField';
+import '@vaadin/checkbox';
+import { html, TemplateResult } from "lit";
+import { live } from 'lit/directives/live.js';
 
 /**
- * `<formsey-checkbox-vaadin>`, field type `checkbox`: A checkbox rendered with
- * Vaadin web components.
+ * `<formsey-checkbox-vaadin>`, field types `checkbox` and `switch`: A checkbox
+ * rendered with Vaadin web components.
  */
-@customElement("formsey-checkbox-vaadin")
-export class CheckboxField extends Field<CheckboxFieldDefinition, boolean> {
-  @property({ type: Boolean })
-  value: boolean | undefined
+@customField("formsey-checkbox-vaadin")
+export class CheckboxField extends NativeCheckboxField {
+  static group = true
 
-  @query("vaadin-checkbox")
-  private vaadinCheckbox: Checkbox | undefined
-
-  static get styles() {
-    return [css`
-    vaadin-checkbox {
-      font-family: var(--lumo-font-family);
-      font-size: var(--lumo-font-size-m);
-    }`]
+  /** The Vaadin component. */
+  get component(): any {
+    return this.renderRoot?.querySelector("vaadin-checkbox") || undefined
   }
 
-  render() {
-    if (this.definition) {
-      let customValidity = this.definition.customValidity
-      const error = this.errors?.get(this.path())
-      if (error?.validityMessage) {
-        customValidity = error?.validityMessage
-      }
-      return this.definition.label || this.definition.helpText ? html`<vaadin-checkbox-group label="${ifDefined(this.definition.label as string)}" .helperText="${this.definition.helpText as string}" theme="vertical"><vaadin-checkbox @change=${this.changed} ?disabled="${this.definition.disabled}" ?required="${this.definition.required}" error-message="${ifDefined(customValidity)}" .indeterminate="${!!this.definition.indeterminate}" .checked=${!!this.value} value="${!!this.definition.name}">${this.definition.controlLabel || ""}</vaadin-checkbox></vaadin-checkbox-group>` :
-        html`<vaadin-checkbox @change=${this.changed} ?disabled="${this.definition.disabled}" ?required="${this.definition.required}" error-message="${ifDefined(customValidity)}" .indeterminate="${!!this.definition.indeterminate}" .checked=${!!this.value} value="${!!this.definition.name}">${this.definition.controlLabel || ""}</vaadin-checkbox>`;
-    }
+  renderField(): TemplateResult<1> {
+    const { controlLabel, indeterminate, autofocus } = this.definition!
+    return html`<vaadin-checkbox .manualValidation=${true} .label=${controlLabel} .accessibleName=${controlLabel ? undefined : this.accessibleName} .accessibleNameRef=${controlLabel ? undefined : this.labelledBy} .name=${this.path()} .invalid=${!!this.error} .required=${this.required && !!controlLabel && !this.definition!.label} .disabled=${this.locked} ?autofocus=${autofocus} .indeterminate=${!!indeterminate} .checked=${live(!!this.value)} @change=${this.changed} @input=${this.inputted} @focusin=${this.focused} @focusout=${this.blurred}></vaadin-checkbox>`
   }
 
-  protected changed(e: Event) {
-    e.stopPropagation()
-    this.value = this.vaadinCheckbox?.checked;
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  protected applyEvent(e: Event) {
+    // The component takes over the state of its input after the event
+    this.value = (<HTMLInputElement>e.target).checked
   }
 
-  focusField(path: string) {
-    if (path == this.definition?.name) {
-      this.vaadinCheckbox?.focus()
-    }
-  }
-  validate(report: boolean) {
-    this.valid = !(!this.vaadinCheckbox?.checked && this.definition?.required)
-    if (!this.valid) {
-      this.invalid()
-    }
-    return this.valid
-  }
-
-  invalid() {
-    if (this.definition?.name) {
-      this.errors = this.errors || new InvalidErrors()
-      this.errors.set(this.definition.name, new InvalidError("Please check", false, {}))
-      this.dispatchEvent(new InvalidEvent(this.errors))
-    }
+  protected focusControl(): boolean {
+    this.component?.focus()
+    return !!this.component && !this.locked
   }
 }
 
-getLibrary("vaadin").registerComponent("checkbox", {
-  importPath: "@formsey/fields-vaadin/CheckboxField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<CheckboxFieldDefinition, boolean>) => {
-    return html`<formsey-checkbox-vaadin id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-checkbox-vaadin>`
-  }
-})
-
-getLibrary("vaadin").registerComponent("switch", {
-  importPath: "@formsey/fields-vaadin/CheckboxField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<CheckboxFieldDefinition, boolean>) => {
-    return html`<formsey-checkbox-vaadin id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-checkbox-vaadin>`
-  }
-})
+getLibrary("vaadin").registerField("checkbox", "formsey-checkbox-vaadin", "@formsey/fields-vaadin/CheckboxField")
+getLibrary("vaadin").registerField("switch", "formsey-checkbox-vaadin", "@formsey/fields-vaadin/CheckboxField")

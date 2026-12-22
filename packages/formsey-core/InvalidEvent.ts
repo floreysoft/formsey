@@ -23,8 +23,8 @@ export class InvalidError {
 
 /** Validation errors keyed by the path of the invalid field, e.g. `"address.city"`. */
 export class InvalidErrors extends Map<string, InvalidError> {
-    constructor(map?: Map<string, InvalidError>) {
-        super(map || new Map());
+    constructor(errors?: Iterable<readonly [string, InvalidError]>) {
+        super(errors || []);
     }
 }
 

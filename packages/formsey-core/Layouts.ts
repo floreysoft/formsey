@@ -4,8 +4,20 @@ export const SIZES = ["xs", "s", "m", "l", "xl"] as Size[]
 
 export type Size = "xs" | "s" | "m" | "l" | "xl"
 
-/** Maximum width in pixels for each size. See `DEFAULT_BREAKPOINTS` in FormField.ts. */
+/** Maximum width in pixels for each size. */
 export type Breakpoints = Partial<Record<Size, number>>
+
+/** Sizes a responsive layout can be defined for, from the smallest to the largest. */
+export const SUPPORTED_BREAKPOINTS: Size[] = SIZES
+
+/** A field has a size as long as it is narrower than the breakpoint of that size (in pixels). */
+export const DEFAULT_BREAKPOINTS: Breakpoints = {
+  "xs": 320,
+  "s": 568,
+  "m": 768,
+  "l": 1024,
+  "xl": 1366
+}
 /**
  * A layout per size. A size without a layout uses the layout of the next
  * smaller size. Sizes refer to the width of the field, not of the viewport.

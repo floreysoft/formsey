@@ -1,127 +1,123 @@
-import { KEYCODE } from '@floreysoft/utils';
-import { createField, Field, LabeledField } from '@formsey/core';
-import { FieldChangeEvent, FieldInputEvent } from '@formsey/core/Events';
-import { FieldDefinition, ListFieldDefinition, StringFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { getLibrary, Resources } from '@formsey/core/Registry';
+import { createField, customField, FieldInputEvent, getLibrary, LabeledField, ListFieldDefinition, Option, StringFieldDefinition, translate } from '@formsey/core';
 import { html } from "lit";
-import { customElement, query } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { optionLabel, optionMatches, optionValue } from './helpers';
+import './OptionField';
+import type { OptionField } from './OptionField';
+import './SearchField';
 
 /**
  * `<formsey-list>`, field type `list`: A list of options with keyboard
- * navigation, optional search box and multi selection.
+ * navigation, optional search box and multi selection. The value is the
+ * selected value or, with `multiselect`, an array.
  */
-@customElement("formsey-list")
+@customField("formsey-list")
 export class ListField extends LabeledField<ListFieldDefinition, string | string[]> {
-  @query(".search")
-  searchBox: Field<FieldDefinition, string> | undefined
+  static group = true
 
-  @query(".options")
-  firstOption: Field<FieldDefinition, string> | undefined
-
-  private firstMatchingOption: string | undefined
+  /** The text entered into the search box. */
+  @state()
   private query: string | undefined
+
+  /** The option that can be reached with the tab key. */
+  @state()
+  private current: string | undefined
+
+  private get selected(): string[] {
+    return Array.isArray(this.value) ? this.value : this.value === undefined || this.value === null ? [] : [this.value]
+  }
+
+  /** The options that match the search. */
+  private get matchingOptions(): Option[] {
+    const query = this.query ?? this.definition?.query
+    return (this.definition?.options || []).filter(option => optionMatches(option, query)).slice(0, this.definition?.max || undefined)
+  }
+
+  private get optionFields(): OptionField[] {
+    return [...this.renderRoot.querySelectorAll<OptionField>(".options>formsey-option")]
+  }
 
   renderField() {
     if (this.definition) {
-      this.query = this.query || this.definition.query
-      const search = typeof this.definition.searchThreshold !== "undefined" && (this.definition.options?.length || 0) > this.definition.searchThreshold ? html`<div class="search" @keydown=${this.searchKeyDown}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", name: "search", placeholder: "Search" } as StringFieldDefinition, parentPath: this.path(), errors: this.errors, inputHandler: this.search })}</div>` : undefined
-      let visible = 0
-      this.firstMatchingOption = undefined
-      return html`${search}<div class="options">${this.definition.options?.map((option) => {
-        if (this.definition) {
-          let label = option.label || option.value;
-          let value = option.value || option.label;
-          let checked = false
-          if (this.definition.multiselect) {
-            this.value = this.value || []
-            checked = this.value.includes(value);
-          } else {
-            checked = this.value == value;
-          }
-          if (label?.toLowerCase().startsWith(this.query?.toLowerCase() || "")) {
-            if (this.definition.query && !this.firstMatchingOption) {
-              this.firstMatchingOption = value
-            }
-            if (this.definition.max && ++visible > this.definition.max) return
-            return html`<formsey-option passive @keydown=${this.keyDown} ?hideCheckmark=${this.definition.hideCheckmark} .query=${this.definition.query || ""} .definition=${{ name: value, icon: option.icon, label, value } as any} .value=${checked as any} .parentPath=${this.path()} @change=${this.changed}></formsey-option>`
-          }
-        }
-      })}</div>`;
+      const { options, searchThreshold, multiselect, hideCheckmark, label } = this.definition
+      const search = searchThreshold !== undefined && (options?.length || 0) > searchThreshold ? html`<div class="search" @keydown=${this.searchKeyDown}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off", disabled: this.locked } as StringFieldDefinition, value: this.query, parentPath: this.path(), inputHandler: this.search, changeHandler: this.search })}</div>` : undefined
+      const matches = this.matchingOptions
+      const selected = this.selected
+      const values = matches.map(optionValue)
+      const current = [this.current, ...selected].find(value => value !== undefined && values.includes(value)) ?? values[0]
+      return html`${search}<div class="options" role="listbox" id=${this.controlId} aria-labelledby=${ifDefined(label ? this.labelId : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} aria-disabled=${ifDefined(this.locked || undefined)} aria-multiselectable=${ifDefined(multiselect || undefined)} @keydown=${this.keyDown}>${matches.map((option, i) => html`<formsey-option passive ?hideCheckmark=${hideCheckmark} .disabled=${this.locked} .tabbable=${values[i] === current} .query=${this.query ?? this.definition?.query ?? ""} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${selected.includes(values[i])} .parentPath=${this.path()} @focusin=${() => this.current = values[i]} @change=${(e: Event) => this.select(e, values[i])}></formsey-option>`)}</div>${matches.length == 0 ? html`<div class="empty" role="status">${translate("formsey.noResults")}</div>` : undefined}`;
     }
   }
 
-  focusField(path: string) {
-    if (this.searchBox) {
-      return (<any>this.searchBox.firstElementChild)?.focusField(path)
-    } else if (this.firstOption) {
-      return (<any>this.firstOption.firstElementChild)?.focusField(path)
-    }
-    return false
+  protected get requiredMessage() {
+    return translate("formsey.requiredSelection")
   }
 
-  protected changed(e: CustomEvent) {
-    const option = e.detail.name.substring(this.path().length + 1)
+  protected focusControl(): boolean {
+    const search = this.nestedFields().find(field => field.parentElement?.classList.contains("search"))
+    if (search) {
+      return search.focusField()
+    }
+    const options = this.optionFields
+    return !!(options.find(option => option.tabbable) || options[0])?.focusField()
+  }
+
+  private select(e: Event, value: string) {
+    e.stopPropagation()
+    this.current = value
     if (this.definition?.multiselect) {
-      if (!Array.isArray(this.value)) {
-        this.value = []
-      }
-      if (this.value.includes(option)) {
-        this.value = this.value.filter(item => item != option)
-      } else {
-        this.value.push(option)
-      }
+      this.commit(this.selected.includes(value) ? this.selected.filter(item => item !== value) : [...this.selected, value])
     } else {
-      this.value = option
-    }
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
-  }
-
-  private search(e: CustomEvent) {
-    if (this.definition) {
-      this.query = e.detail.value
-      this.requestUpdate()
+      this.commit(value)
     }
   }
 
-  private keyDown(event: KeyboardEvent) {
-    let newTarget: HTMLElement | null = event.currentTarget as HTMLElement
-    switch (event.keyCode) {
-      case KEYCODE.UP:
-        newTarget = newTarget ? newTarget.previousElementSibling as HTMLElement : null
-        if (newTarget == null) {
-          newTarget = <any>this.searchBox?.firstElementChild
-        }
+  private search(e: FieldInputEvent<string>) {
+    e.stopPropagation()
+    this.query = e.detail.value
+  }
+
+  private keyDown(e: KeyboardEvent) {
+    const options = this.optionFields
+    const index = options.findIndex(option => option.contains(e.target as Node))
+    let next
+    switch (e.key) {
+      case "ArrowUp":
+        next = options[index - 1] || this.nestedFields().find(field => field.parentElement?.classList.contains("search"))
         break;
-      case KEYCODE.DOWN:
-        newTarget = newTarget ? newTarget.nextElementSibling as HTMLElement : null
+      case "ArrowDown":
+        next = options[index + 1]
+        break;
+      case "Home":
+        next = options[0]
+        break;
+      case "End":
+        next = options[options.length - 1]
         break;
       default:
         return;
     }
-    if (newTarget != null) {
-      (<any>newTarget).focusField()
-    }
-    event.preventDefault();
+    e.preventDefault()
+    e.stopPropagation()
+    next?.focusField()
   }
 
-  private searchKeyDown(event: KeyboardEvent) {
-    if (event.keyCode == KEYCODE.DOWN && this.firstOption) {
-      (<any>this.firstOption.firstElementChild).focusField()
-      event.preventDefault();
-    } else if (event.keyCode == KEYCODE.RETURN) {
-      if (this.firstMatchingOption && !this.definition?.multiselect) {
-        this.value = this.firstMatchingOption
-        this.dispatchEvent(new FieldInputEvent(this.path(), this.value));
+  private searchKeyDown(e: KeyboardEvent) {
+    if (e.key == "ArrowDown") {
+      e.preventDefault()
+      e.stopPropagation()
+      this.optionFields[0]?.focusField()
+    } else if (e.key == "Enter") {
+      // Never submits the form
+      e.preventDefault()
+      e.stopPropagation()
+      const match = this.query ? this.matchingOptions[0] : undefined
+      if (match && !this.definition?.multiselect) {
+        this.select(e, optionValue(match))
       }
-      event.preventDefault();
     }
   }
 }
 
-getLibrary("native").registerComponent("list", {
-  importPath: "@formsey/fields-native/ListField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<ListFieldDefinition, string | string[]>) => {
-    return html`<formsey-list id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change=${changeHandler} @input=${inputHandler} @invalid=${invalidHandler}></formsey-list>`
-  }
-})
+getLibrary("native").registerField("list", "formsey-list", "@formsey/fields-native/ListField")

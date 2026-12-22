@@ -14,12 +14,14 @@ export interface Definition {
  * - `name`: key of the value within the enclosing form. Fields without a name do not contribute a value.
  * - `label`: shown above the field
  * - `helpText`: shown below the field
+ * - `ariaLabel`: name for assistive technology if there is no visible label
  * - `default`: initial value
  */
 export interface FieldDefinition extends Definition {
   name?: string
   label?: string | TemplateResult
   helpText?: string | TemplateResult
+  ariaLabel?: string
   default?: any
 }
 
@@ -76,8 +78,15 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
 
 export interface ImageFieldDefinition extends FieldDefinition {
   url: string
-  width: string
-  align: string
+  alt?: string
+  width?: string
+  align?: string
+}
+
+export interface YouTubeFieldDefinition extends FieldDefinition {
+  url: string
+  width?: string
+  align?: string
 }
 
 /** A boolean field. `controlLabel` is shown next to the control. */
@@ -140,11 +149,19 @@ export interface DateFormatFieldDefinition extends LabelFieldDefinition {
   timeStyle?: "short" | "long" | "full" | "medium"
   notation?: string
 }
-/** File upload. The value is a list of files with their content as data URL. */
+/**
+ * File upload. The value is a list of files with their content as data URL.
+ *
+ * - `accept`: accepted file types, e.g. `[".pdf", "image/*"]`. Also checked for dropped files
+ * - `maxSize`: maximum size of a file in bytes
+ * - `maxFiles`: maximum number of files if `multiple` is set
+ */
 export interface UploadFieldDefinition extends InputFieldDefinition {
-  multiple: boolean
+  multiple?: boolean
   accept?: string[]
   capture?: string
+  maxSize?: number
+  maxFiles?: number
 }
 
 export interface TextFieldDefinition extends StringFieldDefinition {
@@ -192,7 +209,7 @@ export interface ListFieldDefinition extends InputFieldDefinition {
 /** Selects any number of the options. `other` adds a free text choice. */
 export interface CheckboxesFieldDefinition extends InputFieldDefinition {
   options: Option[]
-  layout: "horizontal" | "vertical"
+  layout?: "horizontal" | "vertical"
   other?: boolean
 }
 
@@ -205,10 +222,16 @@ export interface ResponsivePanelFieldDefinition extends FieldDefinition {
   first: PanelFieldDefinition
   second: PanelFieldDefinition
 }
-/** A form the user can add repeatedly. The value is an array with one entry per repetition. */
+/**
+ * A form the user can add repeatedly. The value is an array with one entry per
+ * repetition. Without `min` and `max` the number is not limited. `sortable`
+ * adds handles to change the order by drag and drop or with the arrow keys.
+ */
 export interface RepeatingFieldDefinition extends FormDefinition {
-  min: number
-  max: number
+  min?: number
+  max?: number
+  required?: boolean
+  sortable?: boolean
 }
 
 /** A form that is shown while its `value` is selected. */
@@ -225,14 +248,14 @@ export interface Selection extends FormDefinition {
 export interface SelectableSectionFieldDefinition extends InputFieldDefinition {
   selections: Selection[]
   control?: "list" | "multipleChoice" | "select"
-  key: string,
+  key?: string,
   layout?: ResponsiveLayout
 }
 /** Shows one of several forms in tabs. */
 export interface TabsFieldDefinition extends InputFieldDefinition {
   selections: Selection[]
-  location: "top" | "bottom"
-  expand: boolean
+  location?: "top" | "bottom"
+  expand?: boolean
 }
 /** A group of buttons of which one is selected. The value is the name of the selected button. */
 export interface ToggleFieldDefinition extends InputFieldDefinition {
@@ -274,13 +297,13 @@ export interface DialogSectionFieldDefinition extends PopupSectionFieldDefinitio
 
 
 export interface SignatureFieldDefinition extends InputFieldDefinition {
-  width: string
-  height: string
+  width?: string
+  height?: string
 }
 
 /** Two forms separated by a draggable splitter. */
 export interface SplitPanelDefinition extends FieldDefinition {
-  direction: "horizontal" | "vertical"
+  direction?: "horizontal" | "vertical"
   first: FormDefinition
   second: FormDefinition
 }
@@ -297,6 +320,6 @@ export interface Records {
     canLast?: boolean
   }
   pageStart?: number
-  selections?: string[]
+  selections?: (string | number)[]
   data: { [key: string] : any}[]
 }

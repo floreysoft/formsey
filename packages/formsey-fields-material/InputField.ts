@@ -1,73 +1,43 @@
-import { Field } from '@formsey/core';
-import { InputFieldDefinition } from '@formsey/core/FieldDefinitions';
-import { InvalidError, InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { SelectBase } from '@material/mwc-select/mwc-select-base';
-import "@material/mwc-textfield/mwc-textfield.js";
-import { TextField } from '@material/mwc-textfield/mwc-textfield.js';
-import { TemplateResult } from "lit";
-
+import { InputFieldDefinition } from '@formsey/core';
+import { InputField as NativeInputField } from '@formsey/fields-native/InputField';
+import '@material/web/textfield/filled-text-field.js';
+import { html, TemplateResult } from "lit";
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 
 /**
- * Base class of the material fields that wrap a text field component: forwards
- * value, validation and focus.
+ * Base class of the fields that wrap the filled text field of Material Web. It
+ * shows label, help text and error message itself and provides the validity
+ * state of its native input.
  */
-export abstract class InputField<T extends InputFieldDefinition, V> extends Field<T, V> {
-  value: V | undefined
-
-  render() {
-    const customValidity = this.errors?.get(this.path())?.validityMessage || this.definition?.customValidity
-    return this.renderField(customValidity)
+export class InputField<T extends InputFieldDefinition, V> extends NativeInputField<T, V> {
+  /** Labels with markup do not fit into the component and are shown above it. */
+  protected render(): TemplateResult | undefined {
+    return typeof this.definition?.label == "object" ? super.render() : html`${this.renderField()}${this.renderHelp()}`
   }
 
-  abstract renderField(customValidity?: string): TemplateResult | undefined
-
-  abstract inputField(): TextField | SelectBase
-
-  focusField(path: string) {
-    if (path == this.path()) {
-      this.inputField().focus()
-    }
+  /** Help texts with markup are shown below the component. */
+  protected renderHelp(): TemplateResult | undefined {
+    return typeof this.definition?.helpText == "object" && !this.error ? this.renderFooter() : undefined
   }
 
-  firstUpdated() {
-    const inputField = this.inputField()
-    inputField.validityTransform = (newValue, nativeValidity) => {
-      this.errors = this.errors || new InvalidErrors()
-      const error = this.errors.get(this.path())
-      if (error) {
-        return {
-          valid: false,
-          validationMessage: error.validityMessage,
-          ...error.validityState
-        }
-      }
-      return nativeValidity;
-    }
+  protected renderFooter(): TemplateResult | undefined {
+    return typeof this.definition?.helpText == "object" && !this.error ? super.renderFooter() : undefined
   }
 
-  validate(report: boolean) {
-    if (report) {
-      return this.inputField().reportValidity() as boolean
-    } else {
-      return this.inputField().checkValidity() as boolean
-    }
+  protected renderField(): TemplateResult | undefined {
+    const definition = this.definition as any
+    const { label, helpText } = definition
+    return html`<md-filled-text-field id=${this.controlId} .type=${this.type} .label=${typeof label == "string" ? label : ""} data-aria-label=${ifDefined(typeof label == "string" ? undefined : definition.ariaLabel || this.accessibleName || definition.name)} .error=${!!this.error} .errorText=${this.error?.validityMessage ?? ""} .supportingText=${typeof helpText == "string" ? helpText : ""} .required=${this.required} .disabled=${this.disabled} .readOnly=${!!definition.readonly} ?autofocus=${definition.autofocus} .name=${this.path()} .placeholder=${definition.placeholder ?? ""} autocomplete=${ifDefined(definition.autocomplete)} .rows=${this.rows} .pattern=${definition.pattern ?? ""} .minLength=${definition.minlength ?? -1} .maxLength=${definition.maxlength ?? -1} .min=${String(definition.min ?? "")} .max=${String(definition.max ?? "")} .step=${String(definition.step ?? "")} .value=${live(this.displayValue())} @input=${this.inputted} @change=${this.changed} @focusin=${this.focusReceived} @focusout=${this.blurred}>${this.renderSlots()}</md-filled-text-field>`
   }
 
-  invalid() {
-    const inputField = this.inputField()
-    let validityState: ValidityState = inputField.validity
-    for (let key in validityState) {
-      if (!(<any>validityState)[key]) {
-        delete (<any>validityState)[key]
-      }
-    }
-    let validationMessage = this.definition!.customValidity || (<any>inputField).formElement.validationMessage
-    if ((<any>validityState)['validationMessage']) {
-      validationMessage = (<any>validityState)['validationMessage']
-      delete (<any>validityState)['validationMessage']
-    }
-    this.errors = this.errors || new InvalidErrors()
-    this.errors.set(this.path(), new InvalidError(validationMessage, false, validityState))
-    this.dispatchEvent(new InvalidEvent(this.errors))
+  /** Number of rows of a multi line text field. */
+  protected get rows(): number {
+    return 3
+  }
+
+  /** Additional content of the component, e.g. a trailing icon. */
+  protected renderSlots(): TemplateResult | undefined {
+    return undefined
   }
 }

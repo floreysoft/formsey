@@ -35,51 +35,26 @@ function serveAce(): Plugin {
   };
 }
 
-/**
- * The @floreysoft/* components are linked from the sibling repository
- * `floreysoft-components` (see "overrides" in the root package.json). Their
- * sources live outside this repository and would resolve `lit` from their own
- * node_modules, which puts a second copy of Lit on the page. This plugin
- * resolves Lit for those files from this repository instead.
- *
- * `resolve.dedupe` cannot be used for this: it would also force the Material
- * Web Components onto Lit 3, and they only work with their own Lit 2.
- */
-function shareLitWithLinkedPackages(): Plugin {
-  const anchor = join(formseyRoot, 'demo', 'index.html');
-  return {
-    name: 'formsey-share-lit',
-    enforce: 'pre',
-    async resolveId(source, importer, options) {
-      if (!importer || !/^(lit|lit-html|lit-element|@lit\/reactive-element)(\/|$)/.test(source)) {
-        return null;
-      }
-      const file = normalize(importer.split('?')[0]);
-      if (file.startsWith(formseyRoot + sep) || file.includes(`${sep}node_modules${sep}`)) {
-        return null;
-      }
-      return this.resolve(source, anchor, { ...options, skipSelf: true });
-    }
-  };
-}
-
 // Dev server for the Formsey playground.
 //
 // The @formsey/* packages are npm workspaces, so they are symlinked into
-// node_modules and Vite serves their TypeScript sources directly. No separate
-// compile step is needed while developing: edit a field, save, and the page
-// reloads. The same holds for the linked @floreysoft/* components.
+// node_modules. The export condition "@formsey/source" makes Vite use their
+// TypeScript sources. No separate compile step is needed while developing: edit
+// a field, save, and the page reloads.
 export default defineConfig({
-  plugins: [shareLitWithLinkedPackages(), serveAce()],
+  plugins: [serveAce()],
   resolve: {
     // "npm run compile" emits .js files next to the .ts sources (that is what
     // gets published). Prefer .ts so a stale compiled file is never served.
     extensions: ['.ts', '.mjs', '.js', '.json'],
-    // The @floreysoft/* packages export their TypeScript sources under this
-    // condition, so they do not have to be compiled first.
-    conditions: ['@floreysoft/source', ...defaultClientConditions]
+    conditions: ['@formsey/source', ...defaultClientConditions],
+    // Linked @floreysoft/* components (npm run link:components) bring their own
+    // node_modules. There must only be one copy of Lit on the page.
+    dedupe: ['lit', 'lit-html', 'lit-element', '@lit/reactive-element']
   },
   build: {
+    // Keeps light-dark() of the Lumo theme, so that a single form can be dark
+    cssTarget: ['chrome123', 'firefox120', 'safari17.5'],
     rollupOptions: {
       input: ['index.html', 'libraries.html']
     }
@@ -88,7 +63,7 @@ export default defineConfig({
     port: 5173,
     open: true,
     fs: {
-      // Allow serving the linked component sources next to this repository
+      // Allow serving linked components next to this repository
       allow: [formseyRoot, join(formseyRoot, '..', 'floreysoft-components')]
     }
   }

@@ -1,17 +1,10 @@
-import { createField } from '@formsey/core/Field';
-import { FieldChangeEvent } from '@formsey/core/Events';
-import { FormDefinition } from '@formsey/core/FieldDefinitions';
-import { FieldInputEvent } from '@formsey/core/Events';
-import { Form } from '@formsey/core/Form';
-import { FormField } from '@formsey/core/FormField';
-import { InvalidEvent } from '@formsey/core/InvalidEvent';
 // The side effect import registers <fs-theme>. The named import below is only
 // used as a type and is therefore removed by the compiler.
 import '@floreysoft/theme';
 import type { Theme } from '@floreysoft/theme';
-import { getLibrary, Resources, Settings } from '@formsey/core/Registry';
-import { css, html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { createField, customField, FieldChangeEvent, FieldInputEvent, Form, FormDefinition, getLibrary, InvalidEvent } from '@formsey/core';
+import { css, html, PropertyValues } from "lit";
+import { property, query } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { FORM_STYLES } from './styles';
 
@@ -22,7 +15,7 @@ import { FORM_STYLES } from './styles';
  * (colors per light/dark mode, fonts, spacing) and wraps the fields in a
  * native `<form>`.
  */
-@customElement("formsey-styled-form")
+@customField("formsey-styled-form")
 export class StyledForm extends Form {
   static shadowDom = true
 
@@ -43,62 +36,43 @@ export class StyledForm extends Form {
   `]
   }
 
-  // @ts-ignore
-  set settings(settings: Settings) {
-    if (settings != this._settings) {
-      this._settings = settings
-      this.themes = new Map([["light", {
-        style: html`<style>* {${this.constructStyle(settings, "light")}}</style>`
-      }],
-      ["dark", {
-        style: html`<style>* {${this.constructStyle(settings, "dark")}}</style>`
-      }]]);
-      const webFont = settings?.['fonts']?.['loadWebfont']?.['url']
-      if (webFont) {
-        let hash = 0, i, chr;
-        for (i = 0; i < webFont.length; i++) {
-          chr = webFont.charCodeAt(i);
-          hash = ((hash << 5) - hash) + chr;
-          hash |= 0;
-        }
-        let fontElement = window.document.getElementById("" + hash)
-        if (!fontElement) {
-          let link = document.createElement("link")
-          link.setAttribute("id", "" + hash)
-          link.setAttribute("rel", "stylesheet")
-          link.setAttribute("type", "text/css")
-          link.setAttribute("href", webFont)
-          window.document.getElementsByTagName("head")[0].appendChild(link)
-        }
-      }
-      this.requestUpdate()
-    }
-  }
+  protected root = false
 
-  get settings() {
-    // @ts-ignore
-    return this._settings
-  }
-
+  /** The active mode of the theme, "light" or "dark". */
   @property()
   mode?: string
 
   @query("fs-theme")
   theme?: Theme
 
-  @query('#field')
-  form: FormField<FormDefinition, Object> | undefined
+  private themes?: Map<string, any>
 
-  private _settings: Settings | undefined
-  private themes?: any
+  /** The mode of the theme according to the settings: "light", "dark" or "auto" to follow the operating system. */
+  protected get themeMode(): string {
+    return this.settings?.['mode'] ?? "light"
+  }
+
+  /** The custom properties for a mode. Everything that does not start with `--` is not meant for CSS. */
+  protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {
+    return { ...this.settings?.['colors']?.[mode], ...this.settings?.['fonts'], ...this.settings?.['spacing'] }
+  }
+
+  protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
+    if (!this.themes || changedProperties.has("settings")) {
+      this.themes = new Map((["light", "dark"] as const).map(mode => [mode, { style: html`<style>* {${toCss(this.themeProperties(mode))}}</style>` }]))
+      const webFont = this.settings?.['fonts']?.['loadWebfont']?.['url']
+      if (webFont) {
+        loadWebFont(webFont)
+      }
+    }
+  }
 
   render() {
     if (!this.definition) return
-    let mode = this.settings?.['mode'];
-    let field = createField({ id: 'field', library: this.library, context: this.context, settings: this.settings, definition: this.definition, value: this.value, parentPath: this.path(), errors: this.errors, clickHandler: (event: CustomEvent) => this.clicked(event), changeHandler: (event: FieldChangeEvent<any>) => this.changed(event), inputHandler: (event: FieldChangeEvent<any>) => this.inputted(event), invalidHandler: (event: InvalidEvent) => this.invalid(event) });
-    const form = html`<slot name="top"></slot><form novalidate @submit="${this.submit}" action="${ifDefined((<any>this.definition)?.['action'])}" method="${ifDefined((<any>this.definition)?.['method'])}" target="${ifDefined((<any>this.definition)?.['target'])}">${field}<slot></slot></form>`
-    const classes = `themed ${this.mode || ""}`
-    return html`<fs-theme .mode=${mode} .themes=${this.themes} @modeSwitched=${this.updateMode}><div class=${classes}>${form}</div></fs-theme>`
+    const { action, method, target } = this.definition as FormDefinition
+    const field = createField({ id: 'field', library: this.library, context: this.context, settings: this.settings, definition: this.definition, value: this.value, parentPath: this.path(), errors: this.errors, clickHandler: this.clicked, changeHandler: this.changed, inputHandler: this.inputted, invalidHandler: this.invalid });
+    return html`<fs-theme .mode=${this.themeMode} .themes=${this.themes} @modeSwitched=${this.updateMode}><div class="themed ${this.mode || ""}"><slot name="top"></slot><form novalidate @submit=${this.submit} @reset=${this.resetForm} action=${ifDefined(action)} method=${ifDefined(method)} target=${ifDefined(target)}>${field}<slot></slot></form></div></fs-theme>`
   }
 
   protected firstUpdated(): void {
@@ -110,42 +84,66 @@ export class StyledForm extends Form {
   }
 
   protected inputted(e: FieldInputEvent<any>) {
+    e.stopPropagation()
     this.dispatchEvent(new FieldInputEvent<any>(e.detail?.name, e.detail?.value));
   }
 
   protected changed(e: FieldChangeEvent<any>) {
+    e.stopPropagation()
     this.dispatchEvent(new FieldChangeEvent(e.detail?.name, e.detail?.value));
   }
 
   protected invalid(e: InvalidEvent) {
-    this.dispatchEvent(new InvalidEvent(e.detail));
+    e.stopPropagation()
+    if (e.detail instanceof Map) {
+      this.dispatchEvent(new InvalidEvent(e.detail));
+    }
+  }
+
+  /**
+   * Only a valid form is submitted. The application gets a cancelable `submit`
+   * event. Without an `action` the browser must not reload the page.
+   */
+  protected submit(e: SubmitEvent) {
+    e.stopPropagation()
+    if (!this.reportValidity()) {
+      e.preventDefault()
+      this.focusFirstError()
+      return
+    }
+    const proceed = this.dispatchEvent(new CustomEvent("submit", { bubbles: true, composed: true, cancelable: true, detail: { value: this.value } }))
+    if (!proceed || !(<FormDefinition>this.definition)?.action) {
+      e.preventDefault()
+    }
+  }
+
+  /** The values are not kept in the native controls: let the form restore them. */
+  protected resetForm(e: Event) {
+    e.preventDefault()
+    e.stopPropagation()
+    this.dispatchEvent(new CustomEvent("reset", { bubbles: true, composed: true }))
   }
 
   protected updateMode(e: CustomEvent) {
     this.mode = e.detail
   }
+}
 
-  private constructStyle(settings: Settings, mode: string) {
-    const style = this.concatProperties(settings?.['colors']?.[mode]) + this.concatProperties(settings?.['fonts']) + this.concatProperties(settings?.['spacing'])
-    return style
-  }
+function toCss(properties: { [key: string]: any }): string {
+  return Object.entries(properties)
+    .filter(([key, value]) => key.startsWith("--") && value !== undefined && value !== "")
+    .map(([key, value]) => `${key}:${value};`).join("")
+}
 
-  private concatProperties(properties?: Object): string {
-    let style = ""
-    if (properties) {
-      Object.entries(properties).forEach(([key, value]) => {
-        if (key.startsWith("--")) {
-          style += `${key}:${value};`
-        }
-      })
-    }
-    return style
+/** Adds the stylesheet of a web font to the page. Fonts cannot be loaded within a shadow root. */
+function loadWebFont(url: string) {
+  if (![...document.head.querySelectorAll<HTMLLinkElement>("link[data-formsey-font]")].some(link => link.dataset.formseyFont === url)) {
+    const link = document.createElement("link")
+    link.rel = "stylesheet"
+    link.href = url
+    link.dataset.formseyFont = url
+    document.head.appendChild(link)
   }
 }
 
-getLibrary("native").registerComponent("styledForm", {
-  importPath: "@formsey/fields-native/StyledForm",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<FormDefinition, any>) => {
-    return html`<formsey-styled-form id="${ifDefined(id)}" .library=${library} .settings=${settings as any} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-styled-form>`
-  }
-})
+getLibrary("native").registerField("styledForm", "formsey-styled-form", "@formsey/fields-native/StyledForm", { focusable: false })

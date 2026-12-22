@@ -1,60 +1,41 @@
-import { CheckboxFieldDefinition, FieldChangeEvent } from '@formsey/core';
-import { InvalidErrors, InvalidEvent } from '@formsey/core/InvalidEvent';
-import { getLibrary, Resources } from '@formsey/core/Registry';
-import "@material/mwc-checkbox/mwc-checkbox.js";
-import { Checkbox } from "@material/mwc-checkbox/mwc-checkbox.js";
-import "@material/mwc-formfield/mwc-formfield.js";
-import { html } from "lit";
-import { customElement, property, query } from "lit/decorators.js";
+import { customField, getLibrary } from '@formsey/core';
+import { CheckboxField as NativeCheckboxField } from '@formsey/fields-native/CheckboxField';
+import '@material/web/checkbox/checkbox.js';
+import { html, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { MaterialField } from './MaterialField';
-
+import { live } from 'lit/directives/live.js';
 
 /**
  * `<formsey-checkbox-material>`, field type `checkbox`: A checkbox rendered
- * with Material Web Components (MWC).
+ * with Material Web components.
  */
-@customElement("formsey-checkbox-material")
-export class CheckboxField extends MaterialField<CheckboxFieldDefinition, boolean> {
-  @property({ type: Boolean })
-  value: boolean | undefined
+@customField("formsey-checkbox-material")
+export class CheckboxField extends NativeCheckboxField {
+  static group = true
 
-  @query("mwc-checkbox")
-  materialCheckbox: Checkbox | undefined
-
-  renderField() {
-    if (!this.definition) return
-    return html`<mwc-formfield label="${ifDefined(this.definition.controlLabel)}"><mwc-checkbox @change="${(event: Event) => this.changed(event)}" .indeterminate="${!!this.definition.indeterminate}" ?disabled="${this.definition.disabled}" ?checked="${this.value}"></mwc-checkbox></mwc-formfield>`;
+  /** The Material component. */
+  get component(): HTMLElement | undefined {
+    return this.renderRoot?.querySelector<HTMLElement>("#" + this.controlId) || undefined
   }
 
-  focusField(path: string) {
-    this.materialCheckbox?.focus()
-    return true
+  renderField(): TemplateResult<1> {
+    return html`<label class="control">${this.renderControl()}${this.definition?.controlLabel}</label>`
   }
 
-  public validate(report: boolean) {
-    let valid = !this.definition!.required || this.materialCheckbox!.checked
-    if (!valid) {
-      let errors: InvalidErrors = new InvalidErrors()
-      errors.set(this.path(), {
-        "validityMessage": this.definition!.customValidity ? this.definition!.customValidity : "Please check this box if you want to proceed", "validityState": {
-          "valueMissing": true
-        }
-      })
-      this.dispatchEvent(new InvalidEvent(errors))
-    }
-    return valid
+  protected renderControl(): TemplateResult {
+    return html`<md-checkbox id=${this.controlId} touch-target="wrapper" data-aria-label=${ifDefined(this.controlName)} .name=${this.path()} .disabled=${this.locked} .indeterminate=${!!this.definition?.indeterminate} .checked=${live(!!this.value)} @change=${this.changed} @input=${this.inputted} @focusin=${this.focused} @focusout=${this.blurred}></md-checkbox>`
   }
 
-  protected changed(e: any) {
-    this.value = this.materialCheckbox!.checked
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  /** The label is outside of the shadow root of the component, so it needs a name of its own. */
+  protected get controlName(): string | undefined {
+    const { controlLabel, label } = this.definition || {}
+    return controlLabel || (typeof label == "string" ? label : this.accessibleName)
+  }
+
+  protected focusControl(): boolean {
+    this.component?.focus()
+    return !!this.component && !this.locked
   }
 }
 
-getLibrary("material").registerComponent("checkbox", {
-  importPath: "@formsey/fields-material/CheckboxField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<CheckboxFieldDefinition, boolean>) => {
-    return html`<formsey-checkbox-material id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}"  @invalid=${invalidHandler}></formsey-checkbox-material>`
-  }
-})
+getLibrary("material").registerField("checkbox", "formsey-checkbox-material", "@formsey/fields-material/CheckboxField")

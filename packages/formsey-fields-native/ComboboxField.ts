@@ -1,115 +1,122 @@
-import { createField, LabeledField } from '@formsey/core';
-import { ListFieldDefinition, StringFieldDefinition, Option } from '@formsey/core/FieldDefinitions';
-import { BoxLayout } from '@formsey/core/Layouts';
-import { getFormatter, getLibrary, Resources } from '@formsey/core/Registry';
-import { FieldChangeEvent } from '@formsey/core/Events';
+import { customField, getLibrary, LabeledField, ListFieldDefinition, Option } from '@formsey/core';
 import { html } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { FieldInputEvent } from '@formsey/core/Events';
-
+import { live } from 'lit/directives/live.js';
+import { optionLabel, optionMatches, optionValue, popupStyle } from './helpers';
+import './OptionField';
+import { PopupController } from './Popup';
 
 /**
- * `<formsey-combobox>`, field type `combobox`: A text field with a popup list
- * of matching options.
+ * `<formsey-combobox>`, field type `combobox`: A text field that suggests
+ * matching options. The value is the value of the chosen option or, if the text
+ * does not match any option, the text itself.
  */
-@customElement("formsey-combobox")
+@customField("formsey-combobox")
 export class ComboboxField extends LabeledField<ListFieldDefinition, string> {
-  @query(".popup")
-  protected popup: HTMLElement | undefined
-
-  @query(".trigger")
-  protected trigger: HTMLElement | undefined
-
   @state()
-  protected popupVisible: boolean = false
+  private open = false
+
+  /** The text the options are filtered by. Empty if the user has not typed since the popup has been opened. */
   @state()
-  protected width: string | undefined
-  protected top: string | undefined
+  private query = ""
 
-  protected over = false
+  /** Index of the highlighted option. */
+  @state()
+  private active = -1
 
-  private query: string = ""
-  private firstMatch: Option | undefined
+  /** The entered text and the value it stands for. */
+  private text = ""
+  private textValue: string | undefined
 
-  private closeHandler = (e: Event) => this.hidePopup()
-
-  renderField() {
-    if (this.definition) {
-      const trigger = createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", name: "value" } as StringFieldDefinition, value: this.query, parentPath: this.path(), errors: this.errors, inputHandler: this.search })
-      let list = undefined
-      this.firstMatch = undefined
-      const options = this.definition.options?.filter(option => this.value && option.label.toLowerCase().startsWith(this.query.toLowerCase()))
-      if (this.popupVisible && options && options.length > 0 && (options.length > 1 || (options[0].label != this.query))) {
-        this.firstMatch = options[0]
-        const formatter = getFormatter("flex")
-        const layout = { elevation: 1, border: "soft" } as BoxLayout
-        const style = `${formatter?.outerBoxStyle?.(layout)};${formatter?.innerBoxStyle?.(layout)};;top:${this.top};width:${this.width}`
-        list = html`<div class="popup" style=${style}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "list", name: "options", options, hideCheckmark: true, query: this.value } as ListFieldDefinition, parentPath: this.path(), errors: this.errors, changeHandler: this.optionSelected })}</div>`
-      }
-      return html`<div class="trigger">${trigger}</div>${list}`
-    }
-  }
-
-  firstUpdated() {
-    this.trigger?.addEventListener('keydown', (event: KeyboardEvent) => {
-      if (this.popup && this.popupVisible) {
-        switch (event.key) {
-          case "Tab":
-          case "Enter":
-            event.preventDefault()
-            this.value = this.firstMatch?.value || this.firstMatch?.label
-            this.query = this.firstMatch?.label || this.firstMatch?.value || ""
-            this.optionSelected()
-            break;
-          case "Escape":
-            this.popupVisible = false
-            break;
-        }
-        document.addEventListener('click', this.closeHandler)
-      }
+  constructor() {
+    super()
+    new PopupController(this, {
+      isOpen: () => this.open,
+      popup: () => this.renderRoot.querySelector<HTMLElement>(".popup"),
+      anchor: () => this.input,
+      close: () => this.open = false,
+      matchWidth: true
     })
   }
 
-  protected openPopup() {
-    const rect = this.trigger?.firstElementChild?.getBoundingClientRect()
-    if (rect) {
-      this.top = `${rect.top + (this.over ? 0 : rect.height)}px`
-      this.width = `${rect.width+35}px`
-      this.popupVisible = true
-      document.addEventListener('click', this.closeHandler)
+  private get input(): HTMLInputElement | null {
+    return this.renderRoot.querySelector<HTMLInputElement>("#" + this.controlId)
+  }
+
+  private get matchingOptions(): Option[] {
+    return (this.definition?.options || []).filter(option => optionMatches(option, this.query)).slice(0, this.definition?.max || undefined)
+  }
+
+  /** The text shown for the current value. */
+  private get displayText(): string {
+    if (this.value === undefined || this.value === null) {
+      return ""
+    }
+    if (this.value === this.textValue) {
+      return this.text
+    }
+    const option = this.definition?.options?.find(option => optionValue(option) === this.value)
+    return option ? optionLabel(option) : this.value
+  }
+
+  renderField() {
+    if (this.definition) {
+      const matches = this.open ? this.matchingOptions : []
+      const popupId = this.elementId + "-popup"
+      const optionId = (index: number) => `${this.elementId}-option-${index}`
+      const name = typeof this.definition.label == "string" ? this.definition.label : this.accessibleName
+      const { autofocus, readonly, required, disabled } = this.definition
+      const popup = matches.length > 0 ? html`<div class="popup" id=${popupId} role="listbox" aria-label=${ifDefined(name)} popover="manual" style=${popupStyle()} @mousedown=${(e: Event) => e.preventDefault()}>${matches.map((option, i) => html`<formsey-option passive hideCheckmark .tabbable=${false} .active=${i == this.active} .optionId=${optionId(i)} .query=${this.query} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${optionValue(option) === this.value} .parentPath=${this.path()} @change=${(e: Event) => { e.stopPropagation(); this.select(option) }}></formsey-option>`)}</div>` : undefined
+      return html`<input class="input" type="text" id=${this.controlId} name=${this.path()} role="combobox" aria-autocomplete="list" aria-expanded=${popup ? "true" : "false"} aria-controls=${ifDefined(popup ? popupId : undefined)} aria-activedescendant=${ifDefined(popup && matches[this.active] ? optionId(this.active) : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} autocomplete="off" ?autofocus=${autofocus} ?readonly=${readonly} ?required=${required} ?disabled=${disabled} .value=${live(this.displayText)} @input=${this.inputted} @change=${this.changed} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${popup}`
     }
   }
 
-  protected hidePopup() {
-    this.popupVisible = false;
-    (<any>this.trigger?.firstElementChild).focusField()
-    document.removeEventListener('click', this.closeHandler)
+  updated() {
+    this.renderRoot.querySelector(".popup .active")?.scrollIntoView({ block: "nearest" })
   }
 
-  protected optionSelected(e?: CustomEvent) {
-    this.hidePopup()
-    this.value = e ? e.detail.value : this.value
-    this.dispatchEvent(new FieldChangeEvent(this.path(), this.value));
+  protected inputted(e: Event) {
+    super.inputted(e)
+    this.query = this.text
+    this.open = this.text !== "" && this.matchingOptions.length > 0
+    this.active = 0
   }
 
-  private search(e: CustomEvent) {
-    this.openPopup()
-    const options = this.definition?.options?.filter(option => option.label == e.detail.value)
-    if (options && options.length == 1) {
-      this.query = options[0].label
-      this.value = options[0].value || this.query
-    } else {
-      this.value = e.detail.value
-      this.query = this.value || ""
+  protected applyEvent(e: Event) {
+    this.text = (<HTMLInputElement>e.currentTarget).value
+    const option = this.definition?.options?.find(option => optionLabel(option) === this.text)
+    this.value = this.textValue = this.text === "" ? undefined : option ? optionValue(option) : this.text
+  }
+
+  private select(option: Option) {
+    this.open = false
+    this.text = optionLabel(option)
+    this.textValue = optionValue(option)
+    this.commit(this.textValue)
+  }
+
+  private keyDown(e: KeyboardEvent) {
+    if (this.locked) {
+      return
     }
-    this.dispatchEvent(new FieldInputEvent(this.path(), this.value));
+    const matches = this.matchingOptions
+    if (e.key == "ArrowDown" || e.key == "ArrowUp") {
+      e.preventDefault()
+      e.stopPropagation()
+      if (this.open) {
+        this.active = (this.active + (e.key == "ArrowDown" ? 1 : -1) + matches.length) % matches.length
+      } else {
+        this.query = ""
+        this.open = this.matchingOptions.length > 0
+        this.active = Math.max(0, this.matchingOptions.findIndex(option => optionValue(option) === this.value))
+      }
+    } else if (e.key == "Enter" && this.open && matches[this.active]) {
+      e.preventDefault()
+      e.stopPropagation()
+      this.select(matches[this.active])
+    }
   }
 }
 
-getLibrary("native").registerComponent("combobox", {
-  importPath: "@formsey/fields-native/ComboboxField",
-  template: ({ library, context, settings, definition, value, parentPath, errors, changeHandler, inputHandler, invalidHandler, id }: Resources<ListFieldDefinition, string>) => {
-    return html`<formsey-combobox id="${ifDefined(id)}" .library=${library} .settings=${settings} .definition=${definition as any} .context=${context} .value=${value as any} .parentPath=${parentPath} .errors=${errors} @change="${changeHandler}" @input="${inputHandler}" @invalid=${invalidHandler}></formsey-combobox>`
-  }
-})
+getLibrary("native").registerField("combobox", "formsey-combobox", "@formsey/fields-native/ComboboxField")

@@ -34,15 +34,19 @@ export const FORM_STYLES = css`
     --formsey-elevation-3-opacity: 10%;
   }
 
+  [hidden] {
+    display: none !important;
+  }
+
   ::-webkit-scrollbar {
     width: .75em;
     height: .75em;
   }
   ::-webkit-scrollbar-track {
-      background-color: var(--formsey-background);
+      background-color: var(--formsey-background, Canvas);
   }
   ::-webkit-scrollbar-thumb {
-      background-color: var(--formsey-surface);
+      background-color: var(--formsey-surface, #80808018);
   }
 
   * {
@@ -89,7 +93,7 @@ export const FORM_STYLES = css`
   }
 
   input[type="range"]::-webkit-slider-runnable-track {
-    background-color: var(--formsey-surface);
+    background-color: var(--formsey-surface, #80808018);
     border-radius: 0.5rem;
     height: 0.5rem;
   }
@@ -98,25 +102,25 @@ export const FORM_STYLES = css`
     -webkit-appearance: none;
     appearance: none;
     margin-top: -4px;
-    background-color: var(--formsey-accent-color);
+    background-color: var(--formsey-accent-color, #1d4ed8);
     border-radius: 0.5rem;
     height: 1rem;
     width: 1rem;
   }
 
   input[type="range"]:focus::-webkit-slider-thumb {
-    outline: 1px solid var(--formsey-accent-color);
+    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
     outline-offset: 0.125rem;
   }
 
   input[type="range"]::-moz-range-track {
-    background-color: var(--formsey-surface);
+    background-color: var(--formsey-surface, #80808018);
     border-radius: 0.5rem;
     height: 0.5rem;
   }
 
   input[type="range"]::-moz-range-thumb {
-    background-color: var(--formsey-accent-color);
+    background-color: var(--formsey-accent-color, #1d4ed8);
     border: none;
     border-radius: 0.5rem;
     height: 1rem;
@@ -124,12 +128,12 @@ export const FORM_STYLES = css`
   }
 
   input[type="range"]:focus::-moz-range-thumb{
-    outline: 1px solid var(--formsey-accent-color);
+    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
     outline-offset: 0.125rem;
   }
 
   input[type="checkbox"], input[type="radio"] {
-    margin: var(--formsey-space-narrow);
+    margin: var(--formsey-space-narrow, 8px);
     font: inherit;
     color: inherit;
   }
@@ -160,39 +164,48 @@ export const FORM_STYLES = css`
     font: inherit;
     color: inherit;
     border-radius: var(--formsey-border-radius, 3px);
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
     background: var(--formsey-shade, #80808040);
-    border: 1px solid var(--formsey-border, transparent);
+    border: 1px solid var(--formsey-border, #80808099);
     transition: border 0.12s ease-out;
   }
 
   .input:-webkit-autofill,
   .input:-webkit-autofill:hover,
   .input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--formsey-color);
+    -webkit-text-fill-color: var(--formsey-color, inherit);
     -webkit-box-shadow: 0 0 0px 1000px var(--formsey-shade, #80808040) inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 
+  .input:disabled, .input:has(>.drop>input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .cfl:has(input:disabled), .swl:has(input:disabled), formsey-multiple-choice label:has(input:disabled), .ic:has(input:disabled) {
+    opacity: 0.5;
+  }
+
   .input:focus-within {
-    border: 1px solid var(--formsey-accent-color, transparent);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
   button {
     display: flex;
     flex-direction: row;
-    gap: var(--formsey-space-narrow);
+    gap: var(--formsey-space-narrow, 8px);
     height: var(--formsey-input-height, 2em);
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
     box-sizing: border-box;
     width: auto;
     position: relative;
     align-items: center;
     white-space: nowrap;
     justify-content: center;
-    background: var(--formsey-surface);
-    border: 1px solid var(--formsey-border, transparent);
-    border-radius:var(--formsey-border-radius);
+    background: var(--formsey-surface, #80808018);
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius:var(--formsey-border-radius, 4px);
     outline: none;
     color: var(--formsey-color, inherit);
   }
@@ -200,27 +213,27 @@ export const FORM_STYLES = css`
     justify-content: flex-start;
   }
   button.primary {
-    background-color: var(--formsey-accent-color);
-    color: var(--formsey-accent-contrast);
+    background-color: var(--formsey-accent-color, #1d4ed8);
+    color: var(--formsey-accent-contrast, #ffffff);
   }
   button .photo {
     width: 1.5em;
     border-radius: 50%;
-    margin-right: var(--formsey-space-wide);
+    margin-right: var(--formsey-space-wide, 16px);
   }
 
   button:hover:not([disabled]) {
     cursor: pointer;
   }
   button:focus:not([disabled]) {
-    border: 1px solid var(--formsey-accent-color, transparent);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
   button:disabled {
     opacity: 0.5;
   }
   button.primary {
-    background: var(--formsey-accent-color);
-    color: var(--formsey-accent-contrast);
+    background: var(--formsey-accent-color, #1d4ed8);
+    color: var(--formsey-accent-contrast, #ffffff);
     text-transform: uppercase;
   }
   button:active:not([disabled])::before {
@@ -267,9 +280,9 @@ export const FORM_STYLES = css`
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: var(--formsey-space-wide);
-    gap: var(--formsey-space-wide);
-    background: var(--formsey-surface);
+    padding: var(--formsey-space-wide, 16px);
+    gap: var(--formsey-space-wide, 16px);
+    background: var(--formsey-surface, #80808018);
   }
   formsey-panel .panel {
     display: flex;
@@ -295,7 +308,7 @@ export const FORM_STYLES = css`
     min-height: var(--formsey-input-height, 2em);
     box-sizing: border-box;
     width: initial;
-    padding: 0 var(--formsey-space-narrow);
+    padding: 0 var(--formsey-space-narrow, 8px);
   }
 
   formsey-label .l span {
@@ -339,8 +352,8 @@ export const FORM_STYLES = css`
     left: 0;
     right: 0;
     bottom: 0;
-    border: 1px solid var(--formsey-border, transparent);
-    background-color: var(--formsey-surface, inherit);
+    border: 1px solid var(--formsey-border, #80808099);
+    background-color: var(--formsey-surface, #80808080);
     transition: .12s ease-out;
     border-radius:  calc(var(--formsey-switch-size) / 2);
   }
@@ -358,15 +371,15 @@ export const FORM_STYLES = css`
   }
 
   formsey-switch input:checked + .sl {
-      background-color: var(--formsey-accent-color,inherit);
+      background-color: var(--formsey-accent-color, #1d4ed8);
   }
 
   formsey-switch input:disabled + .sl {
-    background-color: var(--formsey-background-disabled, inherit);
+    background-color: var(--formsey-background-disabled, #80808040);
   }
 
   formsey-switch input:focus + .sl {
-      border: 1px solid var(--formsey-accent-color, transparent);
+      border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
   formsey-switch input:checked + .sl:before {
@@ -392,13 +405,13 @@ export const FORM_STYLES = css`
     height: 1.5em;
     align-items: center;
     justify-content: center;
-    border-radius: var(--formsey-border-radius);
-    border: 1px solid var(--formsey-border);
-    background-color: var(--formsey-shade);
+    border-radius: var(--formsey-border-radius, 4px);
+    border: 1px solid var(--formsey-border, #80808099);
+    background-color: var(--formsey-shade, #80808040);
   }
   formsey-checkbox .cm {
-    border-radius: var(--formsey-border-radius);
-    padding: var(--formsey-space-narrow);
+    border-radius: var(--formsey-border-radius, 4px);
+    padding: var(--formsey-space-narrow, 8px);
   }
   formsey-multiple-choice .rb, formsey-multiple-choice .r {
     border-radius: 50%;
@@ -422,7 +435,7 @@ export const FORM_STYLES = css`
     display: block;
   }
   formsey-checkbox .cl, formsey-multiple-choice .rl {
-    margin-left: var(--formsey-space-wide);
+    margin-left: var(--formsey-space-wide, 16px);
     user-select: none;
   }
   formsey-checkbox .cm:hover::before, formsey-multiple-choice .rb:hover::before {
@@ -435,33 +448,33 @@ export const FORM_STYLES = css`
     transition: opacity 0.12s;
   }
   formsey-checkbox:focus-within input:not([disabled])~.cm, formsey-multiple-choice label:focus-within input:not([disabled]) ~.rb {
-    border: 1px solid var(--formsey-accent-color, transparent);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
-  formsey-checkboxes .options, formsey-multiple-choice .options, formsey-checkboxes .other, formsey-multiple-choice .other {
+  .choices, .choices .other {
     display: flex;
     flex-direction: column;
-    row-gap: var(--formsey-space-narrow);
+    row-gap: var(--formsey-space-narrow, 8px);
   }
-  formsey-checkboxes .options .cfl {
+  .choices .cfl {
     height: auto;
   }
-  formsey-checkboxes label, formsey-multiple-choice label {
+  .choices label {
     display: flex;
     align-items: center;
     line-height: inherit;
   }
-  formsey-checkboxes .other label , formsey-multiple-choice .other label {
+  .choices .other label {
     margin-right: .5em;
   }
-  formsey-checkboxes .options.horizontal, formsey-multiple-choice .options.horizontal, formsey-checkboxes .other, formsey-multiple-choice .other {
+  .choices.horizontal, .choices .other {
     flex-direction: row;
     align-items: center;
   }
-  formsey-checkboxes .options.horizontal, formsey-multiple-choice .options.horizontal {
+  .choices.horizontal {
     height: var(--formsey-input-height, 2em);
   }
-  formsey-checkboxes .options.horizontal div, formsey-multiple-choice .options.horizontal div {
+  .choices.horizontal div {
     margin-right: .5em;
   }
 
@@ -477,7 +490,7 @@ export const FORM_STYLES = css`
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    gap: var(--formsey-space-narrow);
+    gap: var(--formsey-space-narrow, 8px);
     overflow: hidden;
   }
   .fbg {
@@ -499,14 +512,46 @@ export const FORM_STYLES = css`
   formsey-option>button.c:not([disabled])::before {
     opacity: 0.1;
   }
+  formsey-option>button.active {
+    border-color: var(--formsey-accent-color, #1d4ed8);
+  }
   formsey-option>button>.cm {
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
     width: 1em;
   }
 
-  /* Combobox, Listbox */
-  formsey-popup-section, formsey-select, formsey-dialog-section {
-    position: relative;
+  /* Popups of combobox, select and popup section are shown in the top layer */
+  .popup {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    max-width: 100vw;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--formsey-color, inherit);
+    background: var(--formsey-background, Canvas);
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+  }
+  .popup:popover-open {
+    display: flex;
+  }
+  formsey-combobox .popup {
+    overflow-y: auto;
+  }
+  formsey-combobox .popup formsey-option {
+    flex-shrink: 0;
+  }
+  formsey-combobox .popup formsey-option>button {
+    border-color: transparent;
+  }
+  formsey-combobox .popup formsey-option>button.active {
+    border-color: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-popup-section .popup {
+    overflow: auto;
   }
 
   /* NumberUnit */
@@ -529,18 +574,20 @@ export const FORM_STYLES = css`
     flex-grow: 0;
   }
 
-  formsey-select button.input {
-    justify-content: left;
-  }
-
-  formsey-combobox .popup, formsey-select .popup {
-    display: flex;
-    overflow: hidden;
+  formsey-select .trigger {
     width: 100%;
-    z-index: 8;
-    position: fixed;
-    background: var(--formsey-background);
-    max-height: 50vh;
+  }
+  formsey-select .trigger .text {
+    flex-grow: 1;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+  .chevron {
+    flex-shrink: 0;
+    margin-left: auto;
+    width: 1em;
+    height: 1em;
   }
 
   formsey-option .label {
@@ -605,11 +652,16 @@ export const FORM_STYLES = css`
     left: 0;
     right:0;
     height: 2px;
-    background-color: var(--formsey-accent-color);
+    background-color: var(--formsey-accent-color, #1d4ed8);
   }
   formsey-tabs>.container>.content {
       flex-grow: 1;
       display: flex;
+  }
+
+  formsey-tabs .terr {
+    color: var(--formsey-error-text-color, #b91c1c);
+    font-size: smaller;
   }
 
   /* Stats View */
@@ -650,7 +702,11 @@ export const FORM_STYLES = css`
   }
 
   .cf:focus-within .cfps {
-    border: 1px solid var(--formsey-accent-color, #020b2f);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+  }
+
+  .cf input[type="color"]:disabled {
+    pointer-events: none;
   }
 
   .cf svg {
@@ -676,25 +732,25 @@ export const FORM_STYLES = css`
     position: relative;
     font: var(--formsey-label-font, inherit);
     color: var(--formsey-label-color, inherit);
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
     transition: color 0.12s ease-out;
     opacity: 0.8;
   }
 
   .lfw:focus-within>.lfl {
-    color: var(--formsey-accent-color, inherit);
+    color: var(--formsey-accent-color, #1d4ed8);
     opacity: 1;
   }
 
   .lfi {
     background: var(--formsey-error-background, #FF000022);
-    border-radius: var(--formsey-border-radius);
+    border-radius: var(--formsey-border-radius, 4px);
   }
 
   .lfr {
     font: var(--formsey-required-font, inherit);
     color: var(--formsey-required-color, inherit);
-    margin: 0 var(--formsey-space-narrow);
+    margin: 0 var(--formsey-space-narrow, 8px);
     padding: 0;
     max-height: 1em;
   }
@@ -702,20 +758,20 @@ export const FORM_STYLES = css`
   .lfet, .lfht {
     font: var(--formsey-help-font, inherit);
     font-size: smaller;
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
   }
 
   .lfet {
-    color: var(--formsey-error-text-color, #FC0000);
+    color: var(--formsey-error-text-color, #b91c1c);
   }
 
   .lfi .lfr {
-    color: var(--formsey-error-text-color, #FC0000);
+    color: var(--formsey-error-text-color, #b91c1c);
   }
 
   .lfht {
     color: var(--formsey-help-text-color, inherit);
-    padding: var(--formsey-help-text-padding, var(--formsey-space-narrow));
+    padding: var(--formsey-help-text-padding, var(--formsey-space-narrow, 8px));
     opacity: 0.8;
     transition: opacity 0.12s ease-out;
   }
@@ -750,11 +806,12 @@ export const FORM_STYLES = css`
   }
 
 
-  formsey-image-checkbox {
+  .ic {
     display: inline-block;
+    width: 100%;
     position: relative;
   }
-  formsey-image-checkbox img {
+  .ic img {
     width: 100%;
     max-width: 100%;
     max-height: 100%;
@@ -763,13 +820,13 @@ export const FORM_STYLES = css`
     transition: opacity 0.2s ease-out, transform .2s;
     transform-origin: 50% 50%;
   }
-  formsey-image-checkbox img:hover {
+  .ic img:hover {
     opacity: .95;
   }
-  formsey-image-checkbox :checked+label>img {
+  .ic :checked+label>img {
     opacity: 1;
   }
-  formsey-image-checkbox label {
+  .ic label {
     display: flex;
     flex-direction: column;
     position: relative;
@@ -779,10 +836,10 @@ export const FORM_STYLES = css`
     line-height: 1.15;
     margin-bottom: .5em;
   }
-  formsey-image-checkbox label::after {
+  .ic label::after {
     content: ' ';
     color: var(--formsey-text-color, #ffffff);
-    background: var(--formsey-surface, inherit);
+    background: var(--formsey-surface, #80808018);
     border-radius: 50%;
     position: absolute;
     right: .25em;
@@ -793,21 +850,21 @@ export const FORM_STYLES = css`
     line-height: 1em;
     transform-origin: 50% 50%;
     display:none;
-    box-shadow: var(--formsey-box-shadow);
+    box-shadow: var(--formsey-box-shadow, none);
   }
-  formsey-image-checkbox :checked+label>img {
+  .ic :checked+label>img {
     box-shadow: 0px 0px 3px 0 var(--formsey-text-color);
   }
-  formsey-image-checkbox :focus+label {
+  .ic :focus+label {
     transform: scale(.95);
   }
-  formsey-image-checkbox :checked+label {
+  .ic :checked+label {
     transform: scale(.9);
   }
-  formsey-image-checkbox :focus+label>img {
+  .ic :focus+label>img {
     opacity: .9;
   }
-  formsey-image-checkbox :checked+label::after {
+  .ic :checked+label::after {
     display:block;
   }
 
@@ -815,11 +872,21 @@ export const FORM_STYLES = css`
   formsey-list .options {
     overflow-y: auto;
     overflow-x: hidden;
-    border: 1px solid var(--formsey-border, transparent);
-    border-radius: var(--formsey-border-radius);
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+  }
+  formsey-list formsey-option {
+    flex-shrink: 0;
   }
   formsey-list formsey-option>button {
     border-color: transparent;
+  }
+  formsey-list formsey-option>button:focus {
+    border-color: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-list .empty {
+    padding: var(--formsey-space-narrow, 8px);
+    opacity: 0.8;
   }
   formsey-list formsey-option:not(:first-child)>button {
     border-top-left-radius: 0;
@@ -845,7 +912,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-signature .input:focus-within {
-    border: 1px solid var(--formsey-accent-color, #020b2f);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
   formsey-signature canvas {
@@ -854,18 +921,24 @@ export const FORM_STYLES = css`
     outline: none;
   }
 
-  formsey-signature svg {
-    position: absolute;
-    width: 16px;
-    right: 8px;
-    top: 8px;
-    fill: var(--formsey-signature-clear-icon-color, var(--formsey-accent-color, currentColor));
-    stroke-width: 0;
-    transition: fill 0.12s ease-out;
+  formsey-signature canvas:focus-visible {
+    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
-  formsey-signature svg:hover {
-    fill: var(--formsey-accent-color,  #020b2f);
+  formsey-signature .clear {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    height: auto;
+    padding: 4px;
+    background: none;
+    border-color: transparent;
+  }
+
+  formsey-signature .clear svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--formsey-signature-clear-icon-color, var(--formsey-accent-color, #1d4ed8));
   }
 
   /* Upload field */
@@ -927,7 +1000,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-upload .over {
-    border: 1px dashed var(--formsey-accent-color, #999);
+    border: 1px dashed var(--formsey-accent-color, #1d4ed8);
     color: var(--formsey-accent-contrast, #999);
   }
 
@@ -937,15 +1010,20 @@ export const FORM_STYLES = css`
     white-space: nowrap;
   }
 
+  formsey-upload .filename + div {
+    white-space: nowrap;
+  }
+
   formsey-upload .remove {
-    outline: none;
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+    background: none;
+    border-color: transparent;
   }
 
   formsey-upload .remove svg {
-    top: 2px;
-    position: relative;
     fill: currentcolor;
-    cursor: pointer;
   }
 
   /* YouTube field */
@@ -969,61 +1047,62 @@ export const FORM_STYLES = css`
     height: 100%;
   }
 
-  /* Popup / Dialog section field */
-  formsey-popup-section>.lfw,   formsey-dialog-section>.lfw {
-    position: relative;
-    overflow: visible;
+  /* Dialog section field: the dialog element covers the page, the box is placed in it */
+  dialog.dialogWrapper {
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    color: inherit;
+    background-color: transparent;
+    overflow: hidden;
   }
-  formsey-popup-section>.lfw>#glass, formsey-dialog-section>.lfw>#glass, formsey-dialog-section .dialogWrapper {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background-color: var(--formsey-shade);
-    z-index: 8;
-  }
-  formsey-dialog-section .dialogWrapper {
-    background-color: none;
+  dialog.dialogWrapper[open] {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 9;
   }
-  formsey-dialog-section .dialog>header {
-    color: var(--formsey-accent-contrast);
-    background: var(--formsey-accent-color);
-    padding: var(--formsey-space-wide);
-    cursor: move;
+  dialog.dialogWrapper::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
   }
-
-  formsey-dialog-section .dialog>footer {
+  .dialog {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    column-gap: var(--formsey-space-narrow);
-    padding: var(--formsey-space-wide);
-  }
-  formsey-popup-section>.lfw>#form {
-    position: fixed;
-  }
-
-  formsey-popup-section>.lfw>#form, formsey-dialog-section .dialog {
-    z-index: 10;
-    background-color: var(--formsey-background);
-    border: 1px solid var(--formsey-border-color);
-    border-radius: var(--formsey-border-radius);
-    overflow: visible;
-  }
-  formsey-dialog-section .dialog {
+    flex-direction: column;
+    box-sizing: border-box;
     min-height: 10em;
     min-width: 10em;
     max-width: 100vw;
     max-height: 100vh;
+    overflow: hidden;
+    color: var(--formsey-color, inherit);
+    background-color: var(--formsey-background, Canvas);
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
     box-shadow: var(--formsey-elevation-2-shadow, none);
+  }
+  .dialog>header {
+    color: var(--formsey-accent-contrast, #ffffff);
+    background: var(--formsey-accent-color, #1d4ed8);
+    padding: var(--formsey-space-wide, 16px);
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+  .dialog>.form {
+    flex-grow: 1;
+    overflow-y: auto;
+  }
+  .dialog>footer {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    column-gap: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-space-wide, 16px);
   }
 
   /* Text field */
@@ -1052,8 +1131,8 @@ export const FORM_STYLES = css`
     display: flex;
     flex-direction: row;
     align-self: flex-start;
-    border: 1px solid var(--formsey-shade);
-    border-radius: var(--formsey-border-radius);
+    border: 1px solid var(--formsey-shade, #80808040);
+    border-radius: var(--formsey-border-radius, 4px);
     max-width: 100%;
   }
   formsey-table .t {
@@ -1073,16 +1152,19 @@ export const FORM_STYLES = css`
   }
   formsey-table .fixed {
     width: initial;
-    border-right: 1px dashed var(--formsey-shade);
+    border-right: 1px dashed var(--formsey-shade, #80808040);
+  }
+  formsey-table .tr {
+    display: contents;
   }
   formsey-table .td {
     display: flex;
     flex-direction: row;
     column-gap: .25em;
     align-items: center;
-    padding: var(--formsey-space-narrow);
-    border-bottom: 1px solid var(--formsey-shade);
-    border-left: 1px solid var(--formsey-shade);
+    padding: var(--formsey-space-narrow, 8px);
+    border-bottom: 1px solid var(--formsey-shade, #80808040);
+    border-left: 1px solid var(--formsey-shade, #80808040);
   }
   formsey-table .td.first {
     border-left: none;
@@ -1091,15 +1173,28 @@ export const FORM_STYLES = css`
     border-bottom: none;
   }
   formsey-table .td.selected {
-    background-color: var(--formsey-shade);
+    background-color: var(--formsey-shade, #80808040);
+  }
+  formsey-table .th>button {
+    height: auto;
+    width: 100%;
+    padding: 0;
+    font: inherit;
+    font-weight: 500;
+    color: inherit;
+    justify-content: flex-start;
+    background: none;
+    border-color: transparent;
+  }
+  formsey-table .th>button:focus-visible {
+    border-color: var(--formsey-accent-color, #1d4ed8);
   }
   formsey-table .th {
-    cursor: pointer;
     max-height: 2em;
     font-weight: 500;
   }
   formsey-table .th.sort {
-    color: var(--formsey-accent-color)
+    color: var(--formsey-accent-color, #1d4ed8)
   }
   formsey-table .th fs-icon {
     font-size: smaller;
@@ -1129,25 +1224,25 @@ formsey-toggle>.lfw>div>button {
   border-right-color: transparent;
   flex-grow: 1;
 }
-formsey-toggle>div>button:disabled {
+formsey-toggle>.lfw>div>button:disabled {
   cursor: default;
-  color: var(--formsey-color-disabled);
+  color: var(--formsey-color-disabled, inherit);
 }
 formsey-toggle>.lfw>div>button:first-child {
-    border-top-left-radius: var(--formsey-border-radius);
-    border-bottom-left-radius: var(--formsey-border-radius);
+    border-top-left-radius: var(--formsey-border-radius, 4px);
+    border-bottom-left-radius: var(--formsey-border-radius, 4px);
 }
 formsey-toggle>.lfw>div>button:last-child {
-    border-top-right-radius: var(--formsey-border-radius);
-    border-bottom-right-radius: var(--formsey-border-radius);
-    border-right-color: var(--formsey-border);
+    border-top-right-radius: var(--formsey-border-radius, 4px);
+    border-bottom-right-radius: var(--formsey-border-radius, 4px);
+    border-right-color: var(--formsey-border, #80808099);
 }
 formsey-toggle>.lfw>div>button:last-child:last-child:focus-within {
-    border-right-color: var(--formsey-accent-color);
+    border-right-color: var(--formsey-accent-color, #1d4ed8);
 }
 formsey-toggle>.lfw>div>button[selected]:not([disabled]) {
-  color: var(--formsey-accent-contrast);
-  background-color: var(--formsey-accent-color);
+  color: var(--formsey-accent-contrast, #ffffff);
+  background-color: var(--formsey-accent-color, #1d4ed8);
 }
 formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   opacity: 0.1;
@@ -1172,11 +1267,11 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     position: relative;
     margin: .25em 0 .25em 1em;
     padding: 0.25em 0px 0.25em 1em;
-    border-left: 1px solid var(--formsey-surface);
+    border-left: 1px solid var(--formsey-surface, #80808018);
     transition: all 0.12s ease-out;
   }
   formsey-repeating-section>section>.lfw>div>.form:hover {
-    border-left: 1px solid var(--formsey-color);
+    border-left: 1px solid var(--formsey-color, inherit);
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper {
     position: absolute;
@@ -1195,23 +1290,42 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     width: 1.4em;
     height: 1.4em;
     border-radius: 50%;
-    background-color: var(--formsey-background);
+    background-color: var(--formsey-background, Canvas);
     transition: all 0.12s ease-out;
-    border: 1px solid var(--formsey-border);
+    border: 1px solid var(--formsey-border, #80808099);
     padding: 0.15em;
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus {
     outline: none;
-    border: 1px solid var(--formsey-accent-color);
+    border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
   formsey-repeating-section>section>.lfw>div>.form:hover>.fs-remove-wrapper {
     opacity: 1;
   }
   formsey-repeating-section>section>.lfw>div>.form:hover>.fs-remove-wrapper>button, formsey-repeating-section>section>.lfw>.fs-add:hover {
-    border-color: var(--formsey-color);
+    border-color: var(--formsey-color, inherit);
   }
   formsey-repeating-section>section>.lfw>.fs-add {
     margin: .25em 0.4em;
+  }
+
+  formsey-repeating-section .fs-move {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 1;
+    height: auto;
+    padding: 2px;
+    cursor: grab;
+    background: none;
+    border-color: transparent;
+  }
+  formsey-repeating-section .fs-move svg {
+    width: 1em;
+    height: 1em;
+  }
+  formsey-repeating-section .form[dragged] {
+    opacity: 0.5;
   }
 
   @media (pointer: coarse) {
@@ -1238,8 +1352,8 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   formsey-layout>.lfw>.toggles {
     display: flex;
     flex-direction: row;
-    column-gap: var(--formsey-space-wide);
-    row-gap: var(--formsey-space-narrow);
+    column-gap: var(--formsey-space-wide, 16px);
+    row-gap: var(--formsey-space-narrow, 8px);
     flex-wrap: wrap;
   }
 
@@ -1275,25 +1389,25 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   formsey-profile .photo {
       width: 2em;
       height: auto;
-      margin-right: var(--formsey-space-wide);
+      margin-right: var(--formsey-space-wide, 16px);
       margin-left: -.25em;
   }
 
   /* Markdown field */
   pre {
     background: var(--formsey-shade, #80808040);
-    border-radius: var(--formsey-border-radius);
-    border: 1px solid var(--formsey-border, transparent);
-    padding: var(--formsey-space-wide);
+    border-radius: var(--formsey-border-radius, 4px);
+    border: 1px solid var(--formsey-border, #80808099);
+    padding: var(--formsey-space-wide, 16px);
     display:block;
     overflow-x:auto;
     white-space: pre-wrap;
   }
   formsey-markdown .content {
-    padding: var(--formsey-space-narrow);
+    padding: var(--formsey-space-narrow, 8px);
   }
   formsey-markdown pre {
-    margin: var(--formsey-space-wide) 0;
+    margin: var(--formsey-space-wide, 16px) 0;
   }
   formsey-markdown em {
     font-weight: bolder;
@@ -1302,10 +1416,10 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     font-weight: bold;
   }
   formsey-markdown p, formsey-markdown ul {
-    margin: var(--formsey-space-narrow) 0;
+    margin: var(--formsey-space-narrow, 8px) 0;
   }
   formsey-markdown h1, formsey-markdown h2, formsey-markdown h3, formsey-markdown h4 {
-    margin: var(--formsey-space-wide) 0 var(--formsey-space-narrow) 0;
+    margin: var(--formsey-space-wide, 16px) 0 var(--formsey-space-narrow, 8px) 0;
     font-weight: bolder;
   }
   formsey-markdown h3 {
@@ -1315,7 +1429,7 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     font-size: larger;
   }
   .hljs-subst{
-    color:var(--formsey-text)
+    color:var(--formsey-text, inherit)
   }
   .hljs-comment{
     color:var(--formsey-palette-3)
