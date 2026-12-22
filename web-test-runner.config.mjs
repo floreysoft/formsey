@@ -3,9 +3,30 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Server for the upload field: answers with a key made of the parts of the
+ * request. Names starting with "fail", "login" or "slow" behave accordingly.
+ */
+async function uploads(context, next) {
+  if (context.path !== '/test-uploads') {
+    return next();
+  }
+  const chunks = [];
+  for await (const chunk of context.req) chunks.push(chunk);
+  const body = Buffer.concat(chunks).toString('utf8');
+  const parts = [...body.matchAll(/name="([^"]*)"(?:; filename="([^"]*)")?/g)];
+  const name = parts[0]?.[2] ?? '';
+  if (name.startsWith('slow')) await new Promise(resolve => setTimeout(resolve, 1500));
+  context.status = name.startsWith('fail') ? 500 : 200;
+  context.type = 'text/plain';
+  context.body = name.startsWith('login') ? '<html>Login</html>' :
+    [context.method, context.query.path, context.query.public, parts.length, parts[0]?.[1], name].join('|');
+}
+
 // Runs the *.spec.ts files of all packages in a real (headless) Chrome.
 // The TypeScript sources are transpiled on the fly, no compile step needed.
 export default {
+  middleware: [uploads],
   files: 'packages/**/test/*.spec.ts',
   // Linked @floreysoft/* components (npm run link:components) live next to this
   // repository: serve from the parent directory so that they can be loaded

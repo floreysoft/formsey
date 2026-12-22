@@ -358,7 +358,7 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   }
 
   /** Once an error is shown, it disappears as soon as the user has corrected the field. */
-  private revalidate() {
+  protected revalidate() {
     if (!this._failed) {
       return
     }

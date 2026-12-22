@@ -3,12 +3,25 @@ import { html } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 
-/** A picked file. `data` is the content as data URL. */
+/**
+ * A picked file. `data` is the content as data URL. Files that have been sent to
+ * the `uploadUrl` of the definition have the `key` returned by the server instead.
+ */
 export interface FileObject {
   name: string
-  data: string
   type: string
   size: number
+  data?: string
+  key?: string
+}
+
+/** A file on its way to the server. It becomes part of the value when it has arrived. */
+interface Upload {
+  file: File
+  /** 0 to 1 */
+  progress: number
+  cancelled: boolean
+  request?: XMLHttpRequest
 }
 
 export const ICON_FILE = html`<svg viewBox="0 0 32 32"><path d="M28.681 7.159c-0.694-0.947-1.662-2.053-2.724-3.116s-2.169-2.030-3.116-2.724c-1.612-1.182-2.393-1.319-2.841-1.319h-15.5c-1.378 0-2.5 1.121-2.5 2.5v27c0 1.378 1.122 2.5 2.5 2.5h23c1.378 0 2.5-1.122 2.5-2.5v-19.5c0-0.448-0.137-1.23-1.319-2.841zM24.543 5.457c0.959 0.959 1.712 1.825 2.268 2.543h-4.811v-4.811c0.718 0.556 1.584 1.309 2.543 2.268zM28 29.5c0 0.271-0.229 0.5-0.5 0.5h-23c-0.271 0-0.5-0.229-0.5-0.5v-27c0-0.271 0.229-0.5 0.5-0.5 0 0 15.499-0 15.5 0v7c0 0.552 0.448 1 1 1h7v19.5z"></path></svg>`
@@ -45,9 +58,39 @@ function read(file: File): Promise<FileObject> {
   })
 }
 
+/** Sends a file and returns the key of the stored file. Not `fetch`, which does not report the progress. */
+function send(upload: Upload, url: string, progress: () => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const request = upload.request = new XMLHttpRequest()
+    const failed = () => reject(new Error(`Upload failed with status ${request.status}`))
+    request.upload.onprogress = e => {
+      if (e.lengthComputable && e.total > 0) {
+        upload.progress = e.loaded / e.total
+        progress()
+      }
+    }
+    request.onload = () => {
+      const key = request.responseText.trim()
+      // Markup is a login or error page, not a key
+      if (request.status >= 200 && request.status < 300 && key && !key.startsWith("<")) {
+        resolve(key)
+      } else {
+        failed()
+      }
+    }
+    request.onerror = request.onabort = failed
+    const body = new FormData()
+    body.append("file", upload.file)
+    request.open("POST", url)
+    request.send(body)
+  })
+}
+
 /**
  * `<formsey-upload>`, field type `upload`: Picks files via file dialog or drag
- * and drop. The value contains the files as data URLs.
+ * and drop. The value contains the files as data URLs, or the keys returned by
+ * the server if the definition has an `uploadUrl`. The field is invalid as long
+ * as files are being uploaded.
  */
 @customField("formsey-upload")
 export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[]> {
@@ -57,6 +100,11 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
   /** Why files have been refused. Shown until the next change. */
   private refused: string | undefined
 
+  private uploads: Upload[] = []
+
+  /** Previews of the images uploaded by this field, by key: their content is not part of the value. */
+  private previews = new Map<string, string>()
+
   private get files(): FileObject[] {
     return Array.isArray(this.value) ? this.value : []
   }
@@ -64,10 +112,51 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
   protected renderField() {
     if (this.definition) {
       const { multiple, capture, accept } = this.definition
-      return html`<div class="input">${!multiple && this.files.length > 0 ? undefined : html`<label class="drop" @dragover=${this.dragOver} @dragleave=${this.dragLeave} @drop=${this.drop}><input type="file" id=${this.controlId} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} ?disabled=${this.disabled} ?multiple=${multiple} capture=${ifDefined(capture as any)} accept=${ifDefined(accept?.join(","))} @change=${this.picked} @focus=${this.focused} @blur=${this.blurred}><div class="prompt"><span>${translate(multiple ? "formsey.upload.promptMultiple" : "formsey.upload.prompt")}</span>${ICON_UPLOAD}</div></label>`}
-    ${this.files.length > 0 ? html`<div class="files">${this.files.map((file, index) => html`${file.type?.startsWith("image/") ? html`<img class="preview" alt="" src=${file.data}>` : ICON_FILE}<div class="filename" title=${file.name}>${file.name}</div><div>${formatSize(file.size)}</div><button type="button" class="remove" ?disabled=${this.disabled} title=${translate("formsey.upload.remove", { name: file.name })} aria-label=${translate("formsey.upload.remove", { name: file.name })} @click=${() => this.removeFile(index)}>${ICON_REMOVE}</button>`)}
+      return html`<div class="input">${!multiple && this.files.length + this.uploads.length > 0 ? undefined : html`<label class="drop" @dragover=${this.dragOver} @dragleave=${this.dragLeave} @drop=${this.drop}><input type="file" id=${this.controlId} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} ?disabled=${this.disabled} ?multiple=${multiple} capture=${ifDefined(capture as any)} accept=${ifDefined(accept?.join(","))} @change=${this.picked} @focus=${this.focused} @blur=${this.blurred}><div class="prompt"><span>${translate(multiple ? "formsey.upload.promptMultiple" : "formsey.upload.prompt")}</span>${ICON_UPLOAD}</div></label>`}
+    ${this.files.length + this.uploads.length > 0 ? html`<div class="files">${this.files.map((file, index) => html`${this.renderPreview(file)}<div class="filename" title=${file.name}>${file.name}</div><div>${formatSize(file.size)}</div><button type="button" class="remove" ?disabled=${this.disabled} title=${translate("formsey.upload.remove", { name: file.name })} aria-label=${translate("formsey.upload.remove", { name: file.name })} @click=${() => this.removeFile(index)}>${ICON_REMOVE}</button>`)}${this.uploads.map(upload => this.renderUpload(upload))}
     </div>` : undefined}</div>`
     }
+  }
+
+  private renderPreview(file: FileObject) {
+    const src = file.type?.startsWith("image/") ? file.data || this.previews.get(file.key!) : undefined
+    return src ? html`<img class="preview" alt="" src=${src}>` : ICON_FILE
+  }
+
+  private renderUpload(upload: Upload) {
+    const name = upload.file.name
+    return html`${ICON_FILE}<div class="filename" title=${name}>${name}</div><div><progress max="1" .value=${upload.progress} aria-label=${translate("formsey.upload.progress", { name })}></progress></div><button type="button" class="remove" title=${translate("formsey.upload.cancel", { name })} aria-label=${translate("formsey.upload.cancel", { name })} @click=${() => this.cancelUpload(upload)}>${ICON_REMOVE}</button>`
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    queueMicrotask(() => {
+      // Still connected if the field has only been moved, e.g. in a repeating section
+      if (!this.isConnected) {
+        this.uploads.forEach(upload => this.stop(upload))
+        this.previews.forEach(url => URL.revokeObjectURL(url))
+        this.previews.clear()
+      }
+    })
+  }
+
+  /** The form has been reset or got another value: files on their way do not belong to it. */
+  public untouch() {
+    super.untouch()
+    this.uploads.forEach(upload => this.stop(upload))
+  }
+
+  private stop(upload: Upload) {
+    upload.cancelled = true
+    this.uploads = this.uploads.filter(other => other !== upload)
+    upload.request?.abort()
+    this.requestUpdate()
+  }
+
+  private cancelUpload(upload: Upload) {
+    this.stop(upload)
+    this.revalidate()
+    this.updateComplete.then(() => this.focusControl())
   }
 
   private dragOver(e: DragEvent) {
@@ -105,13 +194,18 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
 
   private removeFile(index: number) {
     this.refused = undefined
+    const preview = this.previews.get(this.files[index].key!)
+    if (preview) {
+      URL.revokeObjectURL(preview)
+      this.previews.delete(this.files[index].key!)
+    }
     this.commit(this.files.filter((file, i) => i != index))
     this.updateComplete.then(() => this.focusControl())
   }
 
-  /** Reads the files that are accepted and adds them to the value. */
+  /** Reads or uploads the files that are accepted and adds them to the value. */
   async addFiles(files: File[]) {
-    const { accept, multiple, maxSize, maxFiles } = this.definition!
+    const { accept, multiple, maxSize, maxFiles, uploadUrl } = this.definition!
     const refused: string[] = []
     let accepted = files.filter(file => {
       if (!isAccepted(file, accept)) {
@@ -124,10 +218,13 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
       }
       return true
     })
-    const limit = Math.max(0, (multiple ? maxFiles ?? Infinity : 1) - this.files.length)
+    const limit = Math.max(0, (multiple ? maxFiles ?? Infinity : 1) - this.files.length - this.uploads.length)
     if (accepted.length > limit) {
       accepted = accepted.slice(0, limit)
       refused.push(translate("formsey.upload.tooMany", { limit: multiple ? maxFiles! : 1 }))
+    }
+    if (uploadUrl) {
+      return this.uploadFiles(accepted, uploadUrl, refused)
     }
     const results = await Promise.allSettled(accepted.map(read))
     const added: FileObject[] = []
@@ -138,10 +235,49 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
         refused.push(translate("formsey.upload.failed", { name: accepted[i].name }))
       }
     })
-    this.refused = refused.join("\n") || undefined
     if (added.length > 0) {
       this.commit([...this.files, ...added])
     }
+    await this.reportRefused(refused)
+  }
+
+  /** Sends the files to the server one after the other. Each one is added to the value when it has arrived. */
+  private async uploadFiles(files: File[], url: string, refused: string[]) {
+    const uploads = files.map((file): Upload => ({ file, progress: 0, cancelled: false }))
+    this.uploads = [...this.uploads, ...uploads]
+    this.requestUpdate()
+    // Do not wait for the uploads to tell the user about files that are not sent at all
+    await this.reportRefused(refused)
+    for (const upload of uploads) {
+      if (upload.cancelled) {
+        continue
+      }
+      const { name, type, size } = upload.file
+      const key = await send(upload, url, () => this.requestUpdate()).catch(() => undefined)
+      if (upload.cancelled) {
+        continue
+      }
+      this.uploads = this.uploads.filter(other => other !== upload)
+      this.requestUpdate()
+      if (key) {
+        if (type.startsWith("image/")) {
+          this.previews.set(key, URL.createObjectURL(upload.file))
+        }
+        this.commit([...this.files, { name, type, size, key }])
+      } else {
+        refused.push(translate("formsey.upload.notUploaded", { name }))
+      }
+    }
+    if (this.isConnected) {
+      await this.reportRefused(refused)
+    }
+  }
+
+  /** Tells the user which files have not been added. */
+  private async reportRefused(refused: string[]) {
+    // Adding a file checks a field with an error again, which would remove the message
+    await this.updateComplete
+    this.refused = refused.join("\n") || undefined
     if (this.refused) {
       this.reportValidity()
     }
@@ -153,6 +289,10 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
       const message = this.refused
       this.refused = undefined
       this.fail(message, { customError: true })
+      return false
+    }
+    if (this.uploads.length > 0) {
+      this.fail(translate("formsey.upload.uploading"), { customError: true })
       return false
     }
     return super.validate(report)

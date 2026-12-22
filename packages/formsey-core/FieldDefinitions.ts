@@ -150,8 +150,12 @@ export interface DateFormatFieldDefinition extends LabelFieldDefinition {
   notation?: string
 }
 /**
- * File upload. The value is a list of files with their content as data URL.
+ * File upload. The value is a list of files with their content as data URL
+ * (`data`) or, if `uploadUrl` is set, with the key returned by the server (`key`).
  *
+ * - `uploadUrl`: each file is sent to this URL as soon as it has been picked, as
+ *   `multipart/form-data` POST with the single part `file`. The server answers
+ *   with status 2xx and the key of the stored file as plain text (UTF-8)
  * - `accept`: accepted file types, e.g. `[".pdf", "image/*"]`. Also checked for dropped files
  * - `maxSize`: maximum size of a file in bytes
  * - `maxFiles`: maximum number of files if `multiple` is set
@@ -162,6 +166,7 @@ export interface UploadFieldDefinition extends InputFieldDefinition {
   capture?: string
   maxSize?: number
   maxFiles?: number
+  uploadUrl?: string
 }
 
 export interface TextFieldDefinition extends StringFieldDefinition {

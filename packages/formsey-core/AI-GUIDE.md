@@ -145,7 +145,7 @@ Fields for input also have:
 | `month` | `"2026-12"` | `min`, `max` |
 | `week` | `"2026-W52"` | `min`, `max` |
 | `color` | `"#d97706"` | |
-| `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value |
+| `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value. With `uploadUrl` the files are sent to that server and the value contains `key` instead of `data`. Only set `uploadUrl` if you have been given a URL for uploads |
 | `hidden` | its `default` | Not visible. Passes a fixed value along |
 | `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels |
 | `signature` | a PNG as data URL | `width`, `height` as CSS sizes, `"140px"` |

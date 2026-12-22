@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## Unreleased
+
+- `upload` fields with an `uploadUrl` send the files to a server. The value
+  contains the `key` returned by the server instead of the content. Progress is
+  shown, uploads can be cancelled, and the form is invalid until all files have
+  arrived.
+
+## 0.6.0 (22 December 2026)
 
 All packages have the same version and are licensed under MIT.
 

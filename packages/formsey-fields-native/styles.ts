@@ -1014,6 +1014,11 @@ export const FORM_STYLES = css`
     white-space: nowrap;
   }
 
+  formsey-upload progress {
+    width: 5em;
+    accent-color: var(--formsey-accent-color, #1d4ed8);
+  }
+
   formsey-upload .remove {
     width: 20px;
     height: 20px;

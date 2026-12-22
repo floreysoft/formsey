@@ -28,7 +28,11 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         wrongType: "{name}: this file type is not accepted",
         tooLarge: "{name}: the file is larger than {limit}",
         tooMany: "No more than {limit} files are allowed",
-        failed: "{name}: the file could not be read"
+        failed: "{name}: the file could not be read",
+        notUploaded: "{name}: the file could not be uploaded",
+        uploading: "Please wait until all files have been uploaded",
+        progress: "Uploading {name}",
+        cancel: "Cancel the upload of {name}"
       },
       signature: {
         canvas: "Signature: draw with the mouse, a pen or a finger",
@@ -104,7 +108,11 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         wrongType: "{name}: Dieser Dateityp ist nicht erlaubt",
         tooLarge: "{name}: Die Datei ist größer als {limit}",
         tooMany: "Es sind höchstens {limit} Dateien erlaubt",
-        failed: "{name}: Die Datei konnte nicht gelesen werden"
+        failed: "{name}: Die Datei konnte nicht gelesen werden",
+        notUploaded: "{name}: Die Datei konnte nicht hochgeladen werden",
+        uploading: "Bitte warten, bis alle Dateien hochgeladen sind",
+        progress: "{name} wird hochgeladen",
+        cancel: "Hochladen von {name} abbrechen"
       },
       signature: {
         canvas: "Unterschrift: mit Maus, Stift oder Finger zeichnen",

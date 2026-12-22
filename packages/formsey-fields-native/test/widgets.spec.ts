@@ -135,6 +135,100 @@ describe("upload", () => {
     expect(text).to.contain("a.exe").and.to.contain("big.txt")
     expect(form.checkValidity(), "refused files do not block the form").to.be.true
   })
+
+  describe("to a server", () => {
+    const uploadUrl = "/test-uploads?path=file1&public=true"
+    const upload = (more = {}) => createForm([{ type: "upload", name: "u", label: "U", multiple: true, uploadUrl, ...more }])
+
+    it("sends each file on its own and keeps the key instead of the content", async () => {
+      const form = await upload()
+      await find<UploadField>(form, "u").addFiles([file("a.txt"), file("Übung, 1;2.txt", 4)])
+      await settled(form)
+      expect(form.value.u).to.deep.equal([
+        { name: "a.txt", type: "text/plain", size: 3, key: "POST|file1|true|1|file|a.txt" },
+        { name: "Übung, 1;2.txt", type: "text/plain", size: 4, key: "POST|file1|true|1|file|Übung, 1;2.txt" }
+      ])
+      expect(form.checkValidity()).to.be.true
+      await accessible(form)
+      query(form, "u", "button").click()
+      expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["Übung, 1;2.txt"])
+    })
+
+    it("shows previews of uploaded images, but none for images of an earlier visit", async () => {
+      const form = await upload()
+      await find<UploadField>(form, "u").addFiles([file("a.png", 1, "image/png")])
+      await settled(form)
+      expect(query<HTMLImageElement>(form, "u", "img").src).to.match(/^blob:/)
+      const later = await createForm([{ type: "upload", name: "u", uploadUrl }], { u: form.value.u })
+      expect(find(later, "u").querySelector("img")).to.be.null
+      expect(find(later, "u").textContent).to.contain("a.png")
+    })
+
+    it("is invalid until all files have arrived", async () => {
+      const form = await upload({ required: true })
+      const done = find<UploadField>(form, "u").addFiles([file("slow.txt")])
+      await settled(form)
+      expect(query<HTMLElement>(form, "u", "progress")).to.exist
+      await accessible(form)
+      expect(form.reportValidity()).to.be.false
+      await settled(form)
+      expect(find(form, "u").textContent).to.contain("Please wait")
+      await done
+      await settled(form)
+      expect(find(form, "u").textContent).not.to.contain("Please wait")
+      expect(form.checkValidity()).to.be.true
+    })
+
+    it("cancels uploads", async () => {
+      const form = await upload()
+      const done = find<UploadField>(form, "u").addFiles([file("slow.txt"), file("b.txt")])
+      await settled(form)
+      expect(form.reportValidity()).to.be.false
+      await settled(form)
+      query(form, "u", "button").click()
+      await done
+      await settled(form)
+      expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["b.txt"])
+      expect(find(form, "u").querySelector("progress, .lfet")).to.be.null
+    })
+
+    it("reports failed uploads together with refused files", async () => {
+      const form = await upload({ accept: [".txt"] })
+      await find<UploadField>(form, "u").addFiles([file("a.exe", 1, ""), file("fail.txt"), file("login.txt"), file("b.txt")])
+      await settled(form)
+      expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["b.txt"])
+      const text = find(form, "u").textContent
+      expect(text).to.contain("a.exe").and.to.contain("fail.txt").and.to.contain("login.txt")
+      expect(form.checkValidity(), "failed uploads do not block the form").to.be.true
+    })
+
+    it("counts files on their way and offers no second file for single uploads", async () => {
+      const form = await upload({ multiple: false })
+      const field = find<UploadField>(form, "u")
+      const done = field.addFiles([file("slow.txt")])
+      await settled(form)
+      expect(field.querySelector("input[type=file]")).to.be.null
+      await field.addFiles([file("b.txt")])
+      await done
+      expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["slow.txt"])
+    })
+
+    it("drops uploads if the form gets another value or is removed", async () => {
+      const form = await upload()
+      const field = find<UploadField>(form, "u")
+      const done = field.addFiles([file("slow.txt")])
+      await settled(form)
+      form.value = { u: [{ name: "other.txt", type: "", size: 1, key: "k" }] }
+      await done
+      await settled(form)
+      expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["other.txt"])
+      const removed = field.addFiles([file("slow.txt")])
+      await settled(form)
+      form.remove()
+      await removed
+      expect(form.value.u).to.have.length(1)
+    })
+  })
 })
 
 describe("buttons", () => {
