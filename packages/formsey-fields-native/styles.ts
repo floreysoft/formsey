@@ -109,7 +109,7 @@ export const FORM_STYLES = css`
   }
 
   input[type="range"]:focus::-webkit-slider-thumb {
-    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
     outline-offset: 0.125rem;
   }
 
@@ -128,7 +128,7 @@ export const FORM_STYLES = css`
   }
 
   input[type="range"]:focus::-moz-range-thumb{
-    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
     outline-offset: 0.125rem;
   }
 
@@ -164,7 +164,7 @@ export const FORM_STYLES = css`
     font: var(--formsey-input-font, inherit);
     color: inherit;
     border-radius: var(--formsey-border-radius, 3px);
-    padding: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
     background: var(--formsey-shade, #80808040);
     border: 1px solid var(--formsey-border, #80808099);
     transition: border 0.12s ease-out;
@@ -187,8 +187,9 @@ export const FORM_STYLES = css`
     opacity: 0.5;
   }
 
-  .input:focus-within {
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+  .input:focus-within, formsey-select .trigger:focus:not([disabled]) {
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    box-shadow: var(--formsey-focus-shadow, none);
   }
 
   button {
@@ -226,7 +227,7 @@ export const FORM_STYLES = css`
     cursor: pointer;
   }
   button:focus:not([disabled]) {
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   button:disabled {
     opacity: 0.5;
@@ -379,7 +380,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-switch input:focus + .sl {
-      border: 1px solid var(--formsey-accent-color, #1d4ed8);
+      border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
   formsey-switch input:checked + .sl:before {
@@ -400,9 +401,9 @@ export const FORM_STYLES = css`
     display: flex;
     position: relative;
     box-sizing: border-box;
-    width: 1.5em;
-    min-width: 1.5em;
-    height: 1.5em;
+    width: var(--formsey-checkbox-size, 1.5em);
+    min-width: var(--formsey-checkbox-size, 1.5em);
+    height: var(--formsey-checkbox-size, 1.5em);
     align-items: center;
     justify-content: center;
     border-radius: var(--formsey-border-radius, 4px);
@@ -411,7 +412,12 @@ export const FORM_STYLES = css`
   }
   formsey-checkbox .cm {
     border-radius: var(--formsey-border-radius, 4px);
-    padding: var(--formsey-space-narrow, 8px);
+  }
+  formsey-checkbox .cm>fs-icon {
+    flex-shrink: 0;
+    min-width: 0;
+    width: calc(var(--formsey-checkbox-size, 1.5em) * .6667);
+    height: calc(var(--formsey-checkbox-size, 1.5em) * .6667);
   }
   :is(formsey-multiple-choice, formsey-scale, formsey-grid) .rb, :is(formsey-multiple-choice, formsey-scale, formsey-grid) .r {
     border-radius: 50%;
@@ -425,14 +431,14 @@ export const FORM_STYLES = css`
     height: 0;
   }
   :is(formsey-multiple-choice, formsey-scale, formsey-grid) input:checked ~ .rb>.r {
-    width: .65em;
-    height: .65em;
+    width: calc(var(--formsey-checkbox-size, 1.5em) * .4333);
+    height: calc(var(--formsey-checkbox-size, 1.5em) * .4333);
   }
   formsey-checkbox input ~ .cm>fs-icon {
     display: none;
   }
   formsey-checkbox input:checked ~ .cm>fs-icon {
-    display: block;
+    display: flex;
   }
   formsey-checkbox .cl, formsey-multiple-choice .rl {
     margin-left: var(--formsey-space-wide, 16px);
@@ -448,7 +454,7 @@ export const FORM_STYLES = css`
     transition: opacity 0.12s;
   }
   formsey-checkbox:focus-within input:not([disabled])~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:focus-within input:not([disabled]) ~.rb {
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
   .choices, .choices .other {
@@ -576,10 +582,12 @@ export const FORM_STYLES = css`
 
   formsey-select .trigger {
     width: 100%;
+    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
     background: var(--formsey-shade, #80808040);
     font: var(--formsey-input-font, inherit);
   }
   formsey-select .trigger .text {
+    font: inherit;
     flex-grow: 1;
     overflow: hidden;
     text-align: left;
@@ -592,6 +600,9 @@ export const FORM_STYLES = css`
     height: 1em;
   }
 
+  formsey-option>button {
+    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+  }
   formsey-option .label {
     overflow: hidden;
     white-space: nowrap;
@@ -603,7 +614,7 @@ export const FORM_STYLES = css`
   }
 
   /* Expand various items */
-  formsey-toggle,formsey-list,formsey-option,formsey-panel,formsey-panel>div,formsey-table,formsey-responsive-panel,formsey-split-panel,formsey-tabs,formsey-grid-view,formsey-stats-view,formsey-text,formsey-sourcecode,formsey-signature,formsey-table>.lfw>section,formsey-form-field,formsey-form-field-designer,formsey-form-field-designer>.lfw>section,formsey-form-field>.lfw>section, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section {
+  formsey-toggle,formsey-list,formsey-option,formsey-panel,formsey-panel>div,formsey-table,formsey-responsive-panel,formsey-split-panel,formsey-tabs,formsey-grid-view,formsey-stats-view,formsey-text,formsey-sourcecode,formsey-template-text,formsey-signature,formsey-table>.lfw>section,formsey-form-field,formsey-form-field-designer,formsey-form-field-designer>.lfw>section,formsey-form-field>.lfw>section, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section {
     display: flex;
     position:relative;
     flex-direction: column;
@@ -704,7 +715,7 @@ export const FORM_STYLES = css`
   }
 
   .cf:focus-within .cfps {
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
   .cf input[type="color"]:disabled {
@@ -734,13 +745,14 @@ export const FORM_STYLES = css`
     position: relative;
     font: var(--formsey-label-font, inherit);
     color: var(--formsey-label-color, inherit);
-    padding: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-label-padding, var(--formsey-space-narrow, 8px));
     transition: color 0.12s ease-out;
-    opacity: 0.8;
+    opacity: var(--formsey-label-opacity, 0.8);
+    order: -2;
   }
 
   .lfw:focus-within>.lfl {
-    color: var(--formsey-accent-color, #1d4ed8);
+    color: var(--formsey-label-color-focus, var(--formsey-accent-color, #1d4ed8));
     opacity: 1;
   }
 
@@ -756,11 +768,19 @@ export const FORM_STYLES = css`
     padding: 0;
     max-height: 1em;
   }
+  .lfr::before {
+    content: var(--formsey-required-marker, "\\25CF");
+  }
 
   .lfet, .lfht {
-    font: var(--formsey-help-font, inherit);
+    font: inherit;
     font-size: smaller;
     padding: var(--formsey-space-narrow, 8px);
+  }
+
+  /* Within the smaller text, so that the font can have a size of its own */
+  .lfet>div, .lfht>div {
+    font: var(--formsey-help-font, inherit);
   }
 
   .lfet {
@@ -774,7 +794,8 @@ export const FORM_STYLES = css`
   .lfht {
     color: var(--formsey-help-text-color, inherit);
     padding: var(--formsey-help-text-padding, var(--formsey-space-narrow, 8px));
-    opacity: 0.8;
+    opacity: var(--formsey-help-text-opacity, 0.8);
+    order: var(--formsey-help-text-order, 0);
     transition: opacity 0.12s ease-out;
   }
 
@@ -789,7 +810,9 @@ export const FORM_STYLES = css`
     line-height: 1.25em;
   }
   formsey-title .lfht {
+    font: var(--formsey-help-font, inherit);
     font-size: 1.1em;
+    line-height: 1.25em;
   }
 
   /* Image field */
@@ -884,7 +907,7 @@ export const FORM_STYLES = css`
     border-color: transparent;
   }
   formsey-list formsey-option>button:focus {
-    border-color: var(--formsey-accent-color, #1d4ed8);
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-list .empty {
     padding: var(--formsey-space-narrow, 8px);
@@ -906,6 +929,16 @@ export const FORM_STYLES = css`
     overflow: hidden;
   }
 
+  /* Text with variables: a single line looks like other inputs */
+  .input.template {
+    background: var(--formsey-template-background, var(--formsey-shade, #80808040));
+    overflow: hidden;
+  }
+  .input.template.line {
+    display: flex;
+    align-items: center;
+  }
+
   /* Signature field */
   formsey-signature .input {
     position: relative;
@@ -914,7 +947,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-signature .input:focus-within {
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
   formsey-signature canvas {
@@ -924,7 +957,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-signature canvas:focus-visible {
-    outline: 1px solid var(--formsey-accent-color, #1d4ed8);
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
   formsey-signature .clear {
@@ -1280,7 +1313,7 @@ export const FORM_STYLES = css`
     border-color: transparent;
   }
   formsey-table .th>button:focus-visible {
-    border-color: var(--formsey-accent-color, #1d4ed8);
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-table .th {
     max-height: 2em;
@@ -1331,7 +1364,7 @@ formsey-toggle>.lfw>div>button:last-child {
     border-right-color: var(--formsey-border, #80808099);
 }
 formsey-toggle>.lfw>div>button:last-child:last-child:focus-within {
-    border-right-color: var(--formsey-accent-color, #1d4ed8);
+    border-right-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
 }
 formsey-toggle>.lfw>div>button[selected]:not([disabled]) {
   color: var(--formsey-accent-contrast, #ffffff);
@@ -1390,7 +1423,7 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus {
     outline: none;
-    border: 1px solid var(--formsey-accent-color, #1d4ed8);
+    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-repeating-section>section>.lfw>div>.form:hover>.fs-remove-wrapper {
     opacity: 1;

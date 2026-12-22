@@ -18,7 +18,7 @@ import { getUniqueElementId, translate } from './Registry';
  * input, see {@link LabeledField.isEmpty}.
  *
  * CSS classes used in the markup: `lfw` wrapper, `lfi` invalid, `lfl` label,
- * `lfr` required marker, `lfht` help text, `lfet` error text.
+ * `lfr` required marker (its text comes from the style sheet), `lfht` help text, `lfet` error text.
  */
 export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T, V> {
   /** Set to true in a subclass if the label does not belong to a single control. */
@@ -77,7 +77,7 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
     if (!this.definition?.label) {
       return this.renderField()
     }
-    const label = html`${this.definition.label}${this.required ? html`<span class="lfr" aria-hidden="true">&#9679;</span>` : undefined}`
+    const label = html`${this.definition.label}${this.required ? html`<span class="lfr" aria-hidden="true"></span>` : undefined}`
     return (this.constructor as typeof LabeledField).group ?
       html`<div class="lfl" id=${this.labelId}>${label}</div>${this.renderField()}` :
       html`<label class="lfl" id=${this.labelId} for=${this.controlId}>${label}</label>${this.renderField()}`
@@ -87,9 +87,9 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   protected renderFooter(): TemplateResult | undefined {
     const message = this.error?.validityMessage
     if (message) {
-      return html`<div class="lfet" id=${this.footerId} role="alert">${message}</div>`
+      return html`<div class="lfet" id=${this.footerId} role="alert"><div>${message}</div></div>`
     }
-    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}>${this.definition.helpText}</div>` : undefined
+    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}><div>${this.definition.helpText}</div></div>` : undefined
   }
 
   /** Whether the value counts as missing for `required`. */

@@ -39,7 +39,7 @@ In a page:
 <formsey-form></formsey-form>
 <script type="module">
   import '@formsey/fields-native'           // registers the field types
-  import '@formsey/fields-native-extended'  // only for markdown, sourceCode, signature
+  import '@formsey/fields-native-extended'  // only for markdown, sourceCode, templateText, signature
   import '@formsey/fields-compound'         // only for name, address
 
   const form = document.querySelector('formsey-form')
@@ -153,6 +153,7 @@ Fields for input also have:
 | `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value. With `uploadUrl` the files are sent to that server and the value contains `key` instead of `data`. Only set `uploadUrl` if you have been given a URL for uploads |
 | `hidden` | its `default` | Not visible. Passes a fixed value along |
 | `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels |
+| `templateText` | `"Dear ${customer.name}"` | `completions` (names of the variables that are offered while typing, `["customer.name"]`), `placeholder`, `height` in pixels for several lines. Only for people who write templates, use `string` or `text` otherwise |
 | `signature` | a PNG as data URL | `width`, `height` as CSS sizes, `"140px"` |
 
 ```json
@@ -179,6 +180,7 @@ Fields for input also have:
     { "type": "upload", "name": "documents", "label": "Documents", "multiple": true, "maxFiles": 3, "maxSize": 5000000, "accept": [".pdf", "image/*"] },
     { "type": "hidden", "name": "source", "default": "newsletter" },
     { "type": "sourceCode", "name": "script", "label": "Script", "mode": "json", "gutter": true, "height": 140 },
+    { "type": "templateText", "name": "greeting", "label": "Greeting", "completions": ["customer.name", "customer.email"] },
     { "type": "signature", "name": "signature", "label": "Signature", "height": "140px" }
   ] },
   "value": {

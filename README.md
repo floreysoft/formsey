@@ -76,13 +76,37 @@ form.settings = {
 }
 ```
 
+These variables change the layout of the native fields. All of them are optional:
+
+| Variable | Default | Changes |
+|----------|---------|---------|
+| `--formsey-space-narrow`, `--formsey-space-wide` | `8px`, `16px` | Gaps between fields, and all spacing without a variable of its own |
+| `--formsey-input-height` | `2em` | Height of inputs and buttons |
+| `--formsey-input-padding` | `--formsey-space-narrow` | Space within inputs, dropdowns and their options |
+| `--formsey-input-font` | the one of the form | Text in inputs and dropdowns |
+| `--formsey-border-radius` | `3px` | Corners |
+| `--formsey-border-focus` | `--formsey-accent-color` | Border of the focused control |
+| `--formsey-focus-shadow` | `none` | Shadow of the focused input |
+| `--formsey-label-padding` | `--formsey-space-narrow` | Space around labels |
+| `--formsey-label-font`, `--formsey-label-color` | those of the form | Labels |
+| `--formsey-label-color-focus` | `--formsey-accent-color` | Label of the focused field |
+| `--formsey-label-opacity` | `0.8` | Labels of the other fields |
+| `--formsey-required-marker` | `"●"` | Text after the label of a required field, with quotes |
+| `--formsey-required-color` | the one of the label | Color of the marker |
+| `--formsey-help-font` | the one of the form, smaller | Help texts and error messages |
+| `--formsey-help-text-color`, `--formsey-help-text-opacity` | the one of the form, `0.8` | Help texts |
+| `--formsey-help-text-padding` | `--formsey-space-narrow` | Space around help texts |
+| `--formsey-help-text-order` | `0` | `-1` shows the help text above the control |
+| `--formsey-checkbox-size` | `1.5em` | Checkboxes and radio buttons |
+| `--formsey-template-background` | `--formsey-shade` | Background of `templateText` |
+
 ## Packages
 
 | Package | Content |
 |---------|---------|
 | [`@formsey/core`](packages/formsey-core) | `<formsey-form>`, the field base classes, the registry, layouts and events. No visible fields. |
 | [`@formsey/fields-native`](packages/formsey-fields-native) | The "native" library: fields built on plain HTML controls. This is the complete one, with sections, tabs, tables, dialogs and more. |
-| [`@formsey/fields-native-extended`](packages/formsey-fields-native-extended) | Heavier native fields: `markdown`, `sourceCode` (Ace) and `signature`. |
+| [`@formsey/fields-native-extended`](packages/formsey-fields-native-extended) | Heavier native fields: `markdown`, `sourceCode` (Ace), `templateText` and `signature`. |
 | [`@formsey/fields-compound`](packages/formsey-fields-compound) | Fields composed of other fields: `name` and `address`. |
 | [`@formsey/fields-material`](packages/formsey-fields-material) | The "material" library: input fields rendered with `@material/web`. |
 | [`@formsey/fields-vaadin`](packages/formsey-fields-vaadin) | The "vaadin" library: input fields rendered with Vaadin components. |
@@ -120,7 +144,7 @@ Field types of the native library:
 - Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`
 - Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `iframe`, `template`, `button`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
-- Extended: `markdown`, `sourceCode`, `signature`
+- Extended: `markdown`, `sourceCode`, `templateText`, `signature`
 - Compound: `name`, `address`
 
 `migrateDefinition(definition)` upgrades a definition that has been saved with

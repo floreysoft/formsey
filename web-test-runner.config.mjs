@@ -1,4 +1,5 @@
 import { esbuildPlugin } from '@web/dev-server-esbuild';
+import { chromeLauncher } from '@web/test-runner-chrome';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,14 @@ async function uploads(context, next) {
 // Runs the *.spec.ts files of all packages in a real (headless) Chrome.
 // The TypeScript sources are transpiled on the fly, no compile step needed.
 export default {
+  browsers: [chromeLauncher({
+    // Several files run at the same time: without it only the tab in front has a focus
+    async createPage({ context }) {
+      const page = await context.newPage();
+      await (await page.createCDPSession()).send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      return page;
+    }
+  })],
   middleware: [uploads],
   files: 'packages/**/test/*.spec.ts',
   // Linked @floreysoft/* components (npm run link:components) live next to this

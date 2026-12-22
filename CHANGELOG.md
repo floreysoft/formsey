@@ -8,6 +8,17 @@
   the one of buttons.
 - New variable `--formsey-input-font` for the text in inputs and dropdowns.
 - The styled form is rendered once instead of twice when it is created.
+- New field type `templateText`: a text input or text area that offers variables
+  while typing and inserts them as `${name}`.
+- New variables for the layout: `--formsey-label-padding`,
+  `--formsey-label-opacity`, `--formsey-label-color-focus`,
+  `--formsey-input-padding`, `--formsey-focus-shadow`,
+  `--formsey-checkbox-size`, `--formsey-required-marker`,
+  `--formsey-help-text-order` and `--formsey-help-text-opacity`. The defaults look
+  like before.
+- `--formsey-border-focus` is used by the native fields. Themes could set it
+  before, but it had no effect.
+- The size of `--formsey-help-font` is respected.
 
 ## 0.7.0 (22 December 2026)
 

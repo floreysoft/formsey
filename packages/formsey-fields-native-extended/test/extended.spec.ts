@@ -2,7 +2,8 @@ import { expect, waitUntil } from "@open-wc/testing";
 import { sendKeys } from "@web/test-runner-commands";
 import "@formsey/fields-native";
 import { accessible, createForm, find, query, record, settled } from "../../formsey-fields-native/test/helpers";
-import { renderMarkdown, SignatureField, SourceCodeField } from "../index";
+import { InsertVariableEvent, renderMarkdown, SignatureField, SourceCodeField, TemplateTextField } from "../index";
+import { findReplacement, suggestVariables } from "../TemplateTextField";
 
 describe("markdown", () => {
   it("removes everything that could run or imitate the page", () => {
@@ -106,4 +107,108 @@ describe("source code", () => {
       expect(inputs.at(-1).value).to.deep.equal(anonymous ? "abc" : { c: "abc", other: "x" })
     })
   }
+})
+
+describe("text with variables", () => {
+  it("replaces the braces around a variable instead of doubling them", () => {
+    // | is the cursor, the word before it has been completed
+    const insert = (text: string, name = "customer.name") => {
+      const column = text.indexOf("|")
+      const line = text.replace("|", "")
+      const { start, end, nameOnly } = findReplacement(line, column, line.slice(0, column).match(/[\w$]*$/)![0].length, name)
+      return line.slice(0, start) + (nameOnly ? name : "${" + name + "}") + line.slice(end)
+    }
+    const cases = {
+      "Hi cust|": "Hi ${customer.name}",
+      "Hi cust| there": "Hi ${customer.name} there",
+      "Hi ${cust|": "Hi ${customer.name}",
+      "Hi ${cust|}!": "Hi ${customer.name}!",
+      "Hi ${ cust| }!": "Hi ${customer.name}!",
+      "Hi ${cust| there": "Hi ${customer.name} there",
+      "Hi ${cust| and ${b}": "Hi ${customer.name} and ${b}",
+      "${a} cust|": "${a} ${customer.name}",
+      "${a}${cust|}": "${a}${customer.name}",
+      "Hi customer.na|": "Hi ${customer.name}",
+      "Hi ${customer.na|}": "Hi ${customer.name}",
+      "See.na|": "See.${customer.name}",
+      "${cust|omer.id}": "${customer.name}",
+      "${if cust|}yes${end}": "${if customer.name}yes${end}",
+      "${cust|;date}": "${customer.name;date}"
+    }
+    for (const [text, expected] of Object.entries(cases)) expect(insert(text), text).to.equal(expected)
+  })
+
+  it("suggests variables", () => {
+    expect(suggestVariables(["orders[].customer", "customer.name", "customer", "x"], "cust")).to.deep.equal(["customer", "customer.name", "orders[].customer"])
+    expect(suggestVariables(["a"], "")).to.deep.equal([])
+  })
+
+  const COMPLETIONS = ["customer.name", "country"]
+  const ready = async (form: any) => {
+    const { editor } = find<TemplateTextField>(form, "t") as any
+    await waitUntil(() => editor.editor?.completers?.length == 1)
+    return editor
+  }
+  /** Types the beginning of a name and chooses the first variable. */
+  async function choose(editor: any, text: string) {
+    editor.focus()
+    await sendKeys({ type: text })
+    await waitUntil(() => editor.editor.completer?.popup?.isOpen, "popup")
+    await sendKeys({ press: "Enter" })
+  }
+
+  it("offers variables and stays a single line", async () => {
+    const form = await createForm([{ type: "templateText", name: "t", label: "Text", completions: COMPLETIONS }], { t: "" })
+    const editor = await ready(form)
+    await accessible(form)
+    await choose(editor, "Hi ${cust")
+    await sendKeys({ press: "Enter" })
+    await settled(form)
+    expect(form.value.t).to.equal("Hi ${customer.name}")
+  })
+
+  it("takes the variables of the context, and the application can insert something else", async () => {
+    const form = await createForm([{ type: "templateText", name: "t", height: 80 }], { t: "" })
+    form.context = { completions: COMPLETIONS }
+    const editor = await ready(form)
+    form.addEventListener("insertVariable", e => {
+      const { name, insert } = (e as InsertVariableEvent).detail
+      e.preventDefault()
+      insert("<" + name + ">")
+    })
+    await choose(editor, "cou")
+    await sendKeys({ press: "Enter" })
+    await sendKeys({ type: "x" })
+    await settled(form)
+    expect(form.value.t).to.equal("<country>\nx")
+  })
+
+  it("has the size and the text of other inputs, also after it has been moved", async () => {
+    const form = await createForm([{ type: "string", name: "s", placeholder: "p" }, { type: "templateText", name: "t", placeholder: "p" }], undefined, "native",
+      { fonts: { "--formsey-input-font": "15px monospace" }, spacing: { "--formsey-input-height": "40px", "--formsey-input-padding": "3px" } } as any)
+    const input = query(form, "s", ".input")
+    const parent = form.parentElement!
+    for (const moved of [false, true]) {
+      if (moved) {
+        const box = document.createElement("div")
+        parent.append(box)
+        box.append(form)
+        await settled(form)
+      }
+      const editor = await ready(form)
+      expect(editor.offsetHeight).to.equal(input.offsetHeight)
+      expect(getComputedStyle(editor).backgroundColor).to.equal(getComputedStyle(input).backgroundColor)
+      expect(editor.editor.getOption("fontSize")).to.equal("15px")
+      expect(editor.editor.getOption("maxLines")).to.equal(1)
+      // Ace rounds the height of the line on scaled screens, the text must stay in the middle
+      const { container, renderer } = editor.editor
+      renderer.updateFull(true)
+      expect(container.style.getPropertyValue("--formsey-ace-line")).to.equal(renderer.lineHeight + "px")
+      expect(getComputedStyle(container.querySelector(".ace_line")).lineHeight).to.equal("normal")
+      const top = parseFloat(getComputedStyle(container).top)
+      container.style.setProperty("--formsey-ace-line", renderer.lineHeight + 1 + "px")
+      expect(parseFloat(getComputedStyle(container).top) - top).to.be.closeTo(0.5, 0.01)
+      expect(editor.editor.getHighlightActiveLine()).to.be.false
+    }
+  })
 })

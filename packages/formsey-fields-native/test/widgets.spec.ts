@@ -1,4 +1,4 @@
-import { expect } from "@open-wc/testing";
+import { expect, waitUntil } from "@open-wc/testing";
 import "../index";
 import type { UploadField } from "../index";
 import { accessible, createForm, find, OPTIONS, press, query, record, settled, type } from "./helpers";
@@ -289,9 +289,43 @@ describe("theme", () => {
     const form = await createForm([{ type: "string", name: "a" }, { type: "text", name: "b" }, { type: "select", name: "c", options: ["x"] }], {}, "native",
       { fonts: { "--formsey-input-font": "17px monospace" }, colors: { light: { "--formsey-shade": "rgb(1, 2, 3)" } } } as any)
     const root = form.querySelector("formsey-styled-form")!.shadowRoot!
+    expect(getComputedStyle(root.querySelector("formsey-select .text")!).fontSize).to.equal("17px")
     for (const selector of ["formsey-string input", "formsey-text textarea", "formsey-select .trigger"]) {
       const { fontSize, fontFamily, backgroundColor } = getComputedStyle(root.querySelector(selector)!)
       expect({ fontSize, fontFamily, backgroundColor }, selector).to.deep.equal({ fontSize: "17px", fontFamily: "monospace", backgroundColor: "rgb(1, 2, 3)" })
+    }
+  })
+
+  it("can change the space, the focus, the marker and the help text of fields", async () => {
+    const form = await createForm([{ type: "string", name: "a", label: "A", required: true, helpText: "Help" }, { type: "checkbox", name: "b" }, { type: "select", name: "c", options: ["x"] }], { b: true }, "native", {
+      colors: { light: { "--formsey-border-focus": "rgb(1, 2, 3)", "--formsey-focus-shadow": "rgb(4, 5, 6) 0px 0px 2px 0px", "--formsey-label-color-focus": "rgb(7, 8, 9)", "--formsey-label-opacity": "0.5", "--formsey-help-text-opacity": "0.4" } },
+      fonts: { "--formsey-help-font": "19px monospace", "--formsey-required-marker": '"*"' },
+      spacing: { "--formsey-label-padding": "1px 2px 3px 4px", "--formsey-input-padding": "5px", "--formsey-checkbox-size": "10px", "--formsey-help-text-order": "-1" }
+    } as any)
+    const style = (path: string, selector: string, pseudo?: string) => getComputedStyle(query(form, path, selector), pseudo)
+    expect(style("a", ".lfl").padding).to.equal("1px 2px 3px 4px")
+    expect(style("a", ".lfl").opacity).to.equal("0.5")
+    expect(style("a", ".lfr", "::before").content).to.equal('"*"')
+    expect(style("a", ".input").padding).to.equal("5px")
+    expect(style("c", ".trigger").padding).to.equal("5px")
+    expect(style("b", ".cm").width).to.equal("10px")
+    const [box, mark] = [".cm", ".cm svg"].map(selector => query(form, "b", selector).getBoundingClientRect())
+    expect(mark.width).to.be.lessThan(box.width)
+    expect(mark.x + mark.width / 2, "checkmark in the middle").to.be.closeTo(box.x + box.width / 2, 0.1)
+    expect(mark.y + mark.height / 2, "checkmark in the middle").to.be.closeTo(box.y + box.height / 2, 0.1)
+    expect(style("a", ".lfht").opacity).to.equal("0.4")
+    expect(style("a", ".lfht>div").fontSize).to.equal("19px")
+    const [label, help, input] = [".lfl", ".lfht", ".input"].map(selector => query(form, "a", selector).getBoundingClientRect())
+    expect(help.top).to.be.at.least(label.bottom)
+    expect(input.top).to.be.at.least(help.bottom)
+    for (const [path, selector] of [["a", ".input"], ["c", ".trigger"]]) {
+      const parts = [query(form, path, selector), query(form, "a", ".lfl")]
+      // Transitions do not run in a tab in the background
+      parts.forEach(part => part.style.transition = "none")
+      parts[0].focus()
+      expect(style(path, selector).borderTopColor).to.equal("rgb(1, 2, 3)")
+      expect(style(path, selector).boxShadow).to.equal("rgb(4, 5, 6) 0px 0px 2px 0px")
+      if (path == "a") expect(style("a", ".lfl").color).to.equal("rgb(7, 8, 9)")
     }
   })
 
