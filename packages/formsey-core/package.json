@@ -23,7 +23,7 @@
     "pub:check": "npm publish --dry-run",
     "rollup": "rollup --config"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "publishConfig": {
     "access": "public"
   },

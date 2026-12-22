@@ -32,7 +32,7 @@
     "unlink": "npm unlink",
     "rollup": "rollup --config"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "publishConfig": {
     "access": "public"
   },

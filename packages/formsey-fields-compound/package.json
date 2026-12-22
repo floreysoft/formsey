@@ -21,7 +21,7 @@
     "unlink": "npm unlink",
     "pub:check": "npm publish --dry-run"
   },
-  "license": "Apache-2.0",
+  "license": "MIT",
   "publishConfig": {
     "access": "public"
   },
