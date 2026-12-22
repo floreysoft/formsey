@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (22 December 2026)
 
+- New field types: `duration` (hours, minutes, seconds), `timer` (a stopwatch),
+  `scale` (a rating), `grid` (the same choice for several rows) and `iframe`
+  (another page).
 - `upload` fields with an `uploadUrl` send the files to a server. The value
   contains the `key` returned by the server instead of the content. Progress is
   shown, uploads can be cancelled, and the form is invalid until all files have

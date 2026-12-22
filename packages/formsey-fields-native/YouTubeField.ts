@@ -1,5 +1,6 @@
 import { customField, getLibrary, LabeledField, translate, YouTubeFieldDefinition } from '@formsey/core';
 import { html } from "lit";
+import { alignStyle, cssSize } from './helpers';
 
 /**
  * `<formsey-youtube>`, field type `youtube`: Embeds a YouTube video in the
@@ -13,9 +14,7 @@ export class YouTubeField extends LabeledField<YouTubeFieldDefinition, string> {
     const id = this.extractVideoId(this.definition?.url || "")
     if (this.definition && id) {
       const { width = "100%", align, label } = this.definition
-      const size = /^[\d.]+$/.test(width) ? width + "px" : width
-      const margin = align == "center" ? "margin:0 auto" : align == "right" ? "margin-left:auto" : ""
-      return html`<div class="fs-video" style="width:${size};aspect-ratio:16/9;${margin}"><iframe title=${typeof label == "string" ? label : this.definition.ariaLabel || translate("formsey.video")} src="https://www.youtube-nocookie.com/embed/${id}" loading="lazy" allowfullscreen></iframe></div>`
+      return html`<div class="fs-video" style="width:${cssSize(width)};aspect-ratio:16/9;${alignStyle(align)}"><iframe title=${typeof label == "string" ? label : this.definition.ariaLabel || translate("formsey.video")} src="https://www.youtube-nocookie.com/embed/${id}" loading="lazy" allowfullscreen></iframe></div>`
     }
   }
 

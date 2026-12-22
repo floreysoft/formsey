@@ -183,7 +183,7 @@ export const FORM_STYLES = css`
     cursor: not-allowed;
   }
 
-  .cfl:has(input:disabled), .swl:has(input:disabled), formsey-multiple-choice label:has(input:disabled), .ic:has(input:disabled) {
+  .cfl:has(input:disabled), .swl:has(input:disabled), :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:has(input:disabled), .ic:has(input:disabled) {
     opacity: 0.5;
   }
 
@@ -396,7 +396,7 @@ export const FORM_STYLES = css`
   }
 
   /* Checkboxes Field / Multiple Choice Field*/
-  formsey-checkbox .cm, formsey-multiple-choice .rb {
+  formsey-checkbox .cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) .rb {
     display: flex;
     position: relative;
     box-sizing: border-box;
@@ -413,18 +413,18 @@ export const FORM_STYLES = css`
     border-radius: var(--formsey-border-radius, 4px);
     padding: var(--formsey-space-narrow, 8px);
   }
-  formsey-multiple-choice .rb, formsey-multiple-choice .r {
+  :is(formsey-multiple-choice, formsey-scale, formsey-grid) .rb, :is(formsey-multiple-choice, formsey-scale, formsey-grid) .r {
     border-radius: 50%;
   }
-  formsey-multiple-choice .r {
+  :is(formsey-multiple-choice, formsey-scale, formsey-grid) .r {
     background-color: currentColor;
     transition: all 0.2s ease-out;
   }
-  formsey-multiple-choice input ~ .rb>.r {
+  :is(formsey-multiple-choice, formsey-scale, formsey-grid) input ~ .rb>.r {
     width: 0;
     height: 0;
   }
-  formsey-multiple-choice input:checked ~ .rb>.r {
+  :is(formsey-multiple-choice, formsey-scale, formsey-grid) input:checked ~ .rb>.r {
     width: .65em;
     height: .65em;
   }
@@ -438,7 +438,7 @@ export const FORM_STYLES = css`
     margin-left: var(--formsey-space-wide, 16px);
     user-select: none;
   }
-  formsey-checkbox .cm:hover::before, formsey-multiple-choice .rb:hover::before {
+  formsey-checkbox .cm:hover::before, :is(formsey-multiple-choice, formsey-scale, formsey-grid) .rb:hover::before {
     content: "";
     position: absolute;
     inset: -1px;
@@ -447,7 +447,7 @@ export const FORM_STYLES = css`
     opacity: 0.05;
     transition: opacity 0.12s;
   }
-  formsey-checkbox:focus-within input:not([disabled])~.cm, formsey-multiple-choice label:focus-within input:not([disabled]) ~.rb {
+  formsey-checkbox:focus-within input:not([disabled])~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:focus-within input:not([disabled]) ~.rb {
     border: 1px solid var(--formsey-accent-color, #1d4ed8);
   }
 
@@ -1029,6 +1029,92 @@ export const FORM_STYLES = css`
 
   formsey-upload .remove svg {
     fill: currentcolor;
+  }
+
+  /* Iframe field */
+  formsey-iframe iframe {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 0;
+  }
+
+  /* Duration field */
+  formsey-duration .du {
+    display: flex;
+    gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-duration .du>formsey-number {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 8em;
+  }
+  formsey-duration .du .lfl {
+    font-size: smaller;
+    padding-left: 0;
+  }
+
+  /* Timer field */
+  formsey-timer .ti {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-timer .ti>.input {
+    width: 8em;
+  }
+  formsey-timer .ti>.input, formsey-timer output {
+    font-variant-numeric: tabular-nums;
+  }
+  formsey-timer output {
+    opacity: 0.8;
+  }
+
+  /* Scale field */
+  formsey-scale .sc {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--formsey-space-narrow, 8px);
+    overflow-x: auto;
+    padding: 1px;
+  }
+  formsey-scale .sc>label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    cursor: pointer;
+    user-select: none;
+  }
+  formsey-scale .end {
+    line-height: 1.5em;
+    opacity: 0.8;
+  }
+
+  /* Grid field */
+  formsey-grid .gr {
+    overflow-x: auto;
+  }
+  formsey-grid .grt {
+    display: grid;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    padding: 1px;
+  }
+  formsey-grid .grr {
+    display: contents;
+  }
+  formsey-grid span.grc {
+    text-align: center;
+    opacity: 0.8;
+  }
+  formsey-grid div.grc {
+    display: flex;
+    justify-content: center;
+  }
+  formsey-grid label {
+    cursor: pointer;
   }
 
   /* YouTube field */

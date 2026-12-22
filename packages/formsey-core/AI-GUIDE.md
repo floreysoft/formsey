@@ -84,6 +84,9 @@ In a page:
 | A number / an approximate number | `number` / `range` |
 | A number with a unit, e.g. `12px` | `numberUnit` |
 | Date, time, both | `date`, `time`, `datetime` |
+| How long something takes | `duration`, or `timer` to measure it while the form is open |
+| A rating, e.g. from 1 to 5 | `scale` |
+| The same choice for several rows | `grid` |
 | Yes or no; consent | `checkbox` |
 | A setting that is on or off | `switch` |
 | One of 2 to 5 options | `multipleChoice` |
@@ -100,7 +103,7 @@ In a page:
 | Different fields depending on a choice | `selectableSection` |
 | The same fields several times | `repeatingSection` |
 | Many records in rows and columns | `table` |
-| A heading, explanation, picture, video | `title`, `markdown`, `image`, `youtube` |
+| A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
 
 ## Properties of all fields
@@ -142,6 +145,8 @@ Fields for input also have:
 | `date` | `"2026-12-24"` | `min`, `max` in the same format |
 | `time` | `"18:30"` | `min`, `max` |
 | `datetime` | `"2026-12-24T18:30"` (local time) | `min`, `max` |
+| `duration` | `"01:30:00"` (hours, minutes, seconds) | |
+| `timer` | `{ "start": "2026-12-24T17:30:00.000Z", "duration": "01:30:00" }` | `autostart`, `editable` (the user can enter the time), `roundBy` in seconds (`900` for quarters of an hour), `round` (`"closest"`, `"up"`, `"down"`) |
 | `month` | `"2026-12"` | `min`, `max` |
 | `week` | `"2026-W52"` | `min`, `max` |
 | `color` | `"#d97706"` | |
@@ -166,6 +171,8 @@ Fields for input also have:
     { "type": "date", "name": "day", "label": "Day", "min": "2026-01-01" },
     { "type": "time", "name": "start", "label": "Start" },
     { "type": "datetime", "name": "appointment", "label": "Appointment" },
+    { "type": "duration", "name": "length", "label": "Length" },
+    { "type": "timer", "name": "work", "label": "Working time", "editable": true, "roundBy": 900, "round": "up" },
     { "type": "month", "name": "month", "label": "Month" },
     { "type": "week", "name": "week", "label": "Week" },
     { "type": "color", "name": "color", "label": "Color" },
@@ -177,6 +184,7 @@ Fields for input also have:
   "value": {
     "code": "ABC123", "message": "Hello\nworld", "email": "ada@example.com", "phone": "+49 30 1234", "website": "https://example.com",
     "password": "correct horse", "query": "tea", "price": 3.5, "volume": 40, "width": "12px", "day": "2026-12-24", "start": "18:30",
+    "length": "01:30:00", "work": { "start": "2026-12-24T17:30:00.000Z", "duration": "00:45:00" },
     "appointment": "2026-12-24T18:30", "month": "2026-12", "week": "2026-W52", "color": "#d97706",
     "documents": [{ "name": "a.txt", "type": "text/plain", "size": 2, "data": "data:text/plain;base64,aGk=" }],
     "source": "newsletter", "script": "{}"
@@ -196,6 +204,8 @@ Fields for input also have:
 | `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
 | `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
+| `scale` | `4` (a number) | `min` (default 1), `max` (default 5), `minLabel`, `maxLabel` |
+| `grid` | `{ "mon": "am" }`, with `multiselect` `{ "mon": ["am"] }` | `rows` and `columns`: lists like `options`, `multiselect`. If it is `required`, every row has to be answered |
 | `images` | `"cat"`, with `multiple` `["cat"]` | `images`: `[{ "value", "src", "label", "alt" }]`, `multiple`, `columnWidth`, `minColumns`, `maxColumns` |
 | `locale` | `"en-us"` | No `options`: the languages are built in |
 | `timezone` | `"Europe/Berlin"` | No `options` |
@@ -216,11 +226,13 @@ Fields for input also have:
     { "type": "combobox", "name": "city", "label": "City", "options": [{ "label": "Berlin", "value": "berlin" }, { "label": "Paris", "value": "paris" }] },
     { "type": "toggle", "name": "align", "label": "Alignment", "buttons": [{ "name": "left", "text": "Left" }, { "name": "right", "text": "Right" }] },
     { "type": "images", "name": "pet", "label": "Pet", "images": [{ "value": "cat", "label": "Cat", "src": "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }] },
+    { "type": "scale", "name": "rating", "label": "How did you like it?", "minLabel": "Not at all", "maxLabel": "Very much" },
+    { "type": "grid", "name": "shifts", "label": "Shifts", "rows": [{ "label": "Monday", "value": "mon" }, { "label": "Tuesday", "value": "tue" }], "columns": [{ "label": "Morning", "value": "am" }, { "label": "Evening", "value": "pm" }] },
     { "type": "locale", "name": "language", "label": "Language" },
     { "type": "timezone", "name": "timezone", "label": "Time zone" },
     { "type": "currency", "name": "currency", "label": "Currency" }
   ] },
-  "value": { "terms": true, "reminders": false, "size": "m", "found": "A poster", "days": ["mon"], "country": "de", "skills": ["cooking"], "city": "Hamburg", "align": "left", "pet": "cat", "language": "en-us", "timezone": "Europe/Berlin", "currency": "EUR" }
+  "value": { "terms": true, "reminders": false, "size": "m", "found": "A poster", "days": ["mon"], "country": "de", "skills": ["cooking"], "city": "Hamburg", "align": "left", "rating": 4, "shifts": { "mon": "am" }, "pet": "cat", "language": "en-us", "timezone": "Europe/Berlin", "currency": "EUR" }
 }
 ```
 
@@ -239,6 +251,7 @@ types display the value stored under their `name`, or their `default`.
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
 | `image` | A picture | `url` (required), `alt`, `width`, `align` |
 | `youtube` | A video | `url` (required), `width`, `align` |
+| `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`), `align` |
 | `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |
 | `button` | A button | see below |
 
@@ -266,6 +279,8 @@ buttons with `form.addEventListener('click', e => e.detail.name)`, so they need 
 ```
 
 A video: `{ "type": "youtube", "label": "Introduction", "url": "https://www.youtube.com/watch?v=VIDEO_ID" }`.
+
+Another page: `{ "type": "iframe", "label": "Map", "url": "https://example.com/map", "height": "400px" }`.
 
 ## Reference: containers
 

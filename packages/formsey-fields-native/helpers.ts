@@ -55,6 +55,27 @@ export function moveFocus(e: KeyboardEvent, controls: HTMLElement[], vertical = 
   }
 }
 
+/** A size without a unit is meant in pixels. */
+export function cssSize(size: string): string {
+  return /^[\d.]+$/.test(size) ? size + "px" : size
+}
+
+/** The style that aligns a block within its field. */
+export function alignStyle(align: string | undefined): string {
+  return align == "center" ? "margin:0 auto" : align == "right" ? "margin-left:auto" : ""
+}
+
+/** Hours, minutes and seconds of a text like "01:30:00". Missing or invalid parts are undefined. */
+export function parseDuration(text: string | undefined): (number | undefined)[] {
+  const parts = typeof text == "string" ? text.split(":") : []
+  return [0, 1, 2].map(i => parseNumber(parts[i] ?? ""))
+}
+
+/** The text for hours, minutes and seconds, e.g. "01:30:00". */
+export function formatDuration(parts: (number | undefined)[]): string {
+  return parts.map(part => String(part ?? 0).padStart(2, "0")).join(":")
+}
+
 /** The number a text stands for, undefined if there is none. */
 export function parseNumber(text: string): number | undefined {
   return text === "" || isNaN(+text) ? undefined : +text

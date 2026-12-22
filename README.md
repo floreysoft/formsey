@@ -116,9 +116,9 @@ by and what `form.getValue(path)`, `form.setValue(path, value)` and
 
 Field types of the native library:
 
-- Input: `string`, `text`, `email`, `password`, `phone`, `url`, `search`, `number`, `range`, `date`, `time`, `datetime`, `month`, `week`, `color`, `upload`, `hidden`
-- Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`
-- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `template`, `button`
+- Input: `string`, `text`, `email`, `password`, `phone`, `url`, `search`, `number`, `range`, `date`, `time`, `datetime`, `month`, `week`, `duration`, `timer`, `color`, `upload`, `hidden`
+- Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`
+- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `iframe`, `template`, `button`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
 - Extended: `markdown`, `sourceCode`, `signature`
 - Compound: `name`, `address`

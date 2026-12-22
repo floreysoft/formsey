@@ -89,6 +89,14 @@ export interface YouTubeFieldDefinition extends FieldDefinition {
   align?: string
 }
 
+/** Embeds another page. `url` has to be a web address, `label` or `ariaLabel` describe the page. */
+export interface IframeFieldDefinition extends FieldDefinition {
+  url: string
+  width?: string
+  height?: string
+  align?: string
+}
+
 /** A boolean field. `controlLabel` is shown next to the control. */
 export interface SwitchFieldDefinition extends InputFieldDefinition {
   controlLabel?: string
@@ -179,6 +187,39 @@ export interface DateFieldDefinition extends InputFieldDefinition {
   placeholder?: string
 }
 
+/** Hours, minutes and seconds. The value is a text like `"01:30:00"`. */
+export interface DurationFieldDefinition extends InputFieldDefinition {
+}
+
+/** The value of a timer: when it has been started for the first time (ISO 8601, UTC) and the measured time as `"hh:mm:ss"`. */
+export interface TimerValue {
+  start: string
+  duration: string
+}
+
+/**
+ * A stopwatch. The value is a {@link TimerValue}.
+ *
+ * - `autostart`: starts as soon as the field is shown
+ * - `editable`: the user can enter the time while the timer is not running
+ * - `roundBy`: rounds the duration to a multiple of this number of seconds, e.g. 900 for quarters of an hour
+ * - `round`: how to round, default `"closest"`
+ */
+export interface TimerFieldDefinition extends InputFieldDefinition {
+  autostart?: boolean
+  editable?: boolean
+  roundBy?: number
+  round?: "closest" | "up" | "down"
+}
+
+/** Selects a whole number from `min` (default 1) to `max` (default 5). `minLabel` and `maxLabel` describe the ends. */
+export interface ScaleFieldDefinition extends InputFieldDefinition {
+  min?: number
+  max?: number
+  minLabel?: string
+  maxLabel?: string
+}
+
 /** A choice of a list, select, checkboxes or multiple choice field. */
 export interface Option {
   label: string
@@ -216,6 +257,17 @@ export interface CheckboxesFieldDefinition extends InputFieldDefinition {
   options: Option[]
   layout?: "horizontal" | "vertical"
   other?: boolean
+}
+
+/**
+ * Selects one (or with `multiselect` several) of the columns in each row. The
+ * value has a key for each row that has been answered. If the field is
+ * required, all rows are.
+ */
+export interface GridFieldDefinition extends InputFieldDefinition {
+  rows: Option[]
+  columns: Option[]
+  multiselect?: boolean
 }
 
 export interface PanelFieldDefinition extends FormDefinition {

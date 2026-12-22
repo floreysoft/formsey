@@ -9,6 +9,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       required: "Please fill out this field",
       requiredCheck: "Please check this box to continue",
       requiredSelection: "Please select an option",
+      requiredRows: "Please select an option in each row",
       invalidValue: "Please enter a valid value",
       other: "Other",
       otherText: "Other: please specify",
@@ -21,6 +22,17 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       pickColor: "Pick a color",
       unit: "Unit",
       video: "Video",
+      iframe: "Embedded page",
+      duration: {
+        hours: "Hours",
+        minutes: "Minutes",
+        seconds: "Seconds"
+      },
+      timer: {
+        start: "Start timer",
+        pause: "Pause timer",
+        rounded: "Rounded time"
+      },
       upload: {
         prompt: "Click to pick or drop a file",
         promptMultiple: "Click to pick or drop files",
@@ -89,6 +101,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       required: "Bitte füllen Sie dieses Feld aus",
       requiredCheck: "Bitte setzen Sie das Häkchen, um fortzufahren",
       requiredSelection: "Bitte wählen Sie eine Option aus",
+      requiredRows: "Bitte wählen Sie in jeder Zeile eine Option aus",
       invalidValue: "Bitte geben Sie einen gültigen Wert ein",
       other: "Andere",
       otherText: "Andere: bitte angeben",
@@ -101,6 +114,17 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       pickColor: "Farbe auswählen",
       unit: "Einheit",
       video: "Video",
+      iframe: "Eingebettete Seite",
+      duration: {
+        hours: "Stunden",
+        minutes: "Minuten",
+        seconds: "Sekunden"
+      },
+      timer: {
+        start: "Timer starten",
+        pause: "Timer anhalten",
+        rounded: "Gerundete Zeit"
+      },
       upload: {
         prompt: "Klicken oder Datei hierher ziehen",
         promptMultiple: "Klicken oder Dateien hierher ziehen",

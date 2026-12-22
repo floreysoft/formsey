@@ -69,6 +69,8 @@ export const EXAMPLES: Example[] = [
         { type: "date", name: "date", label: "Date" },
         { type: "time", name: "time", label: "Time" },
         { type: "datetime", name: "datetime", label: "Date and time" },
+        { type: "duration", name: "duration", label: "Duration" },
+        { type: "timer", name: "timer", label: "Timer", editable: true },
         { type: "month", name: "month", label: "Month" },
         { type: "week", name: "week", label: "Week" },
         { type: "color", name: "color", label: "Color" },
@@ -97,7 +99,9 @@ export const EXAMPLES: Example[] = [
             { name: "center", text: "Center" },
             { name: "right", text: "Right" }
           ]
-        }
+        },
+        { type: "scale", name: "scale", label: "Scale", minLabel: "Bad", maxLabel: "Good" },
+        { type: "grid", name: "grid", label: "Grid", rows: [{ label: "Monday", value: "mon" }, { label: "Tuesday", value: "tue" }], columns: OPTIONS }
       ]
     }),
     value: { select: "green", toggle: "center" }

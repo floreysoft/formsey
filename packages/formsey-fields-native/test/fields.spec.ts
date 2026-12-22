@@ -4,6 +4,8 @@ import { accessible, createForm, find, OPTIONS, query, record, settled, type } f
 
 const IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E"
 
+const ROWS = [{ label: "Monday", value: "mon" }, { label: "Tuesday", value: "tue" }]
+
 /** Every field with a value: its definition and a value that satisfies `required`. */
 const FIELDS: { [type: string]: { definition?: any, value: any, required?: false } } = {
   string: { value: "Ada" },
@@ -21,6 +23,10 @@ const FIELDS: { [type: string]: { definition?: any, value: any, required?: false
   month: { value: "2026-12" },
   time: { value: "18:00" },
   week: { value: "2026-W52" },
+  duration: { value: "01:30:00" },
+  timer: { value: { start: "2026-12-24T17:30:00.000Z", duration: "01:30:00" } },
+  scale: { definition: { minLabel: "Bad", maxLabel: "Good" }, value: 4 },
+  grid: { definition: { rows: ROWS, columns: OPTIONS }, value: { mon: "red", tue: "blue" } },
   color: { value: "#ff0000" },
   checkbox: { definition: { controlLabel: "I agree" }, value: true },
   switch: { definition: { controlLabel: "Enabled" }, value: true },

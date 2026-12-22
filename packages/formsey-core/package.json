@@ -1,6 +1,6 @@
 {
   "name": "@formsey/core",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "The core of Formsey: responsive forms from JSON definitions, built with web components and Lit",
   "license": "MIT",
   "keywords": [

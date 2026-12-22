@@ -9,7 +9,7 @@ import { settled } from "../../formsey-fields-native/test/helpers";
 /** Parts of other fields, which nobody uses in a definition. */
 const INTERNAL = ["option", "repeatingSectionRenderer", "styledForm"]
 /** Types that cannot be shown in an example: code only, or loaded from another server. */
-const WITHOUT_EXAMPLE = ["template", "youtube"]
+const WITHOUT_EXAMPLE = ["template", "youtube", "iframe"]
 
 const guide = await (await fetch(new URL("../../formsey-core/AI-GUIDE.md", import.meta.url))).text()
 const examples = [...guide.matchAll(/```json\r?\n([\s\S]*?)```/g)].map(match => JSON.parse(match[1]) as { definition: FormDefinition, value: any })
