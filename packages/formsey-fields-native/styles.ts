@@ -161,7 +161,7 @@ export const FORM_STYLES = css`
     box-sizing: border-box;
     width: 100%;
     height: var(--formsey-input-height, 2em);
-    font: inherit;
+    font: var(--formsey-input-font, inherit);
     color: inherit;
     border-radius: var(--formsey-border-radius, 3px);
     padding: var(--formsey-space-narrow, 8px);
@@ -576,6 +576,8 @@ export const FORM_STYLES = css`
 
   formsey-select .trigger {
     width: 100%;
+    background: var(--formsey-shade, #80808040);
+    font: var(--formsey-input-font, inherit);
   }
   formsey-select .trigger .text {
     flex-grow: 1;

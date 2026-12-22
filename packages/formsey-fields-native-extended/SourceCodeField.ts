@@ -36,6 +36,14 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
   /** The value when the editor received the focus. */
   private committed: string | undefined
 
+  constructor() {
+    super()
+    // Ace has a text area of its own. The form would take its native events for changes without a value.
+    const ignoreNative = (e: Event) => { if (!(e instanceof CustomEvent)) e.stopImmediatePropagation() }
+    this.addEventListener("input", ignoreNative)
+    this.addEventListener("change", ignoreNative)
+  }
+
   protected renderField(): TemplateResult {
     const { height, gutter, mode, theme } = this.definition!
     return html`

@@ -59,6 +59,10 @@ export class StyledForm extends Form {
 
   protected willUpdate(changedProperties: PropertyValues) {
     super.willUpdate(changedProperties)
+    if (!this.hasUpdated) {
+      // Known before the theme is rendered, so that the form does not have to be rendered twice
+      this.mode = this.themeMode == "auto" ? matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" : this.themeMode
+    }
     if (!this.themes || changedProperties.has("settings")) {
       this.themes = new Map((["light", "dark"] as const).map(mode => [mode, { style: html`<style>* {${toCss(this.themeProperties(mode))}}</style>` }]))
       const webFont = this.settings?.['fonts']?.['loadWebfont']?.['url']

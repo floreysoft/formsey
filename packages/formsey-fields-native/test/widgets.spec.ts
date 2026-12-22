@@ -285,6 +285,16 @@ describe("buttons", () => {
 })
 
 describe("theme", () => {
+  it("has the same font and background in all inputs", async () => {
+    const form = await createForm([{ type: "string", name: "a" }, { type: "text", name: "b" }, { type: "select", name: "c", options: ["x"] }], {}, "native",
+      { fonts: { "--formsey-input-font": "17px monospace" }, colors: { light: { "--formsey-shade": "rgb(1, 2, 3)" } } } as any)
+    const root = form.querySelector("formsey-styled-form")!.shadowRoot!
+    for (const selector of ["formsey-string input", "formsey-text textarea", "formsey-select .trigger"]) {
+      const { fontSize, fontFamily, backgroundColor } = getComputedStyle(root.querySelector(selector)!)
+      expect({ fontSize, fontFamily, backgroundColor }, selector).to.deep.equal({ fontSize: "17px", fontFamily: "monospace", backgroundColor: "rgb(1, 2, 3)" })
+    }
+  })
+
   it("shows the outlines of all controls without any settings", async () => {
     const form = await createForm([{ type: "string", name: "s", label: "S" }, { type: "checkbox", name: "c", label: "C" }, { type: "button", name: "b", text: "B" }])
     // The border has a transition

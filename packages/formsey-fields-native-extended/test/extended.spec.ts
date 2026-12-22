@@ -1,4 +1,5 @@
 import { expect, waitUntil } from "@open-wc/testing";
+import { sendKeys } from "@web/test-runner-commands";
 import "@formsey/fields-native";
 import { accessible, createForm, find, query, record, settled } from "../../formsey-fields-native/test/helpers";
 import { renderMarkdown, SignatureField, SourceCodeField } from "../index";
@@ -87,4 +88,22 @@ describe("source code", () => {
     expect(inputs).to.deep.equal([{ name: "c", value: { c: "ab" } }])
     expect(getComputedStyle(editor).minHeight).to.equal("200px")
   })
+
+  for (const anonymous of [false, true]) {
+    it(`keeps what is typed in ${anonymous ? "an anonymous" : "a"} form`, async () => {
+      const form = await createForm([{ type: "sourceCode", name: "c", label: "Code" }, { type: "string", name: "other" }], { other: "x" })
+      form.anonymous = anonymous
+      await settled(form)
+      const field = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<SourceCodeField>("formsey-sourcecode")!
+      const editor = field.editor as any
+      await waitUntil(() => editor.editor)
+      const inputs = record(form, "input")
+      editor.focus()
+      await sendKeys({ type: "abc" })
+      await settled(form)
+      expect(editor.editor.getValue()).to.equal("abc")
+      expect(field.value).to.equal("abc")
+      expect(inputs.at(-1).value).to.deep.equal(anonymous ? "abc" : { c: "abc", other: "x" })
+    })
+  }
 })

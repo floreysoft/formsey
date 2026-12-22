@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 (22 December 2026)
+
+- `sourceCode` keeps the text while typing. The form was emptied by the events of
+  the editor.
+- `select` has the background of the other inputs (`--formsey-shade`) instead of
+  the one of buttons.
+- New variable `--formsey-input-font` for the text in inputs and dropdowns.
+- The styled form is rendered once instead of twice when it is created.
+
 ## 0.7.0 (22 December 2026)
 
 - New field types: `duration` (hours, minutes, seconds), `timer` (a stopwatch),
