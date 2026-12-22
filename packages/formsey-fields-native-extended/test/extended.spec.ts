@@ -1,4 +1,4 @@
-import { expect } from "@open-wc/testing";
+import { expect, waitUntil } from "@open-wc/testing";
 import "@formsey/fields-native";
 import { accessible, createForm, find, query, record, settled } from "../../formsey-fields-native/test/helpers";
 import { renderMarkdown, SignatureField, SourceCodeField } from "../index";
@@ -43,17 +43,17 @@ describe("signature", () => {
     const canvas = query<any>(form, "s", "canvas") as HTMLCanvasElement
     return canvas.getContext("2d")!.getImageData(x * devicePixelRatio, 20, 1, 1).data[3]
   }
-  const wait = () => new Promise(resolve => setTimeout(resolve, 100))
+  /** The image is loaded asynchronously, which takes a while on a slow computer. */
+  const drawn = (form: any, message: string) => waitUntil(() => alpha(form, 20) > 200, message, { timeout: 4000 })
 
   it("displays a stored signature, also after a resize, and can be cleared", async () => {
     const form = await createForm([{ type: "signature", name: "s", label: "Signature", width: "200px", height: "100px" }], { s: drawing() })
-    await wait()
+    await drawn(form, "the signature is not displayed")
     await accessible(form)
-    expect(alpha(form, 20)).to.be.greaterThan(200)
     expect(alpha(form, 150)).to.equal(0)
     query(form, "s", ".input").style.width = "150px"
-    await wait()
-    expect(alpha(form, 20), "after a resize").to.be.greaterThan(200)
+    await waitUntil(() => query<any>(form, "s", "canvas").width < 200 * devicePixelRatio, "the canvas keeps its size")
+    await drawn(form, "the signature is not displayed after a resize")
     expect(form.value.s).to.equal(drawing())
     query(form, "s", ".clear").click()
     await settled(form)

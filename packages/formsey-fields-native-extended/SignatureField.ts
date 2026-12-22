@@ -113,9 +113,13 @@ export class SignatureField extends LabeledField<SignatureFieldDefinition, strin
       return
     }
     const image = new Image()
-    image.src = value
     try {
-      await image.decode()
+      // Unlike decode() this does not wait for the page to become visible
+      await new Promise((resolve, reject) => {
+        image.onload = resolve
+        image.onerror = reject
+        image.src = value
+      })
     } catch {
       console.error("The value of the signature field is not a valid image")
       return
