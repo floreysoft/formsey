@@ -183,6 +183,15 @@ describe("text with variables", () => {
     expect(form.value.t).to.equal("<country>\nx")
   })
 
+  it("does not mark a bracket as an error", async () => {
+    const form = await createForm([{ type: "templateText", name: "t" }], { t: "name}" })
+    const { editor } = await ready(form)
+    editor.focus()
+    editor.navigateLineEnd()
+    await waitUntil(() => editor.container.querySelector(".ace_error_bracket"), "Ace marks the bracket")
+    expect(getComputedStyle(editor.container.querySelector(".ace_error_bracket")).display).to.equal("none")
+  })
+
   it("has the size and the text of other inputs, also after it has been moved", async () => {
     const form = await createForm([{ type: "string", name: "s", placeholder: "p" }, { type: "templateText", name: "t", placeholder: "p" }], undefined, "native",
       { fonts: { "--formsey-input-font": "15px monospace" }, spacing: { "--formsey-input-height": "40px", "--formsey-input-padding": "3px" } } as any)

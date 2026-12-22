@@ -26,8 +26,12 @@ export class InsertVariableEvent extends CustomEvent<{ name: string, insert: (te
 
 const MAX_SUGGESTIONS = 10
 
-/** The background is the one of the input. The placeholder of Ace is smaller and moved by default. */
-const STYLES = ".ace_editor.ace_editor { background-color: transparent; } .ace_editor .ace_placeholder { margin: 0; transform: none; font: inherit; }"
+/**
+ * The background is the one of the input. The placeholder of Ace is smaller and
+ * moved by default. Modes for templates give the start and the end of a variable
+ * different types, so Ace would underline the end as a bracket without a start.
+ */
+const STYLES = ".ace_editor .ace_error_bracket { display: none; } .ace_editor.ace_editor { background-color: transparent; } .ace_editor .ace_placeholder { margin: 0; transform: none; font: inherit; }"
 
 /**
  * Ace rounds the height of a line to whole pixels, inputs don't. On scaled
