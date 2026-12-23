@@ -14,11 +14,10 @@ export class IframeField extends LabeledField<IframeFieldDefinition, string> {
   @state()
   private contentHeight: number | undefined
 
-  /** The new height is applied with the next frame, otherwise the browser reports a loop. */
-  private observer = new ResizeObserver(() => requestAnimationFrame(() => this.measure()))
+  private observer?: ResizeObserver
 
   disconnectedCallback() {
-    this.observer.disconnect()
+    this.observer?.disconnect()
     super.disconnectedCallback()
   }
 
@@ -40,11 +39,16 @@ export class IframeField extends LabeledField<IframeFieldDefinition, string> {
   }
 
   private loaded() {
-    this.observer.disconnect()
+    this.observer?.disconnect()
+    this.observer = undefined
     const page = this.definition?.height == "auto" ? this.page : undefined
-    if (page) {
+    const pageWindow = page?.ownerDocument.defaultView as (Window & typeof globalThis) | null | undefined
+    if (page && pageWindow) {
+      // The one of the page: an observer of this window reports a loop if the page changes its size together with
+      // the form. The new height is applied with the next frame for the same reason.
+      const observer = this.observer = new pageWindow.ResizeObserver(() => requestAnimationFrame(() => this.measure()))
       // The content can grow without the page, if the page is as high as its window
-      [page, page.querySelector("body")].forEach(element => element && this.observer.observe(element))
+      ;[page, page.querySelector("body")].forEach(element => element && observer.observe(element))
     }
     this.measure()
   }
