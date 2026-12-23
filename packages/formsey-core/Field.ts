@@ -427,7 +427,7 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   protected clicked(e: FieldClickEvent) {
     if (e instanceof CustomEvent) {
       e.stopPropagation()
-      this.dispatchEvent(new FieldClickEvent(e.detail?.name, e.detail?.value, e.bubbles, e.closeable));
+      this.dispatchEvent(new FieldClickEvent(e.detail?.name, e.detail?.value, e.bubbles, e.closeable, e));
     }
   }
 

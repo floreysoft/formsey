@@ -5,13 +5,16 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './ButtonField';
 import { appear, boxStyles, resize } from './helpers';
+import { Waiting } from './Waiting';
 
 /**
  * `<formsey-pages>`, field type `pages`: Shows nested forms one after the other
  * like a wizard. The user can only go on once the page is valid, Enter stands
  * for the button to go on.
  *
- * Fires click events with the path of the field and `back`, `next` or `done`.
+ * Fires click events with the path of the field and `back`, `next` or `done`. If
+ * a listener of `next` needs time, see `FieldClickEvent.waitUntil`, the next page
+ * is shown when it is done. If it fails the page stays and shows the error.
  * The definition may get other pages at any time, e.g. depending on the
  * answers: the current page stays visible.
  */
@@ -24,6 +27,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   protected readonly elementId = getUniqueElementId()
   protected layoutController = new LayoutController(this)
+  private readonly waiting = new Waiting(this)
 
   constructor() {
     super()
@@ -54,10 +58,11 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
         this.layoutController.updateLayout(page.layout)
         const { inner, background } = boxStyles(this.layoutController)
         const { label, helpText, helpTextFormat, fields = [], layout, name } = page
-        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} style="${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
+        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style="${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
       })
       const steps = this.steps()
-      return html`<div class="container" @keydown=${this.keyDown}>${progress == "labels" ? steps : undefined}${contents}
+      return html`<div class="container" aria-busy=${ifDefined(this.waiting.active || undefined)} @keydown=${this.keyDown}>${progress == "labels" ? steps : undefined}${contents}
+        ${this.waiting.renderFailure()}
         <div part="actions" class="actions">
           <div class="start">${this.selectedIndex > 0 ? this.button("back", { text: translate("formsey.pages.back"), ...back }, this.backClicked) : undefined}</div>
           ${progress == "labels" ? undefined : steps}
@@ -135,6 +140,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   private backClicked(e: FieldClickEvent) {
     e.stopPropagation()
+    this.waiting.abort()
     this.show(this.selectedIndex - 1)
     this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "back"), this.value))
   }
@@ -142,9 +148,9 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
   private nextClicked(e: FieldClickEvent) {
     e.stopPropagation()
     const page = this.pages[this.selectedIndex]
+    this.waiting.clear()
     if (!page || page.reportValidity()) {
-      this.show(this.selectedIndex + 1)
-      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "next"), this.value))
+      this.waiting.dispatch(new FieldClickEvent(joinPath(this.path(), "next"), this.value), e, () => this.show(this.selectedIndex + 1), () => this.focusFirstError(this.pages))
     } else {
       this.focusFirstError([page])
     }
@@ -153,9 +159,10 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
   private doneClicked(e: FieldClickEvent) {
     e.stopPropagation()
     const done = this.definition?.done
+    this.waiting.clear()
     if ((done && done.buttonType == "submit") || this.reportValidity()) {
       // Submitting validates the whole form
-      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "done"), this.value))
+      this.waiting.dispatch(new FieldClickEvent(joinPath(this.path(), "done"), this.value), e, () => { }, () => this.focusFirstError(this.pages))
     } else {
       this.focusFirstError(this.pages)
     }

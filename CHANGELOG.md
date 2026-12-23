@@ -87,6 +87,23 @@
 - `table` and `picker`: `selection` of an action is the number of selected records it
   needs, e.g. `">1"` or `"1-3"`.
 - `dialogSection`: actions with `closes: false` keep the dialog open.
+- `button`: with `confirm: "click"` the button itself asks for confirmation. After the
+  first click it blinks in red, the second one starts the action. Without a second
+  click it goes back after five seconds, on Escape or when it loses the focus.
+  `confirm: true` still asks in a popup. New variable `--formsey-confirm-color`.
+- Click events have `waitUntil(promise)` for applications that need time, e.g. for a
+  request. The button shows that it is busy, a dialog stays open and closes
+  afterwards, `pages` go on afterwards. If the promise is rejected the entries are
+  kept and the reason is shown, `InvalidErrors` at the fields. The user can cancel,
+  then `signal` of the event is aborted.
+- `select`, `list` and `combobox`: options from a data source with `source` and
+  `parameters`, with progress, error and another attempt. More options are loaded
+  while scrolling and searched by the server. `reload()` asks for them again.
+- Enter in a dialog is a click on its main button, so the button asks for
+  confirmation as well.
+- A dialog that is opened again right after it was closed does not close itself
+  anymore.
+- New icon `Delete`, and styles for buttons within an input.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.

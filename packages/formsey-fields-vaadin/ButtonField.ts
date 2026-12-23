@@ -15,16 +15,19 @@ export class ButtonField extends NativeButtonField {
   }
 
   protected renderButton(): TemplateResult {
-    const { text, theme, autofocus, icon, tooltip } = this.definition!
+    const { theme, autofocus, icon } = this.definition!
+    const { text, busy, confirming } = this
     const image = resolveIcon(icon)
-    const variants = [theme == "primary" ? "primary" : "", text ? "" : "icon"].filter(Boolean).join(" ")
-    return html`<vaadin-button theme=${ifDefined(variants || undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} title=${ifDefined(tooltip)} ?autofocus=${autofocus} .disabled=${this.disabled} @click=${this.clicked} @focus=${this.focused} @blur=${this.blurred}>${image ? html`<span slot=${ifDefined(text ? "prefix" : undefined)} class="icon">${image}</span>` : undefined}${text}</vaadin-button>`
+    const variants = [theme == "primary" || confirming ? "primary" : "", confirming ? "error" : "", text ? "" : "icon"].filter(Boolean).join(" ")
+    return html`<vaadin-button theme=${ifDefined(variants || undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-busy=${ifDefined(busy || undefined)} title=${ifDefined(this.tooltip)} ?autofocus=${autofocus} .disabled=${this.disabled} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${image ? html`<span slot=${ifDefined(text ? "prefix" : undefined)} class="icon">${image}</span>` : undefined}${text}</vaadin-button>${this.renderStatus()}`
   }
 
   /** Vaadin buttons do not submit or reset a form. */
   protected clicked(e: Event) {
     super.clicked(e)
-    this.triggerForm()
+    if (!e.defaultPrevented) {
+      this.triggerForm()
+    }
   }
 
   protected focusControl(): boolean {

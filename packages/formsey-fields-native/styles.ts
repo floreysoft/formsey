@@ -278,6 +278,65 @@ export const FORM_STYLES = css`
   button:active:not([disabled])::before {
     opacity: 0.1;
   }
+  /* An input with buttons in it: the input is within a box that looks like one */
+  .input.ib {
+    display: flex;
+    align-items: center;
+    padding: 0;
+  }
+  .ib>input {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    outline: none;
+  }
+  .input.ib:has(>input:disabled) {
+    opacity: 0.5;
+  }
+  .ib>input:disabled {
+    cursor: not-allowed;
+  }
+  .ib>formsey-button button {
+    height: calc(var(--formsey-input-height, 2em) - 2px);
+    /* Within the rounded corners of the box */
+    border-radius: 0 calc(var(--formsey-border-radius, 3px) - 1px) calc(var(--formsey-border-radius, 3px) - 1px) 0;
+  }
+  .ib>formsey-button button:not(.confirming):not(:focus) {
+    background: none;
+    border-color: transparent;
+  }
+  /* Waits for the second click */
+  formsey-button button.confirming.confirming:not([disabled]) {
+    color: #ffffff;
+    background: var(--formsey-confirm-color, #b91c1c);
+    border-color: var(--formsey-confirm-color, #b91c1c);
+    animation: formsey-confirm 1s ease-in-out infinite;
+  }
+  @keyframes formsey-confirm {
+    50% {
+      background: color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 72%, #000000);
+      box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 35%, transparent);
+    }
+  }
+  /* Waits for what the click has started */
+  formsey-button button.busy:not([disabled]) {
+    cursor: progress;
+    transform: none;
+  }
+  button.primary .spinner {
+    border-color: color-mix(in srgb, currentColor 40%, transparent);
+    border-top-color: currentColor;
+  }
+  [inert] {
+    opacity: 0.6;
+    transition: opacity 0.15s ease-out;
+  }
   .b::before, button::before {
     content: "";
     position: absolute;
@@ -811,7 +870,7 @@ export const FORM_STYLES = css`
     margin: 0;
     padding: 0;
   }
-  formsey-pages>.container .steps .hint {
+  formsey-pages>.container .steps .hint, formsey-button .hint {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1553,7 +1612,7 @@ export const FORM_STYLES = css`
     --fs-rail: 1.5em;
     gap: var(--formsey-space-narrow, 8px);
   }
-  :is(formsey-table, formsey-tree) :is(.state, .failure) {
+  :is(formsey-table, formsey-tree, formsey-list, formsey-combobox) :is(.state, .failure) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1561,13 +1620,21 @@ export const FORM_STYLES = css`
     gap: var(--formsey-space-narrow, 8px);
     padding: var(--formsey-space-wide, 16px);
   }
-  :is(formsey-table, formsey-tree) .state:empty {
+  :is(formsey-table, formsey-tree) .state:empty, formsey-list .options[aria-busy]:not(:has(formsey-option)), formsey-list .options:has(~.failure):not(:has(formsey-option)) {
     display: none;
   }
-  :is(formsey-table, formsey-tree) .failure {
+  .failure {
     color: var(--formsey-error-text-color, #b91c1c);
   }
-  :is(formsey-table, formsey-tree, formsey-picker) .spinner {
+  :is(.dialog, formsey-pages>.container)>.failure {
+    padding: var(--formsey-space-narrow, 8px) var(--formsey-space-wide, 16px) 0;
+    white-space: pre-line;
+    animation: fs-fade 0.2s ease-out;
+  }
+  formsey-pages>.container>.failure {
+    padding-inline: 0;
+  }
+  .spinner {
     flex-shrink: 0;
     box-sizing: border-box;
     width: 1.25em;

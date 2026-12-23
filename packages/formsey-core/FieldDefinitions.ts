@@ -63,8 +63,12 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
 }
 
 /**
- * A button. `confirm` asks for confirmation in a popup before the click event
- * is fired, `icon` is the name of a registered icon or a template.
+ * A button. `icon` is the name of a registered icon or a template.
+ *
+ * `confirm` asks for confirmation before the click event is fired: `true` or
+ * `"popup"` in a popup, `"click"` by the button itself, which blinks in red and
+ * needs a second click. `confirmationMessage` is the question, in the second case
+ * the text of the button until then.
  */
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
@@ -74,7 +78,7 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   align?: "left" | "center"
   theme?: "default" | "primary",
   classes?: string
-  confirm?: boolean
+  confirm?: boolean | "popup" | "click"
   confirmationMessage?: string
 }
 
@@ -252,9 +256,19 @@ export interface ImagesFieldDefinition extends InputFieldDefinition {
   images: Image[]
 }
 
-/** Selects one (or with `multiselect` several) of the options. A search box is shown above `searchThreshold` options. `selectAll` adds a checkbox for all (found) options. */
+/**
+ * Selects one (or with `multiselect` several) of the options. A search box is shown above `searchThreshold` options.
+ * `selectAll` adds a checkbox for all (found) options.
+ *
+ * - `options`: the options. With a `source` they come first
+ * - `source`: name of a source registered with `registerDataSource` that returns options. It gets the entered text
+ *   as `search` if it has more options than it has returned, and `keys` to find the label of a stored value
+ * - `parameters`: handed over to the source. The options are loaded again if they change, and the value is removed
+ */
 export interface ListFieldDefinition extends InputFieldDefinition {
-  options: Option[]
+  options?: Option[]
+  source?: string | DataSource
+  parameters?: { [key: string]: any }
   max?: number
   searchThreshold?: number
   hideCheckmark?: boolean
@@ -537,7 +551,7 @@ export interface DialogSectionFieldDefinition extends PopupSectionFieldDefinitio
   height?: string
 }
 
-/** A button of a dialog. With `closes: false` it only fires its event, the dialog stays open. */
+/** A button of a dialog. With `closes: false` it only fires its event, the dialog stays open. See also `FieldClickEvent.waitUntil`. */
 export interface DialogAction extends ButtonFieldDefinition {
   closes?: boolean
 }

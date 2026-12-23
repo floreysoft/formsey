@@ -222,6 +222,9 @@ Fields for input also have:
 
 `layout` of `multipleChoice` and `checkboxes` is a word, not a layout object.
 
+`select`, `list` and `combobox` can load their options from a server with `source`
+instead of `options`, see "Options from a server" below.
+
 Options of `select`, `list` and `combobox` can have a `group`. Neighbouring options
 with the same group get a common heading: `{ "label": "Berlin", "value": "be", "group": "Germany" }`.
 
@@ -247,6 +250,30 @@ with the same group get a common heading: `{ "label": "Berlin", "value": "be", "
   "value": { "terms": true, "reminders": false, "size": "m", "found": "A poster", "days": ["mon"], "country": "de", "skills": ["cooking"], "city": "Hamburg", "align": "left", "rating": 4, "shifts": { "mon": "am" }, "pet": "cat", "language": "en-us", "timezone": "Europe/Berlin", "currency": "EUR" }
 }
 ```
+
+### Options from a server
+
+`source` is the name of a data source the application registers, `parameters` is
+handed over to it:
+`{ "type": "select", "name": "column", "label": "Column", "source": "columns", "parameters": { "sheet": "42" } }`.
+With `options` as well, those come first, e.g. `{ "label": "None", "value": "none" }`.
+
+```javascript
+registerDataSource('columns', async ({ parameters, keys, search, cursor, signal }) => {
+  const columns = await loadColumns(parameters.sheet, { signal })
+  return { items: columns.map(({ id, name }) => ({ value: id, label: name })) }
+})
+```
+
+A source with few options can always return all of them, like this one. A source
+with many returns a part of them and a `cursor` or `more: true`. Then it is asked again
+while the user scrolls, with `search` while the user types, and with `keys` for the
+labels of stored values.
+
+If `parameters` change, the options are loaded again and the value of a `select` or
+`list` is removed. To depend on another field, change them in the `change` event:
+`form.setField('1.parameters', { sheet })`. `form.findField('column').reload()` loads the
+options again and keeps the value.
 
 ### Trees
 
@@ -346,8 +373,9 @@ types display the value stored under their `name`, or their `default`.
 | `button` | A button | see below |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
-for the main action, `icon`, `tooltip`, `disabled`, `confirm: true` with
-`confirmationMessage` to ask before the action. The application handles other
+for the main action, `icon`, `tooltip`, `disabled`. `confirm` asks before the action:
+`"click"` needs a second click on the button, which blinks in red, `true` asks in a
+popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.
 
 ```json
@@ -361,6 +389,7 @@ buttons with `form.addEventListener('click', e => e.detail.name)`, so they need 
     { "type": "dateFormat", "name": "ordered", "label": "Ordered on", "dateStyle": "long" },
     { "type": "image", "url": "data:image/gif;base64,R0lGODlhAQABAAAAACw=", "alt": "Our shop", "width": "200px", "align": "center" },
     { "type": "button", "name": "delete", "text": "Delete", "confirm": true, "confirmationMessage": "Delete the order?" },
+    { "type": "button", "name": "clear", "text": "Remove all", "confirm": "click" },
     { "type": "button", "text": "Start over", "buttonType": "reset" },
     { "type": "button", "text": "Order", "buttonType": "submit", "theme": "primary" }
   ] },
@@ -438,7 +467,8 @@ A **selection** is a form with `label` and `value`:
 ```
 
 Dialogs: the action named `cancel` restores the previous answers. Every other
-action validates the dialog, closes it and fires a `click` event.
+action validates the dialog, closes it and fires a `click` event. With `"closes": false`
+it only fires the event. See "Waiting for the server" for actions that need time.
 
 ### Tables
 
@@ -626,6 +656,28 @@ Paths address nested answers: `address.city`, `guests[0].name`.
 | `submit` event | `detail.value`. Only for valid forms |
 | `change` event | `detail.name` is the path of the changed field, `detail.value` the value of the form |
 | `click` event | `detail.name` is the path of the button |
+
+### Waiting for the server
+
+A listener of `click` that needs time hands over its promise. Until then the button is
+busy, a dialog stays open and `pages` stay on their page:
+
+```javascript
+form.addEventListener('click', e => {
+  if (e.detail.name == 'account.save') e.waitUntil(save(e.detail.value, e.signal))
+})
+
+async function save(account, signal) {
+  const response = await fetch('/accounts', { method: 'POST', body: JSON.stringify(account), signal })
+  if (response.status == 409) throw new InvalidErrors([['account.address', new InvalidError('Already used')]])
+  if (!response.ok) throw new InvalidError('The account could not be saved')
+}
+```
+
+`InvalidErrors` are shown at the fields, the text of an `InvalidError` in the dialog or
+below the button. Other errors are logged, the user sees a general message. `waitUntil`
+has to be called by the listener itself, not after an `await`. If the user cancels, `signal`
+is aborted.
 
 Set `form.definition` and `form.value` to new objects to change them. Formsey does
 not notice changes inside of an object that is already set.

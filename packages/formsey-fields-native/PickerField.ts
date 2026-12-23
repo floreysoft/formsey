@@ -320,7 +320,7 @@ export class PickerField extends LabeledField<PickerFieldDefinition, Key | Key[]
       items.forEach(item => this.known.set(this.keyOf(item), item))
       this.choose(this.draft.records?.selections || [])
     } else if (this.definition?.actions?.some(({ name }) => name === action)) {
-      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), action), { folder: this.folderField?.selectedItem, items }))
+      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), action), { folder: this.folderField?.selectedItem, items }, undefined, undefined, e))
     }
   }
 }

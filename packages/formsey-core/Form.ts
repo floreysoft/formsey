@@ -256,7 +256,7 @@ export class Form extends Field<FieldDefinition, any> {
     if (e instanceof CustomEvent) {
       e.stopPropagation()
       if (e.detail?.name) {
-        this.dispatchEvent(new FieldClickEvent(e.detail.name, e.detail.value, true, e.closeable));
+        this.dispatchEvent(new FieldClickEvent(e.detail.name, e.detail.value, true, e.closeable, e));
       }
     }
   }

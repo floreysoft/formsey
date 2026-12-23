@@ -623,7 +623,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const targets: { [action: string]: number } = { start: 0, prev: start - length, next: start + length, end: last }
     const pageStart = this.pagedByButtons ? targets[e.detail.name?.split(".").pop() || ""] : undefined
     if (pageStart === undefined) {
-      this.dispatchEvent(new FieldClickEvent(e.detail.name, e.detail.value, e.bubbles, e.closeable))
+      this.dispatchEvent(new FieldClickEvent(e.detail.name, e.detail.value, e.bubbles, e.closeable, e))
     } else {
       this.pageStart = Math.max(0, pageStart)
     }
@@ -632,7 +632,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   private rowActionClicked(e: FieldClickEvent, name: string | undefined, row: Row) {
     if (e instanceof CustomEvent) {
       e.stopPropagation()
-      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), name), row.record))
+      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), name), row.record, undefined, undefined, e))
     }
   }
 

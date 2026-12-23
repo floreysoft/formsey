@@ -3,7 +3,9 @@ import { html } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './ButtonField';
+import type { ButtonField } from './ButtonField';
 import { boxStyles, transition } from './helpers';
+import { Waiting } from './Waiting';
 
 /**
  * `<formsey-dialog-section>`, field type `dialogSection`: A trigger button
@@ -13,6 +15,10 @@ import { boxStyles, transition } from './helpers';
  * event with the value and closes the dialog. Enter stands for the primary
  * action. The action `cancel` and Escape restore the previous value. Actions
  * with `closes: false` only dispatch their event.
+ *
+ * If a listener of the event needs time, see `FieldClickEvent.waitUntil`, the
+ * dialog stays open until it is done and shows an error if it fails. Meanwhile
+ * the user can still cancel.
  */
 @customField("formsey-dialog-section")
 export class DialogSectionField extends LabeledField<DialogSectionFieldDefinition, { [key: string]: any }> {
@@ -31,6 +37,7 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
   private offset: { x: number, y: number } | undefined
   private cancelValue: { [key: string]: any } | undefined
   private layoutController: LayoutController | undefined
+  private readonly waiting = new Waiting(this)
 
   private get dialog(): HTMLDialogElement | null {
     return this.renderRoot.querySelector<HTMLDialogElement>("#" + this.elementId + "-dialog")
@@ -53,11 +60,12 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
       const place = this.position ? `position:fixed;left:${this.position.left}px;top:${this.position.top}px` : ""
       const name = typeof label == "string" ? label : ariaLabel || trigger?.tooltip || (typeof trigger?.text == "string" ? trigger.text : undefined) || this.definition.name
       return html`${trigger ? createField({ library: this.library, context: this.context, settings: this.settings, definition: { ...trigger, type: trigger.type || "button", disabled: trigger.disabled || disabled } as ButtonFieldDefinition, parentPath: this.path(), errors: this.errors, clickHandler: this.triggered, invalidHandler: this.invalid }) : undefined}
-    ${this.visible ? html`<dialog class="dialogWrapper" id="${this.elementId}-dialog" aria-labelledby=${ifDefined(header ? headerId : undefined)} aria-label=${ifDefined(header ? undefined : name)} @cancel=${this.escaped} @close=${this.closed} @keydown=${this.keyDown}>
+    ${this.visible ? html`<dialog class="dialogWrapper" id="${this.elementId}-dialog" aria-labelledby=${ifDefined(header ? headerId : undefined)} aria-label=${ifDefined(header ? undefined : name)} aria-busy=${ifDefined(this.waiting.active || undefined)} @cancel=${this.escaped} @close=${this.closed} @keydown=${this.keyDown}>
       <div class="dialog" style="${place};width:${width || "auto"};${height ? `height:${height};` : ""}${outer};${background}">
         ${header ? html`<header id=${headerId} @pointerdown=${this.startDrag} @pointermove=${this.drag} @pointerup=${this.endDrag} @pointercancel=${this.endDrag}>${header}</header>` : undefined}
-        <div class="form" style=${inner}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, deferLayout: true, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>
-        ${actions?.length ? html`<footer>${actions.map(action => createField({ library: this.library, context: this.context, settings: this.settings, definition: { ...action, type: "button", buttonType: "button" } as ButtonFieldDefinition, parentPath: this.path(), clickHandler: this.actionClicked }))}</footer>` : undefined}
+        <div class="form" style=${inner} ?inert=${this.waiting.active}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, deferLayout: true, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>
+        ${this.waiting.renderFailure()}
+        ${actions?.length ? html`<footer>${actions.map(action => createField({ library: this.library, context: this.context, settings: this.settings, definition: { ...action, type: "button", buttonType: "button", disabled: action.disabled || this.blocks(action.name) } as ButtonFieldDefinition, parentPath: this.path(), clickHandler: this.actionClicked }))}</footer>` : undefined}
       </div>
     </dialog>` : undefined}`
     }
@@ -115,6 +123,7 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
 
   private hide() {
     if (this.visible) {
+      this.waiting.stop()
       // Gives the focus back to the trigger
       this.dialog?.close()
       this.visible = false
@@ -135,28 +144,42 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
 
   private actionClicked(e: FieldClickEvent) {
     e.stopPropagation()
-    this.perform(e.detail.name?.split(".").pop())
+    this.perform(e.detail.name?.split(".").pop(), e)
   }
 
-  private perform(action: string | undefined) {
+  /** While the dialog is waiting only its button and those to cancel can be used. */
+  private blocks(action: string | undefined): boolean {
+    return this.waiting.active && action != "cancel" && joinPath(this.path(), action) !== this.waiting.action
+  }
+
+  private perform(action: string | undefined, e: FieldClickEvent) {
     const name = joinPath(this.path(), action)
     if (action == "cancel") {
       this.cancel()
-    } else if (this.definition?.actions?.find(({ name }) => name === action)?.closes === false) {
-      this.dispatchEvent(new FieldClickEvent(name, this.value))
-    } else if (!this.form || this.form.reportValidity()) {
-      this.dispatchEvent(new FieldClickEvent(name, this.value))
-      this.hide()
+      return
+    }
+    if (this.waiting.active) {
+      return
+    }
+    this.waiting.clear()
+    const closes = this.definition?.actions?.find(({ name }) => name === action)?.closes !== false
+    if (!closes || !this.form || this.form.reportValidity()) {
+      this.waiting.dispatch(new FieldClickEvent(name, this.value), e, () => closes && this.hide(), () => this.focusFirstError())
     } else {
-      const invalid = [...this.errors!.keys()].find(path => this.form?.findField(path)?.valid === false)
-      if (invalid) {
-        this.form.focusField(invalid)
-      }
+      this.focusFirstError()
+    }
+  }
+
+  private focusFirstError() {
+    const invalid = [...this.errors!.keys()].find(path => this.form?.findField(path)?.valid === false)
+    if (invalid) {
+      this.form!.focusField(invalid)
     }
   }
 
   /** Restores the value from before the dialog was opened and closes it. */
   private cancel() {
+    this.waiting.abort()
     this.dropErrors(this.path())
     const changed = JSON.stringify(this.value) !== JSON.stringify(this.cancelValue)
     this.value = this.cancelValue
@@ -178,9 +201,9 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
     }
   }
 
-  /** The browser may close the dialog without asking. */
+  /** The browser may close the dialog without asking. The event comes later, the dialog may have been opened again. */
   private closed(e: Event) {
-    if (e.target === e.currentTarget && this.visible) {
+    if (e.target === this.dialog && this.visible) {
       this.cancel()
     }
   }
@@ -192,8 +215,11 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
       e.preventDefault()
       e.stopPropagation()
       const primaryAction = this.definition?.actions?.find(action => action.name && action.theme == "primary")
-      if (primaryAction && !primaryAction.disabled) {
-        this.perform(primaryAction.name)
+      if (primaryAction) {
+        // Like a click, so that the button asks for confirmation and shows that it is busy
+        const path = joinPath(this.path(), primaryAction.name)
+        const field = this.nestedFields().find(field => field.parentElement?.localName == "footer" && field.path() === path)
+        ;(field as ButtonField | undefined)?.button?.click()
       }
     }
   }

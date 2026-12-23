@@ -97,7 +97,7 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
   protected clicked(e: FieldClickEvent) {
     if (e instanceof CustomEvent) {
       e.stopPropagation()
-      this.dispatchEvent(new FieldClickEvent(e.detail?.name, e.detail?.value, e.bubbles, this))
+      this.dispatchEvent(new FieldClickEvent(e.detail?.name, e.detail?.value, e.bubbles, this, e))
     }
   }
 }

@@ -1,18 +1,45 @@
-import { ButtonFieldDefinition, createField, customField, FieldClickEvent, getLibrary, LabeledField, PopupSectionFieldDefinition, resolveIcon, translate } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, FieldClickEvent, getLibrary, LabeledField, PopupSectionFieldDefinition, resolveIcon, showFailure, translate } from '@formsey/core';
 import { html, TemplateResult } from "lit";
+import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './LabelField';
 import './PopupSectionField';
 
+/** How long the button waits for the second click. */
+const CONFIRMATION_TIME = 5000
+/** The second click of a double click does not count. */
+const DOUBLE_CLICK_TIME = 300
+
 /**
  * `<formsey-button>`, field type `button`: A button. Fires a click event with
  * its path and submits or resets the form depending on `buttonType`. With
- * `confirm` the user has to confirm the action in a popup first.
+ * `confirm` the user has to confirm the action first, in a popup or with a
+ * second click.
+ *
+ * The button shows that it is busy as long as the listeners of the event need,
+ * see `FieldClickEvent.waitUntil`, and an error if they fail.
  */
 @customField("formsey-button")
 export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   static group = true
+
+  /** The next click confirms the action. */
+  @state()
+  protected confirming = false
+
+  /** What the button is waiting for. */
+  @state()
+  protected work: Promise<unknown> | undefined
+
+  /** Why the last click has failed. */
+  @state()
+  private failure: string | undefined
+
+  private confirmationTimer: ReturnType<typeof setTimeout> | undefined
+  private confirmingSince = 0
+  /** The width before the text has changed, so that the button stays below the pointer. */
+  private width = 0
 
   /** The control. */
   get button(): HTMLElement | null {
@@ -21,7 +48,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   renderField() {
     if (this.definition) {
-      if (this.definition.confirm) {
+      if (this.definition.confirm && !this.confirmsItself) {
         return createField({ library: this.library, context: this.context, settings: this.settings, definition: this.createConfirmation(), parentPath: this.parentPath, clickHandler: this.popupClicked })
       }
       return this.renderButton()
@@ -30,9 +57,56 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   /** Renders the button itself. Overridden by other libraries. */
   protected renderButton(): TemplateResult {
-    const { text, align, theme, buttonType, autofocus, icon, tooltip } = this.definition!
+    const { align, theme, buttonType, autofocus, icon } = this.definition!
     const type = buttonType == "submit" || buttonType == "reset" ? buttonType : "button"
-    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary" })} type=${type} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} @click=${this.clicked} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(tooltip)}>${resolveIcon(icon)}${text ? html`<span>${text}</span>` : undefined}</button>`;
+    const { text, busy, confirming } = this
+    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", confirming, busy })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${busy ? html`<span class="spinner"></span>` : resolveIcon(icon)}${text ? html`<span>${text}</span>` : undefined}</button>${this.renderStatus()}`;
+  }
+
+  /** Tells screen readers that a second click is needed. */
+  protected renderStatus(): TemplateResult | undefined {
+    return this.confirmsItself ? html`<span class="hint" role="status">${this.confirming ? this.confirmation : ""}</span>` : undefined
+  }
+
+  protected renderFooter(): TemplateResult | undefined {
+    return this.failure ? html`<div class="lfet" id=${this.footerId} role="alert"><div>${this.failure}</div></div>` : super.renderFooter()
+  }
+
+  protected get describedBy(): string | undefined {
+    return this.failure ? this.footerId : super.describedBy
+  }
+
+  /** The button is waiting for the listeners of the last click. */
+  protected get busy(): boolean {
+    return !!this.work
+  }
+
+  protected get confirmsItself(): boolean {
+    return this.definition?.confirm === "click"
+  }
+
+  protected get text(): string | TemplateResult | undefined {
+    const { text, confirmationMessage } = this.definition!
+    return this.confirming && text && confirmationMessage ? confirmationMessage : text
+  }
+
+  protected get tooltip(): string | undefined {
+    return this.confirming ? this.confirmation : this.definition?.tooltip
+  }
+
+  private get confirmation(): string {
+    return this.definition?.confirmationMessage || translate("formsey.confirmAgain")
+  }
+
+  protected willUpdate() {
+    if (this.confirming && (this.disabled || !this.confirmsItself)) {
+      this.stopConfirming()
+    }
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    this.stopConfirming()
   }
 
   /** Buttons that only show an icon need a name. */
@@ -44,7 +118,81 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   /** A native submit or reset button does its work after the event has been handled. */
   protected clicked(e: Event) {
     e.stopPropagation()
-    this.dispatchEvent(new FieldClickEvent(this.path()));
+    if (this.busy || !this.confirmed()) {
+      e.preventDefault()
+    } else {
+      this.send()
+    }
+  }
+
+  /** Whether the action can start. Otherwise the button asks for a second click. */
+  private confirmed(): boolean {
+    if (!this.confirmsItself) {
+      return true
+    }
+    if (this.confirming) {
+      if (performance.now() - this.confirmingSince < DOUBLE_CLICK_TIME) {
+        return false
+      }
+      this.stopConfirming()
+      return true
+    }
+    this.width = this.button?.offsetWidth || 0
+    this.confirming = true
+    this.failure = undefined
+    this.confirmingSince = performance.now()
+    this.confirmationTimer = setTimeout(() => this.stopConfirming(), CONFIRMATION_TIME)
+    return false
+  }
+
+  private stopConfirming() {
+    clearTimeout(this.confirmationTimer)
+    this.confirming = false
+  }
+
+  protected blurred(e: Event) {
+    this.stopConfirming()
+    super.blurred(e)
+  }
+
+  protected keyDown(e: KeyboardEvent) {
+    if (!this.confirming) {
+      return
+    }
+    if (e.key == "Escape") {
+      // Does not close the dialog as well
+      e.preventDefault()
+      e.stopPropagation()
+      this.stopConfirming()
+    } else if (e.repeat) {
+      // Keeping the key pressed is no confirmation
+      e.preventDefault()
+    }
+  }
+
+  private send() {
+    this.failure = undefined
+    const event = new FieldClickEvent(this.path())
+    this.dispatchEvent(event)
+    const { pending } = event
+    if (pending) {
+      this.wait(pending)
+    }
+  }
+
+  /** Shows that the button is busy until the promise is settled, and an error if it fails. */
+  public async wait(work: Promise<unknown>) {
+    this.work = work
+    let failure: string | undefined
+    try {
+      await work
+    } catch (reason) {
+      failure = showFailure(reason)
+    }
+    if (this.work === work) {
+      this.work = undefined
+      this.failure = failure
+    }
   }
 
   /** Does what a native submit or reset button would do. */
@@ -61,7 +209,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     const { text, icon, tooltip, align, theme, disabled, confirmationMessage } = this.definition!
     return {
       type: "popupSection",
-      trigger: { type: "button", text, icon, tooltip, align, theme, disabled, ariaLabel: this.accessibleName },
+      trigger: { type: "button", text, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
       fields: [
         { type: "label", default: confirmationMessage || translate("formsey.confirmQuestion") },
         { type: "button", icon: "Checkmark", name: "confirm", tooltip: translate("formsey.confirm") } as ButtonFieldDefinition,
@@ -81,7 +229,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     }
     e.closeable.close(e)
     if (e.detail.name?.split('.').pop() == "confirm") {
-      this.dispatchEvent(new FieldClickEvent(this.path()));
+      this.send()
       this.triggerForm()
     }
   }

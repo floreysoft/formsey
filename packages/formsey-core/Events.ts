@@ -36,16 +36,61 @@ export class FieldChangeEvent<T> extends CustomEvent<{ name: string, value: T }>
   }
 }
 
+/** What the listeners of a click are doing. Shared by all events that stand for the same click. */
+interface ClickTask {
+  work: Promise<unknown>[]
+  controller: AbortController
+  /** Listeners can only add work while the event is dispatched. */
+  closed: boolean
+}
+
 /**
  * A button (or another clickable field) has been activated.
  * `closeable` is set when the click came from inside a popup or dialog.
+ *
+ * A listener that needs time, e.g. for a request, hands over its promise with
+ * {@link FieldClickEvent.waitUntil}. Fields that pass on the click of another
+ * one create the event with this one as `origin`.
  */
 export class FieldClickEvent extends CustomEvent<{ name?: string, value: any, closeable? : Closeable}> {
   closeable?: Closeable;
+  private readonly task: ClickTask
 
-  constructor(name: string | undefined, value?: any, bubbles?: boolean, closeable?: Closeable) {
+  constructor(name: string | undefined, value?: any, bubbles?: boolean, closeable?: Closeable, origin?: FieldClickEvent) {
       super("click", { bubbles, composed: bubbles, detail: { name, value } });
       this.closeable = closeable
+      this.task = origin?.task ?? { work: [], controller: new AbortController(), closed: false }
+  }
+
+  /**
+   * Shows that something is happening until the promise is settled. A dialog
+   * stays open and closes afterwards, a wizard goes on afterwards.
+   *
+   * If the promise is rejected the user can try again and sees why: reject it
+   * with a text or an `InvalidError`, or with `InvalidErrors` for single fields.
+   * Everything else is a technical error, which is logged and shown as a general message.
+   */
+  public waitUntil(work: Promise<unknown>) {
+    if (this.task.closed) {
+      throw new Error("waitUntil has to be called by the listener itself, not later")
+    }
+    this.task.work.push(work)
+  }
+
+  /** Aborted if the user does not want to wait any longer, e.g. for `fetch`. */
+  public get signal(): AbortSignal {
+    return this.task.controller.signal
+  }
+
+  /** For the field that has dispatched the event: what it has to wait for, undefined if there is nothing. */
+  public get pending(): Promise<unknown> | undefined {
+    this.task.closed = true
+    return this.task.work.length > 0 ? Promise.all(this.task.work) : undefined
+  }
+
+  /** Tells the listeners that the user does not wait any longer. */
+  public abort() {
+    this.task.controller.abort()
   }
 }
 

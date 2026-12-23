@@ -1,18 +1,19 @@
 import { CheckboxFieldDefinition, createField, customField, FieldChangeEvent, FieldInputEvent, getLibrary, LabeledField, ListFieldDefinition, Option, StringFieldDefinition, translate } from '@formsey/core';
-import { html } from "lit";
+import { html, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './CheckboxField';
-import { optionLabel, optionMatches, optionValue, renderOptions } from './helpers';
+import { optionLabel, optionValue, renderOptions } from './helpers';
 import './OptionField';
 import type { OptionField } from './OptionField';
+import { OptionSource } from './OptionSource';
 import './SearchField';
 
 /**
  * `<formsey-list>`, field type `list`: A list of options with keyboard
  * navigation, optional search box and multi selection. The value is the
  * selected value or, with `multiselect`, an array. `selectAll` selects all options
- * that match the search.
+ * that match the search. With a `source` the options are loaded from the server.
  */
 @customField("formsey-list")
 export class ListField extends LabeledField<ListFieldDefinition, string | string[]> {
@@ -30,10 +31,38 @@ export class ListField extends LabeledField<ListFieldDefinition, string | string
     return Array.isArray(this.value) ? this.value : this.value === undefined || this.value === null ? [] : [this.value]
   }
 
+  private readonly source = new OptionSource(this)
+
   /** The options that match the search. */
   private get matchingOptions(): Option[] {
-    const query = this.query ?? this.definition?.query
-    return (this.definition?.options || []).filter(option => optionMatches(option, query)).slice(0, this.definition?.max || undefined)
+    return this.source.matching(this.query ?? this.definition?.query, this.definition?.max)
+  }
+
+  /** The option with a value, undefined if it has not been loaded yet. */
+  public findOption(value: string): Option | undefined {
+    return this.source.find(value)
+  }
+
+  /** Asks the source for the options again. Keeps the value. */
+  public reload() {
+    this.source.reset()
+  }
+
+  protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
+    if (this.definition) {
+      if (this.source.update(this.definition) && !changedProperties.has("value") && !this.isEmpty()) {
+        // The user must not go on with an option that does not exist anymore
+        this.updateComplete.then(() => this.commit(undefined))
+      }
+      this.source.request(this.query ?? this.definition.query)
+    }
+  }
+
+  protected updated() {
+    const options = this.optionFields
+    const { max } = this.definition || {}
+    this.source.observe(max && options.length >= max ? undefined : options[options.length - 1])
   }
 
   private get optionFields(): OptionField[] {
@@ -42,15 +71,15 @@ export class ListField extends LabeledField<ListFieldDefinition, string | string
 
   renderField() {
     if (this.definition) {
-      const { options, searchThreshold, multiselect, selectAll, hideCheckmark, label } = this.definition
-      const search = searchThreshold !== undefined && (options?.length || 0) > searchThreshold ? html`<div class="search" @keydown=${this.searchKeyDown}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off", disabled: this.locked } as StringFieldDefinition, value: this.query, parentPath: this.path(), inputHandler: this.search, changeHandler: this.search })}</div>` : undefined
+      const { searchThreshold, multiselect, selectAll, hideCheckmark, label } = this.definition
+      const search = this.source.searchable(searchThreshold) ? html`<div class="search" @keydown=${this.searchKeyDown}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off", disabled: this.locked } as StringFieldDefinition, value: this.query, parentPath: this.path(), inputHandler: this.search, changeHandler: this.search })}</div>` : undefined
       const matches = this.matchingOptions
       const selected = this.selected
       const values = matches.map(optionValue)
       const current = [this.current, ...selected].find(value => value !== undefined && values.includes(value)) ?? values[0]
       const count = values.filter(value => selected.includes(value)).length
       const all = multiselect && selectAll && values.length > 1 ? html`<div class="all">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "checkbox", controlLabel: translate("formsey.selectAll"), indeterminate: count > 0 && count < values.length, disabled: this.locked } as CheckboxFieldDefinition, value: count == values.length, parentPath: this.path(), inputHandler: (e: Event) => e.stopPropagation(), changeHandler: (e: FieldChangeEvent<boolean>) => this.toggleAll(e, values) })}</div>` : undefined
-      return html`${search}${all}<div class="options" role="listbox" id=${this.controlId} aria-labelledby=${ifDefined(label ? this.labelId : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} aria-disabled=${ifDefined(this.locked || undefined)} aria-multiselectable=${ifDefined(multiselect || undefined)} @keydown=${this.keyDown}>${renderOptions(matches, this.controlId, (option, i) => html`<formsey-option passive ?hideCheckmark=${hideCheckmark} .disabled=${this.locked} .tabbable=${values[i] === current} .query=${this.query ?? this.definition?.query ?? ""} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${selected.includes(values[i])} .parentPath=${this.path()} @focusin=${() => this.current = values[i]} @change=${(e: Event) => this.select(e, values[i])}></formsey-option>`)}</div>${matches.length == 0 ? html`<div class="empty" role="status">${translate("formsey.noResults")}</div>` : undefined}`;
+      return html`${search}${all}<div class="options" role="listbox" id=${this.controlId} aria-labelledby=${ifDefined(label ? this.labelId : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} aria-disabled=${ifDefined(this.locked || undefined)} aria-multiselectable=${ifDefined(multiselect || undefined)} aria-busy=${ifDefined(this.source.loading || undefined)} @keydown=${this.keyDown}>${renderOptions(matches, this.controlId, (option, i) => html`<formsey-option passive ?hideCheckmark=${hideCheckmark} .disabled=${this.locked} .tabbable=${values[i] === current} .query=${this.query ?? this.definition?.query ?? ""} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${selected.includes(values[i])} .parentPath=${this.path()} @focusin=${() => this.current = values[i]} @change=${(e: Event) => this.select(e, values[i])}></formsey-option>`)}</div>${this.source.render() ?? (matches.length == 0 ? html`<div class="empty" role="status">${translate(this.definition.source && !this.query ? "formsey.records.empty" : "formsey.noResults")}</div>` : undefined)}`;
     }
   }
 
@@ -122,7 +151,7 @@ export class ListField extends LabeledField<ListFieldDefinition, string | string
       // Never submits the form
       e.preventDefault()
       e.stopPropagation()
-      const match = this.query ? this.matchingOptions[0] : undefined
+      const match = this.query && !this.source.searching ? this.matchingOptions[0] : undefined
       if (match && !this.definition?.multiselect) {
         this.select(e, optionValue(match))
       }
