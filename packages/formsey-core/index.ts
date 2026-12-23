@@ -19,6 +19,7 @@ export * from './FieldDefinitions';
 export * from './Form';
 export * from './FormField';
 export { FormNavigator } from './FormNavigator';
+export { cleanHtml, renderHelpText } from './HelpText';
 export * from './InvalidEvent';
 export { LabeledField } from './LabeledField';
 export { LayoutController } from './LayoutController';

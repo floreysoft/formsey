@@ -3,6 +3,7 @@ import { expect, waitUntil } from "@open-wc/testing";
 import "../index";
 import type { TableField } from "../index";
 import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
+import { selectionFits } from "../records";
 
 const NAMES = Array.from({ length: 60 }, (_, i) => ({ id: "f" + i, name: "File " + i, owner: i % 2 ? "Ada" : "Charles", day: i < 5 ? "Today" : "Earlier" }))
 let queries: DataQuery[] = []
@@ -318,5 +319,36 @@ describe("readonly table", () => {
     await settled(form)
     expect(form.value).to.deep.equal({ x: { selections: ["f1"] } })
     expect(find(form, "x").querySelector("input")).to.be.null
+  })
+})
+
+describe("rules for the number of selected records", () => {
+  it("compare the number", () => {
+    const fitting = (rule?: boolean | string) => [0, 1, 2, 3, 4].filter(count => selectionFits(rule, count))
+    expect(fitting()).to.deep.equal([0, 1, 2, 3, 4])
+    expect(fitting(true)).to.deep.equal([1, 2, 3, 4])
+    expect(fitting("2")).to.deep.equal([2])
+    expect(fitting(">1")).to.deep.equal([2, 3, 4])
+    expect(fitting("<2")).to.deep.equal([0, 1])
+    expect(fitting("1-3")).to.deep.equal([1, 2, 3])
+    expect(fitting("%2")).to.deep.equal([0, 2, 4])
+    expect(fitting("many"), "not a rule").to.deep.equal([1, 2, 3, 4])
+  })
+
+  it("lock the buttons of a table", async () => {
+    const dialog = (name: string, selection?: string) => ({ type: "dialogSection", name, selection, trigger: { text: name }, fields: [{ type: "label" }], actions: [{ name: "ok", text: "OK" }] })
+    const form = await createForm([{
+      type: "table", name: "t", label: "T", mode: "readonly", selectable: true, multiselect: true, items: [{ id: "a", label: "A" }, { id: "b", label: "B" }],
+      actions: [{ type: "button", name: "new", text: "new" }, { type: "button", name: "two", text: "two", selection: "2" }], selections: [dialog("any"), dialog("several", ">1")]
+    }])
+    const usable = () => [...find(form, "t").querySelectorAll<HTMLButtonElement>(".footer button")].filter(button => !button.disabled).map(button => button.textContent!.trim())
+    expect(usable()).to.deep.equal(["new"])
+    form.value = { t: { selections: ["a"] } }
+    await settled(form)
+    expect(usable()).to.deep.equal(["any", "new"])
+    form.value = { t: { selections: ["a", "b"] } }
+    await settled(form)
+    expect(usable()).to.deep.equal(["any", "several", "new", "two"])
+    await accessible(form)
   })
 })

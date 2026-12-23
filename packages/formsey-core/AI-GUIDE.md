@@ -118,6 +118,7 @@ In a page:
 | `name` | Key of the answer in the value |
 | `label` | Shown above the field |
 | `helpText` | Shown below the field |
+| `helpTextFormat` | `"html"` shows links and simple formatting (`<a>`, `<b>`, `<i>`, `<br>`, lists) in `helpText`, everything else is removed. Without it `helpText` is plain text |
 | `ariaLabel` | Name for screen readers if there is no `label` |
 | `default` | Initial value, in the format of the value of the field |
 
@@ -205,9 +206,9 @@ Fields for input also have:
 | `checkbox` | `true` or `false` | `controlLabel`: the text next to the box. `label` is the heading above and can be left out |
 | `switch` | `true` or `false` | `controlLabel` |
 | `multipleChoice` | `"red"` | `options`, `layout` (`"vertical"` or `"horizontal"`), `other: true` adds a free text |
-| `checkboxes` | `["red", "blue"]` | `options`, `layout`, `other` |
+| `checkboxes` | `["red", "blue"]` | `options`, `layout`, `other`, `selectAll` (a checkbox for all options) |
 | `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
-| `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
+| `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `selectAll` (with `multiselect`), `hideCheckmark`. Always open, takes more room than `select` |
 | `tree` | `"id"` of the selected item | `items` (`[{ "id", "label", "icon", "children" }]`) or `source`, `preselect`, `height`. See "Trees" below |
 | `picker` | `"id"`, with `multiselect` `["id"]` | `source` or `items`, `fields`, `layout`, `folders`, `actions`, `title`. See "Pickers" below |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
@@ -220,6 +221,9 @@ Fields for input also have:
 | `currency` | `"EUR"` | No `options` |
 
 `layout` of `multipleChoice` and `checkboxes` is a word, not a layout object.
+
+Options of `select`, `list` and `combobox` can have a `group`. Neighbouring options
+with the same group get a common heading: `{ "label": "Berlin", "value": "be", "group": "Germany" }`.
 
 ```json
 {
@@ -337,7 +341,7 @@ types display the value stored under their `name`, or their `default`.
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
 | `image` | A picture | `url` (required), `alt`, `width`, `align` |
 | `youtube` | A video | `url` (required), `width`, `align` |
-| `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`), `align` |
+| `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
 | `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |
 | `button` | A button | see below |
 
@@ -376,8 +380,8 @@ All containers can be nested in each other. `layout` is explained below.
 |------|-------|----------------|
 | `form` | with a name `{ ... }` | `fields`, `layout`. Groups fields, `label` is the heading |
 | `panel` | with a name `{ ... }` | `fields`, `layout`, `icon`. A group with a header |
-| `optionalSection` | with a name `{ ... }`, or nothing while it is off | `control` (`"checkbox"` or `"switch"`), `controlLabel`, `fields`, `layout` |
-| `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected |
+| `optionalSection` | with a name `{ ... }`, or nothing while it is off. With `off` always `{ "on": true, ... }` | `control` (`"checkbox"` or `"switch"`), `controlLabel`, `fields`, `layout`, `off` (`{ "fields": [...], "layout": ... }` shown while it is off), `key` (of the state, default `"on"`) |
+| `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected unless `preselect` is `false`. `keepValues` keeps what was entered for the other selections |
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false` |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
 | `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |

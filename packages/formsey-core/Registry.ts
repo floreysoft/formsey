@@ -58,6 +58,7 @@ export interface Resources<D extends FieldDefinition, V> {
  * - `template`: creates the template that renders the field
  * - `focusable`: false for fields that cannot receive focus (default: true)
  * - `nestedFields`: returns the fields contained in a container field
+ * - `valueFields`: returns the fields the value has entries of, if there are more than the `nestedFields` that are shown
  * - `valueKeys`: keys the field adds to its value besides its nested fields
  * - `migrateDefinition` / `migrateValue`: upgrade data saved by older versions
  */
@@ -68,6 +69,7 @@ export interface Component<D extends FieldDefinition, V> {
   module?: string,
   focusable?: boolean
   nestedFields?: (definition: D, value: V) => FieldDefinition[]
+  valueFields?: (definition: D, value: V) => FieldDefinition[]
   valueKeys?: string[]
   migrateDefinition?(from: number, definition: D) : D
   migrateValue?(from: number, value: V) : V

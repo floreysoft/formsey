@@ -53,8 +53,8 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
       const contents = pages.map((page, index) => {
         this.layoutController.updateLayout(page.layout)
         const { inner, background } = boxStyles(this.layoutController)
-        const { label, helpText, fields = [], layout, name } = page
-        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} style="${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", label, helpText, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
+        const { label, helpText, helpTextFormat, fields = [], layout, name } = page
+        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} style="${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
       })
       const steps = this.steps()
       return html`<div class="container" @keydown=${this.keyDown}>${progress == "labels" ? steps : undefined}${contents}

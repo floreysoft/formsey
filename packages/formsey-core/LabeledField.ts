@@ -1,6 +1,7 @@
 import { html, TemplateResult } from "lit";
 import { classMap } from 'lit/directives/class-map.js';
 import { Field } from './Field';
+import { renderHelpText } from './HelpText';
 import type { FieldDefinition, InputFieldDefinition } from './FieldDefinitions';
 import { getUniqueElementId, translate } from './Registry';
 
@@ -89,7 +90,7 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
     if (message) {
       return html`<div class="lfet" id=${this.footerId} role="alert"><div>${message}</div></div>`
     }
-    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}><div>${this.definition.helpText}</div></div>` : undefined
+    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}><div>${renderHelpText(this.definition)}</div></div>` : undefined
   }
 
   /** Whether the value counts as missing for `required`. */

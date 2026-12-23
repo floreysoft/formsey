@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate } from '@formsey/core';
+import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate } from '@formsey/core';
 import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -10,7 +10,7 @@ import './DateFormatField';
 import './DialogSectionField';
 import { boxStyles, cssSize, optionLabel, optionValue } from './helpers';
 import { PageLoader } from './PageLoader';
-import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, SortDirection, sortOrder, tableLayout, visibleColumns, recordIcon } from './records';
+import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, selectionFits, SortDirection, sortOrder, tableLayout, visibleColumns, recordIcon } from './records';
 import './SearchField';
 import { Sorter } from './Sorter';
 
@@ -330,7 +330,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   private renderHeaderCell({ column, field }: FieldColumn): TemplateResult {
     const direction = this.sorting?.name === field.name ? this.sorting?.direction : undefined
-    const title = typeof field.helpText == "string" ? field.helpText : undefined
+    const title = typeof field.helpText != "string" ? undefined : field.helpTextFormat == "html" ? cleanHtml(field.helpText).textContent || undefined : field.helpText
     if (!field.label && !column.sortable) {
       return html`<div class="cell" role=${this.editing ? "cell" : "gridcell"}></div>`
     }
@@ -438,7 +438,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const { actions = [], selections = [], addRows, max = Infinity, source } = this.definition!
     const count = this.selected.length
     const addable = this.editing && addRows && (!!source || this.data.length + this.givenCount < max)
-    const fields: FieldDefinition[] = [...selections.map(action => this.createSelectionAction(action, count)), ...actions]
+    const fields: FieldDefinition[] = [...selections.map(action => this.createSelectionAction(action, count)), ...actions.map(action => this.applyRule(action, count))]
     const length = this.pageLength || 0
     const more = this.loader.more || this.loader.loading
     const first = start == 0, last = start + length >= rowCount && !more
@@ -454,14 +454,23 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     </div>` : undefined
   }
 
+  /** Disables a button as long as the number of selected rows does not fit. */
+  private applyRule<A extends ButtonFieldDefinition | DialogSectionFieldDefinition>(action: A & SelectionRule, count: number): A {
+    if (selectionFits(action.selection, count)) {
+      return action
+    }
+    const { trigger } = action as DialogSectionFieldDefinition
+    return trigger ? { ...action, trigger: { ...trigger, disabled: true } } : { ...action, disabled: true }
+  }
+
   /** Disables the action without a selection and asks for confirmation otherwise. */
-  private createSelectionAction(action: DialogSectionFieldDefinition, count: number): FieldDefinition {
+  private createSelectionAction(action: DialogSectionFieldDefinition & SelectionRule, count: number): FieldDefinition {
     const name = action.trigger?.tooltip || (typeof action.trigger?.text == "string" ? action.trigger.text : action.name) || ""
     const [question, ...fields] = action.fields?.length ? action.fields : [{ type: "label" }]
     const message = translate("formsey.table.confirm", { action: name, count })
     return {
       ...action,
-      trigger: action.trigger && { ...action.trigger, disabled: count == 0 },
+      trigger: action.trigger && { ...action.trigger, disabled: action.trigger.disabled || !selectionFits(action.selection ?? true, count) },
       fields: [{ ...question, default: question.default ?? (question.type == "markdown" ? message : message.replaceAll("*", "")) }, ...fields]
     } as DialogSectionFieldDefinition
   }

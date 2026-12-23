@@ -30,10 +30,10 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
     return this.definition?.selections?.find(selection => optionValue(selection) === this.value?.[this.key])
   }
 
-  /** The first selection is active until the user chooses another one. */
+  /** The first selection is active until the user chooses another one, unless `preselect` is `false`. */
   protected applyDefault() {
     super.applyDefault()
-    const first = this.definition?.selections?.[0]
+    const first = this.definition?.preselect === false ? undefined : this.definition?.selections?.[0]
     if (first && this.value?.[this.key] === undefined) {
       this.value = { ...clone(first.default), ...this.value, [this.key]: optionValue(first) }
       this.publish()
@@ -52,9 +52,14 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
   }
 
   renderField() {
-    const { selections, control, disabled, readonly, label } = this.definition!
+    const { selections, control, disabled, readonly, required, customValidity, label } = this.definition!
     const options = selections?.map(selection => ({ label: selection.label, value: optionValue(selection), icon: selection.icon }))
-    return createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: control || "select", name: this.key, ariaLabel: typeof label == "string" ? label : this.accessibleName, options, disabled, readonly } as ListFieldDefinition, value: this.value?.[this.key], parentPath: this.path(), errors: this.errors, changeHandler: this.selectionChanged, inputHandler: this.selectionChanged, invalidHandler: this.invalid })
+    return createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: control || "select", name: this.key, ariaLabel: typeof label == "string" ? label : this.accessibleName, options, disabled, readonly, required, customValidity } as ListFieldDefinition, value: this.value?.[this.key], parentPath: this.path(), errors: this.errors, changeHandler: this.selectionChanged, inputHandler: this.selectionChanged, invalidHandler: this.invalid })
+  }
+
+  /** The selection control reports itself if nothing has been selected. */
+  protected isEmpty(): boolean {
+    return false
   }
 
   protected async selectionChanged(e: FieldChangeEvent<string>) {
@@ -66,7 +71,9 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
       const height = section?.offsetHeight
       this.dropErrors(this.path())
       // A named section starts over, otherwise the values belong to the enclosing form
-      this.value = { ...this.definition?.name ? undefined : this.value, ...clone(selection.default), [this.key]: value }
+      this.value = this.definition?.keepValues ?
+        { ...clone(selection.default), ...this.value, [this.key]: value } :
+        { ...this.definition?.name ? undefined : this.value, ...clone(selection.default), [this.key]: value }
       this.publish()
       await this.updateComplete
       if (section && height !== undefined) {
@@ -89,17 +96,22 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
   }
 }
 
+/** The fields of a selection, with a name they are nested in a form. */
+function selectionFields(selection: Selection): FieldDefinition[] {
+  return selection.name ? [{ ...selection, type: "form" } as FieldDefinition] : selection.fields || []
+}
+
+function nestedFields(definition: SelectableSectionFieldDefinition, value: any): FieldDefinition[] {
+  const key = definition.key || DEFAULT_KEY
+  const fields: FieldDefinition[] = [{ name: key, type: "string" }]
+  // The first selection is active as long as the value does not contain one
+  const selection = value?.[key] === undefined && definition.preselect !== false ? definition.selections?.[0] : definition.selections?.find(selection => optionValue(selection) === value?.[key])
+  return selection ? [...fields, ...selectionFields(selection)] : fields
+}
+
 getLibrary("native").registerField("selectableSection", "formsey-selectable-section", "@formsey/fields-native/SelectableSectionField", {
-  nestedFields: (definition: SelectableSectionFieldDefinition, value: any) => {
-    const key = definition.key || DEFAULT_KEY
-    const fields: FieldDefinition[] = [{ name: key, type: "string" }]
-    // The first selection is active as long as the value does not contain one
-    const selection = value?.[key] === undefined ? definition.selections?.[0] : definition.selections?.find(selection => optionValue(selection) === value[key])
-    if (selection?.name) {
-      fields.push({ ...selection, type: "form" })
-    } else if (selection?.fields) {
-      fields.push(...selection.fields)
-    }
-    return fields
-  }
+  nestedFields,
+  // The values of the other selections are kept as well
+  valueFields: (definition: SelectableSectionFieldDefinition, value: any) => definition.keepValues ?
+    [{ name: definition.key || DEFAULT_KEY, type: "string" }, ...(definition.selections || []).flatMap(selectionFields)] : nestedFields(definition, value)
 })

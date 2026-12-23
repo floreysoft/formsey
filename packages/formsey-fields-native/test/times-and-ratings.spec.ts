@@ -1,5 +1,5 @@
 import type { Form } from "@formsey/core";
-import { expect } from "@open-wc/testing";
+import { expect, waitUntil } from "@open-wc/testing";
 import "../index";
 import { accessible, createForm, find, OPTIONS, query, settled, type } from "./helpers";
 
@@ -179,5 +179,32 @@ describe("iframe", () => {
     expect(frames[0].title).to.equal("Page")
     expect(frames[0].style.width).to.equal("200px")
     expect(frames[0].style.marginLeft).to.equal("auto")
+  })
+
+  it("is as high as its content, if the browser may tell it", async () => {
+    const url = URL.createObjectURL(new Blob(["<!DOCTYPE html><body style='margin:0'><div style='height:420px'></div>"], { type: "text/html" }))
+    // Pages of the same server only, a blob is one
+    const form = await createForm([{ type: "iframe", label: "Page", url: "about.html", height: "auto" }])
+    const field = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<any>("formsey-iframe")!
+    const frame = field.querySelector("iframe") as HTMLIFrameElement
+    frame.src = url
+    await waitUntil(() => frame.offsetHeight == 420, "height of the content")
+    frame.contentDocument!.querySelector("div")!.style.height = "100px"
+    await waitUntil(() => frame.offsetHeight == 100, "smaller content")
+    URL.revokeObjectURL(url)
+  })
+
+  it("has the default height if the page is not readable", async () => {
+    const form = await createForm([{ type: "iframe", label: "Page", url: "about.html", height: "auto" }])
+    const field = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<any>("formsey-iframe")!
+    const frame = field.querySelector("iframe") as HTMLIFrameElement
+    // A sandbox makes it a page of another server
+    frame.setAttribute("sandbox", "")
+    let loaded = false
+    frame.addEventListener("load", () => loaded = true)
+    frame.src = "about.html?2"
+    await waitUntil(() => loaded)
+    await settled(form)
+    expect(frame.offsetHeight).to.equal(300)
   })
 })

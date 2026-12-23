@@ -73,6 +73,19 @@
 - `range` is as wide as the other inputs and its outline is aligned with theirs. It
   had a fixed width and was cut off in narrow columns.
 - `color`: the dot is in the middle of the input.
+- `checkbox`: `indeterminate` is shown as a line. It looked like an empty box.
+- `checkboxes` and `list` with `multiselect`: `selectAll` adds a checkbox for all
+  options. In a list it selects the options that have been found.
+- `list`, `select` and `combobox`: options with a `group` get a heading.
+- `helpTextFormat: "html"` shows links and simple formatting in help texts.
+  Everything else is removed, links open in a new tab.
+- `iframe`: `height: "auto"` makes it as high as its content, if the page is on the
+  same server.
+- `optionalSection`: `off` is another form that is shown while the section is off.
+- `selectableSection`: `preselect: false` starts without a selection, `keepValues`
+  keeps the values of the other selections.
+- `table` and `picker`: `selection` of an action is the number of selected records it
+  needs, e.g. `">1"` or `"1-3"`.
 - `dialogSection`: actions with `closes: false` keep the dialog open.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to

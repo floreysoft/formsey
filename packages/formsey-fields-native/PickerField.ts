@@ -7,7 +7,7 @@ import './DialogSectionField';
 import type { DialogSectionField } from './DialogSectionField';
 import { cssSize } from './helpers';
 import { PageLoader } from './PageLoader';
-import { recordIcon, tableLayout } from './records';
+import { recordIcon, selectionFits, tableLayout } from './records';
 import './TableField';
 import type { TableField } from './TableField';
 import './TreeField';
@@ -242,8 +242,8 @@ export class PickerField extends LabeledField<PickerFieldDefinition, Key | Key[]
   private get dialogDefinition(): DialogSectionFieldDefinition {
     const { title, label, folders, multiselect, actions = [], width, dialogLayout } = this.definition!
     const { selections } = this.draft.records || {}
-    const nothing = !selections?.length
-    const extra = actions.map(({ selection, ...action }) => ({ ...action, type: "button", closes: false, disabled: action.disabled || !!selection && nothing }))
+    const count = selections?.length || 0, nothing = count == 0
+    const extra = actions.map(({ selection, ...action }) => ({ ...action, type: "button", closes: false, disabled: action.disabled || !selectionFits(selection, count) }))
     return {
       type: "dialogSection",
       name: DIALOG,

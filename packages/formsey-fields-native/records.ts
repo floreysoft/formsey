@@ -69,3 +69,25 @@ export function rowButtons(actions: ButtonFieldDefinition[] | undefined, record:
     return [{ ...button, disabled: button.disabled || disabled } as ButtonFieldDefinition]
   })
 }
+
+/** Whether a button with this rule can be used while `count` records are selected, see `SelectionRule`. */
+export function selectionFits(rule: boolean | string | undefined, count: number): boolean {
+  if (typeof rule != "string") {
+    return !rule || count > 0
+  }
+  const [, operator, first, last] = rule.match(/^\s*([<>%]?)\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/) || []
+  const number = Number(first)
+  switch (first === undefined ? undefined : operator) {
+    case ">":
+      return count > number
+    case "<":
+      return count < number
+    case "%":
+      return number > 0 && count % number == 0
+    case "":
+      return last === undefined ? count == number : count >= number && count <= Number(last)
+    default:
+      // Not a rule: better than a button that does something with nothing
+      return count > 0
+  }
+}

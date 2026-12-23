@@ -13,7 +13,8 @@ export interface Definition {
  *
  * - `name`: key of the value within the enclosing form. Fields without a name do not contribute a value.
  * - `label`: shown above the field
- * - `helpText`: shown below the field
+ * - `helpText`: shown below the field. With `helpTextFormat: "html"` links and simple formatting are shown,
+ *   everything else is removed
  * - `ariaLabel`: name for assistive technology if there is no visible label
  * - `default`: initial value
  */
@@ -21,6 +22,7 @@ export interface FieldDefinition extends Definition {
   name?: string
   label?: string | TemplateResult
   helpText?: string | TemplateResult
+  helpTextFormat?: "text" | "html"
   ariaLabel?: string
   default?: any
 }
@@ -89,7 +91,11 @@ export interface YouTubeFieldDefinition extends FieldDefinition {
   align?: string
 }
 
-/** Embeds another page. `url` has to be a web address, `label` or `ariaLabel` describe the page. */
+/**
+ * Embeds another page. `url` has to be a web address, `label` or `ariaLabel` describe the page.
+ * With `height: "auto"` it is as high as its content. The browser only tells the height of pages of the same
+ * server, others have the default height.
+ */
 export interface IframeFieldDefinition extends FieldDefinition {
   url: string
   width?: string
@@ -220,11 +226,15 @@ export interface ScaleFieldDefinition extends InputFieldDefinition {
   maxLabel?: string
 }
 
-/** A choice of a list, select, checkboxes or multiple choice field. */
+/**
+ * A choice of a list, select, checkboxes or multiple choice field. In `list`, `select` and `combobox`
+ * neighbouring options with the same `group` get a common heading.
+ */
 export interface Option {
   label: string
   value: string
   icon?: TemplateResult | string
+  group?: string
 }
 
 export interface Image {
@@ -242,13 +252,14 @@ export interface ImagesFieldDefinition extends InputFieldDefinition {
   images: Image[]
 }
 
-/** Selects one (or with `multiselect` several) of the options. A search box is shown above `searchThreshold` options. */
+/** Selects one (or with `multiselect` several) of the options. A search box is shown above `searchThreshold` options. `selectAll` adds a checkbox for all (found) options. */
 export interface ListFieldDefinition extends InputFieldDefinition {
   options: Option[]
   max?: number
   searchThreshold?: number
   hideCheckmark?: boolean
   multiselect?: boolean
+  selectAll?: boolean
   query?: string
 }
 
@@ -339,11 +350,12 @@ export interface TreeFieldDefinition extends InputFieldDefinition {
   emptyText?: string
 }
 
-/** Selects any number of the options. `other` adds a free text choice. */
+/** Selects any number of the options. `other` adds a free text choice, `selectAll` a checkbox for all options. */
 export interface CheckboxesFieldDefinition extends InputFieldDefinition {
   options: Option[]
   layout?: "horizontal" | "vertical"
   other?: boolean
+  selectAll?: boolean
 }
 
 /**
@@ -388,12 +400,17 @@ export interface Selection extends FormDefinition {
 /**
  * Shows one of several forms depending on a selection. The selected value is
  * stored in the value of the section under `key`.
+ *
+ * - `preselect`: `false` if nothing is selected at first. With `required` the user has to choose
+ * - `keepValues`: the value also has what has been entered for the other selections
  */
 export interface SelectableSectionFieldDefinition extends InputFieldDefinition {
   selections: Selection[]
   control?: "list" | "multipleChoice" | "select"
   key?: string,
   layout?: ResponsiveLayout
+  preselect?: boolean
+  keepValues?: boolean
 }
 /** Shows one of several forms in tabs. */
 export interface TabsFieldDefinition extends InputFieldDefinition {
@@ -461,7 +478,7 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * - `paging`: `scroll` shows more rows at the end, `buttons` one page at a time. By default `scroll` with a `source`
  * - `height`: the table scrolls in a box of this height, otherwise with the page
  * - `rowActions`: buttons in each row. `rowActions` of a record changes them
- * - `actions`: buttons below the table, `selections` the ones for the selected rows
+ * - `actions`: buttons below the table, `selections` the ones for the selected rows. See {@link SelectionRule}
  */
 export interface TableFieldDefinition extends InputFieldDefinition {
   mode?: "edit" | "readonly"
@@ -486,16 +503,23 @@ export interface TableFieldDefinition extends InputFieldDefinition {
   height?: string
   emptyText?: string
   rowActions?: ButtonFieldDefinition[]
-  actions?: (ButtonFieldDefinition | DialogSectionFieldDefinition)[]
-  selections?: DialogSectionFieldDefinition[]
+  actions?: ((ButtonFieldDefinition | DialogSectionFieldDefinition) & SelectionRule)[]
+  selections?: (DialogSectionFieldDefinition & SelectionRule)[]
 }
 
-/** A form that is only shown, and only contributes a value, while a checkbox or switch is on. */
+/**
+ * A form that is only shown, and only contributes a value, while a checkbox or switch is on.
+ *
+ * `off` is another form for the time it is off. The section always has a value then, which contains
+ * under `key` (by default `on`) whether it is on.
+ */
 export interface OptionalSectionFieldDefinition extends InputFieldDefinition {
   control: "checkbox" | "switch"
   controlLabel?: string
   fields: FieldDefinition[]
   layout?: ResponsiveLayout
+  off?: { fields: FieldDefinition[], layout?: ResponsiveLayout }
+  key?: string
 }
 
 /** A form that opens in a popup next to a trigger button. */
@@ -518,9 +542,16 @@ export interface DialogAction extends ButtonFieldDefinition {
   closes?: boolean
 }
 
-/** An additional button of the dialog of a `picker`. With `selection` it needs a selected record. */
-export interface PickerAction extends ButtonFieldDefinition {
-  selection?: boolean
+/**
+ * How many records have to be selected before a button can be used: `true` for at least one, or a text with
+ * the number: `"2"`, `">1"`, `"<5"`, `"1-3"` or `"%2"` for a multiple of 2.
+ */
+export interface SelectionRule {
+  selection?: boolean | string
+}
+
+/** An additional button of the dialog of a `picker`. */
+export interface PickerAction extends ButtonFieldDefinition, SelectionRule {
 }
 
 /**

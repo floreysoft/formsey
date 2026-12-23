@@ -3,7 +3,7 @@ import { html } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { optionLabel, optionMatches, optionValue, popupStyle } from './helpers';
+import { optionLabel, optionMatches, optionValue, popupStyle, renderOptions } from './helpers';
 import './OptionField';
 import { PopupController } from './Popup';
 
@@ -67,7 +67,7 @@ export class ComboboxField extends LabeledField<ListFieldDefinition, string> {
       const optionId = (index: number) => `${this.elementId}-option-${index}`
       const name = typeof this.definition.label == "string" ? this.definition.label : this.accessibleName
       const { autofocus, readonly, required, disabled } = this.definition
-      const popup = matches.length > 0 ? html`<div class="popup" id=${popupId} role="listbox" aria-label=${ifDefined(name)} popover="manual" style=${popupStyle()} @mousedown=${(e: Event) => e.preventDefault()}>${matches.map((option, i) => html`<formsey-option passive hideCheckmark .tabbable=${false} .active=${i == this.active} .optionId=${optionId(i)} .query=${this.query} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${optionValue(option) === this.value} .parentPath=${this.path()} @change=${(e: Event) => { e.stopPropagation(); this.select(option) }}></formsey-option>`)}</div>` : undefined
+      const popup = matches.length > 0 ? html`<div class="popup" id=${popupId} role="listbox" aria-label=${ifDefined(name)} popover="manual" style=${popupStyle()} @mousedown=${(e: Event) => e.preventDefault()}>${renderOptions(matches, popupId, (option, i) => html`<formsey-option passive hideCheckmark .tabbable=${false} .active=${i == this.active} .optionId=${optionId(i)} .query=${this.query} .definition=${{ icon: option.icon, label: optionLabel(option) } as any} .value=${optionValue(option) === this.value} .parentPath=${this.path()} @change=${(e: Event) => { e.stopPropagation(); this.select(option) }}></formsey-option>`)}</div>` : undefined
       return html`<input class="input" type="text" id=${this.controlId} name=${this.path()} role="combobox" aria-autocomplete="list" aria-expanded=${popup ? "true" : "false"} aria-controls=${ifDefined(popup ? popupId : undefined)} aria-activedescendant=${ifDefined(popup && matches[this.active] ? optionId(this.active) : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} autocomplete="off" ?autofocus=${autofocus} ?readonly=${readonly} ?required=${required} ?disabled=${disabled} .value=${live(this.displayText)} @input=${this.inputted} @change=${this.changed} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${popup}`
     }
   }

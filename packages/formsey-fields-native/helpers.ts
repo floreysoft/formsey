@@ -1,4 +1,5 @@
 import { getFormatter, LayoutController, Option } from '@formsey/core';
+import { html, TemplateResult } from "lit";
 
 /** The value of an option. Options without a value use their label. */
 export function optionValue(option: Option): string {
@@ -13,6 +14,20 @@ export function optionLabel(option: Option): string {
 /** Whether the label of the option contains the text the user is looking for. */
 export function optionMatches(option: Option, query: string | undefined): boolean {
   return !query || optionLabel(option).toLowerCase().includes(query.toLowerCase())
+}
+
+/** Renders options in a listbox. Neighbouring options with the same `group` get a common heading. */
+export function renderOptions(options: Option[], id: string, render: (option: Option, index: number) => TemplateResult): TemplateResult[] {
+  const groups: { name?: string, start: number, options: Option[] }[] = []
+  options.forEach((option, i) => {
+    const last = groups[groups.length - 1]
+    last && last.name === option.group ? last.options.push(option) : groups.push({ name: option.group, start: i, options: [option] })
+  })
+  return groups.flatMap(({ name, start, options }) => {
+    const content = options.map((option, i) => render(option, start + i))
+    const headingId = `${id}-group-${start}`
+    return name ? [html`<div class="og" role="group" aria-labelledby=${headingId}><div class="oh" role="presentation" id=${headingId}>${name}</div>${content}</div>`] : content
+  })
 }
 
 /** The styles of the current layout of a field, empty if there is no layout. */

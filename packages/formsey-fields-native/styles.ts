@@ -479,9 +479,18 @@ export const FORM_STYLES = css`
     transform: scale(0.4);
     transition: opacity 0.12s ease-out, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  formsey-checkbox input:checked ~ .cm>fs-icon {
+  formsey-checkbox input:checked:not(:indeterminate) ~ .cm>fs-icon {
     opacity: 1;
     transform: none;
+  }
+  /* Neither on nor off, e.g. if only some options are selected */
+  formsey-checkbox input:indeterminate ~ .cm::after {
+    content: "";
+    position: absolute;
+    width: 50%;
+    height: 2px;
+    border-radius: 1px;
+    background-color: currentColor;
   }
   formsey-checkbox .cl, formsey-multiple-choice .rl {
     margin-left: var(--formsey-space-wide, 16px);
@@ -1068,6 +1077,35 @@ export const FORM_STYLES = css`
     opacity: 1;
   }
 
+  /* Formatted help texts */
+  .lfht>div *, formsey-title .lfht * {
+    font: inherit;
+  }
+  .lfht :is(b, strong, h1, h2, h3, h4) {
+    font-weight: bold;
+  }
+  .lfht :is(i, em) {
+    font-style: italic;
+  }
+  .lfht :is(small, sub, sup) {
+    font-size: smaller;
+  }
+  .lfht :is(code, pre) {
+    font-family: monospace;
+  }
+  .lfht a {
+    color: inherit;
+  }
+  .lfht a:hover {
+    color: var(--formsey-accent-color, #1d4ed8);
+  }
+  .lfht :is(p, ul, ol, pre, h1, h2, h3, h4) {
+    margin: 0 0 .5em;
+  }
+  .lfht :is(p, ul, ol, pre, h1, h2, h3, h4):last-child {
+    margin-bottom: 0;
+  }
+
   /* Title field */
   formsey-title .lfl, formsey-title .lfht {
     opacity: 1;
@@ -1167,6 +1205,19 @@ export const FORM_STYLES = css`
   }
   formsey-list formsey-option {
     flex-shrink: 0;
+  }
+  formsey-list .all {
+    padding: 0 0 var(--formsey-space-narrow, 8px) calc(var(--formsey-space-narrow, 8px) + 1px);
+  }
+  .og {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .oh {
+    padding: var(--formsey-space-narrow, 8px);
+    font-size: smaller;
+    font-weight: bold;
   }
   formsey-list formsey-option>button {
     border-color: transparent;

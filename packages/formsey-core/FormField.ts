@@ -46,7 +46,7 @@ function addDefinedFields(components: Components, fields: FieldDefinition[], val
       // Unnamed containers do not add a level to the value: keep the values of their fields
       const component = components[field.type] || findComponent(field.type)
       component?.valueKeys?.forEach(key => addMemberValueIfPresent(key, newValue, value))
-      const nestedFields = component?.nestedFields?.(field, value)
+      const nestedFields = (component?.valueFields || component?.nestedFields)?.(field, value)
       if (nestedFields) {
         addDefinedFields(components, nestedFields, value, newValue)
       }

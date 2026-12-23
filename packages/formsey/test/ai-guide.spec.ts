@@ -17,7 +17,7 @@ const types = Object.keys(getLibrary("native").components).filter(type => !INTER
 
 /** All fields of a definition with those nested in them. */
 function collect(definition: any): FieldDefinition[] {
-  return [definition, ...["fields", "selections"].flatMap(key => (definition[key] || []).flatMap(collect)), ...["first", "second"].flatMap(key => definition[key] ? collect(definition[key]) : [])]
+  return [definition, ...["fields", "selections", "pages"].flatMap(key => (definition[key] || []).flatMap(collect)), ...["first", "second"].flatMap(key => definition[key] ? collect(definition[key]) : [])]
 }
 
 describe("guide for AI agents", () => {

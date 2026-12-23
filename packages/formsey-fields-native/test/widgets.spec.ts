@@ -398,3 +398,101 @@ describe("color", () => {
     }
   })
 })
+
+describe("all options at once", () => {
+  it("checkboxes select and deselect all, but keep another text", async () => {
+    const form = await createForm([{ type: "checkboxes", name: "c", label: "C", options: OPTIONS, selectAll: true, other: true }], { c: ["green", "Purple"] })
+    const all = () => query(form, "c", "input[type=checkbox]")
+    await accessible(form)
+    expect([all().indeterminate, all().checked]).to.deep.equal([true, false])
+    expect(getComputedStyle(all().parentElement!.querySelector(".cm")!, "::after").width, "a line instead of the checkmark").not.to.equal("auto")
+    all().click()
+    await settled(form)
+    expect(form.value.c).to.deep.equal(["red", "green", "blue", "Purple"])
+    expect([all().indeterminate, all().checked]).to.deep.equal([false, true])
+    all().click()
+    await settled(form)
+    expect(form.value.c).to.deep.equal(["Purple"])
+  })
+
+  it("a list selects the options that have been found", async () => {
+    const form = await createForm([{ type: "list", name: "l", label: "L", options: OPTIONS, multiselect: true, selectAll: true, searchThreshold: 1 }], { l: ["red"] })
+    await accessible(form)
+    type(query(form, "l", ".search input"), "e")
+    await settled(form)
+    type(query(form, "l", ".search input"), "blu")
+    await settled(form)
+    expect(find(form, "l").querySelector(".all"), "a single option").to.be.null
+    type(query(form, "l", ".search input"), "")
+    await settled(form)
+    const all = () => query(form, "l", ".all input")
+    expect(all().indeterminate).to.be.true
+    all().click()
+    await settled(form)
+    expect(form.value.l).to.have.members(["red", "green", "blue"])
+    all().click()
+    await settled(form)
+    expect(form.value.l).to.deep.equal([])
+  })
+})
+
+describe("groups of options", () => {
+  const GROUPED = [{ label: "None", value: "0" }, { label: "Berlin", value: "b", group: "Germany" }, { label: "Bonn", value: "o", group: "Germany" }, { label: "Paris", value: "p", group: "France" }]
+
+  it("have headings, and the arrow keys move across them", async () => {
+    const form = await createForm([{ type: "list", name: "l", label: "L", options: GROUPED }], { l: "o" })
+    await accessible(form)
+    expect([...find(form, "l").querySelectorAll(".oh")].map(heading => heading.textContent)).to.deep.equal(["Germany", "France"])
+    const options = [...find(form, "l").querySelectorAll<HTMLElement>("button")]
+    options[2].focus()
+    press(options[2], "ArrowDown")
+    const active = form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement as HTMLElement
+    expect(active.textContent).to.contain("Paris")
+    active.click()
+    expect(form.value.l).to.equal("p")
+  })
+
+  it("are shown by select and combobox", async () => {
+    const form = await createForm([{ type: "select", name: "s", label: "S", options: GROUPED }, { type: "combobox", name: "c", label: "C", options: GROUPED }])
+    query(form, "s", "button.trigger").click()
+    await settled(form)
+    expect(find(form, "s").querySelectorAll(".popup .oh").length).to.equal(2)
+    press(find(form, "s").querySelector(".popup")!, "Escape")
+    await settled(form)
+    type(query(form, "c", "input"), "B")
+    await settled(form)
+    await accessible(form)
+    expect([...find(form, "c").querySelectorAll(".popup .oh")].map(heading => heading.textContent)).to.deep.equal(["Germany"])
+    press(query(form, "c", "input"), "ArrowDown")
+    await settled(form)
+    press(query(form, "c", "input"), "Enter")
+    await settled(form)
+    expect(form.value.c).to.equal("o")
+  })
+})
+
+describe("help texts", () => {
+  const HTML = "See <a href='https://example.com/a' onclick='alert(1)' style='color:red'>our <b>terms</b></a><script>window.hacked = true</script><img src=x onerror='window.hacked = true'><a href=' java\nscript:alert(1)'>no</a><custom-tag>text</custom-tag><svg><a href='javascript:alert(1)'>svg</a></svg>"
+
+  it("stay text by default", async () => {
+    const form = await createForm([{ type: "string", name: "a", label: "A", helpText: HTML }])
+    expect(find(form, "a").querySelector(".lfht")!.textContent).to.equal(HTML)
+  })
+
+  it("show links and formatting, but nothing that runs", async () => {
+    const form = await createForm([{ type: "string", name: "a", label: "A", helpText: HTML, helpTextFormat: "html" }, { type: "title", label: "T", helpText: "<i>x</i>", helpTextFormat: "html" }])
+    await accessible(form)
+    const help = find(form, "a").querySelector(".lfht>div")!
+    expect(help.innerHTML.replace(/<!--.*?-->/g, "")).to.equal("See <a href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\">our <b>terms</b></a><a>no</a>text")
+    expect((<any>window).hacked).to.be.undefined
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector("formsey-title i")!.textContent).to.equal("x")
+  })
+
+  it("change with the definition", async () => {
+    const field = (helpText: string) => ({ type: "string", name: "a", label: "A", helpText, helpTextFormat: "html" })
+    const form = await createForm([field("<b>one</b>")])
+    form.definition = { type: "form", fields: [field("<i>two</i>")] } as any
+    await settled(form)
+    expect(find(form, "a").querySelector(".lfht")!.textContent!.trim()).to.equal("two")
+  })
+})

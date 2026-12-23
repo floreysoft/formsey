@@ -148,6 +148,70 @@ describe("sections", () => {
     expect(await grows("t", ".container", "[role=tab]", 0)).to.be.lessThan(0)
   })
 
+  it("optional section can have another form while it is off", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const section = { type: "optionalSection", controlLabel: "On", fields: [field("a")], off: { fields: [field("b")] } }
+    const form = await createForm([{ ...section, name: "x" }, { type: "form", name: "f", fields: [{ ...section, key: "state" }, field("c")] }], { f: { b: "stays", c: "c" } })
+    await accessible(form)
+    expect(form.value).to.deep.equal({ x: { on: false }, f: { state: false, b: "stays", c: "c" } })
+    type(query(form, "x.b", "input"), "reason")
+    await settled(form)
+    expect(form.value.x).to.deep.equal({ on: false, b: "reason" })
+    query(form, "x", "input[type=checkbox]").click()
+    form.findField("f")!.querySelector<HTMLElement>("input[type=checkbox]")!.click()
+    await settled(form)
+    expect(form.value).to.deep.equal({ x: { on: true }, f: { state: true, c: "c" } })
+    expect(!!form.findField("x.a") && !form.findField("x.b")).to.be.true
+  })
+
+  it("optional section shows the form its stored values belong to", async () => {
+    const section = { type: "optionalSection", controlLabel: "On", fields: REQUIRED, off: { fields: [{ type: "string", name: "b", label: "B" }] } }
+    const form = await createForm([{ ...section, name: "x" }, { type: "form", name: "f", fields: [section] }], { x: { on: true, a: "1" }, f: { a: "2" } })
+    expect(form.value).to.deep.equal({ x: { on: true, a: "1" }, f: { on: true, a: "2" } })
+  })
+
+  it("selectable section can start without a selection", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const section = { type: "selectableSection", key: "kind", control: "multipleChoice", label: "X", preselect: false, required: true, selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("b")] }] }
+    for (const name of ["x", undefined]) {
+      const form = await createForm([{ ...section, name }])
+      const path = name ? "x." : ""
+      expect(form.value?.kind ?? form.value?.x).to.be.undefined
+      expect(form.findField(path + "a")).to.be.undefined
+      expect(form.reportValidity()).to.be.false
+      expect([...form.errors!.keys()]).to.deep.equal([path + "kind"])
+      await settled(form)
+      await accessible(form)
+      form.querySelector("formsey-styled-form")!.shadowRoot!.querySelectorAll<HTMLElement>("input[type=radio]")[1].click()
+      await settled(form)
+      expect(name ? form.value.x : form.value).to.deep.equal({ kind: "2" })
+      expect(form.checkValidity()).to.be.true
+    }
+  })
+
+  it("selectable section can keep the values of the other selections", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const section = { type: "selectableSection", key: "kind", control: "multipleChoice", label: "X", keepValues: true, selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("b")], default: { b: "x" } }] }
+    for (const name of ["x", undefined]) {
+      const form = await createForm([{ type: "form", name: "f", fields: [{ ...section, name }] }])
+      const path = name ? "f.x." : "f."
+      const value = () => name ? form.value.f.x : form.value.f
+      const select = async (i: number) => {
+        form.querySelector("formsey-styled-form")!.shadowRoot!.querySelectorAll<HTMLElement>("input[type=radio]")[i].click()
+        await settled(form)
+      }
+      type(query(form, path + "a", "input"), "one")
+      await settled(form)
+      await select(1)
+      expect(value()).to.deep.equal({ kind: "2", a: "one", b: "x" })
+      type(query(form, path + "b", "input"), "two")
+      await settled(form)
+      await select(0)
+      await select(1)
+      expect(value()).to.deep.equal({ kind: "2", a: "one", b: "two" })
+    }
+  })
+
   it("selectable section starts over with another selection", async () => {
     const field = (name: string) => ({ type: "string", name, label: name })
     const form = await createForm([{ type: "selectableSection", name: "x", key: "kind", control: "multipleChoice", label: "X", selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("b")], default: { b: "x" } }] }])

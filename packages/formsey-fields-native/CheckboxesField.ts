@@ -8,7 +8,7 @@ import './StringField';
 /**
  * `<formsey-checkboxes>`, field type `checkboxes`: A group of checkboxes. The
  * value is the list of the selected option values. With `other` the user can
- * add a text of their own.
+ * add a text of their own, with `selectAll` select all options at once.
  */
 @customField("formsey-checkboxes")
 export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, string[]> {
@@ -31,11 +31,13 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
 
   renderField() {
     if (!this.definition) return
-    const { options = [], layout, other } = this.definition
+    const { options = [], layout, other, selectAll } = this.definition
+    const selected = options.filter(option => this.values.includes(optionValue(option))).length
     const extras = this.extras
     const otherSelected = extras.length > 0 || this.other
-    const checkbox = (label: string, checked: boolean, changeHandler: (e: FieldChangeEvent<boolean>) => void) => createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "checkbox", controlLabel: label, disabled: this.locked } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler, inputHandler: stop })
+    const checkbox = (label: string, checked: boolean, changeHandler: (e: FieldChangeEvent<boolean>) => void, indeterminate = false) => createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "checkbox", controlLabel: label, indeterminate, disabled: this.locked } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler, inputHandler: stop })
     return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} class=${layout == "horizontal" ? "choices horizontal" : "choices"}>
+      ${selectAll && options.length > 1 ? checkbox(translate("formsey.selectAll"), selected == options.length, e => this.toggleAll(e), selected > 0 && selected < options.length) : undefined}
       ${options.map(option => checkbox(optionLabel(option), this.values.includes(optionValue(option)), e => this.toggle(e, optionValue(option))))}
       ${other ? html`<div class="other">${checkbox(translate("formsey.other"), otherSelected, e => this.toggleOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked || !otherSelected } as StringFieldDefinition, value: extras[0] ?? "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
     </div>`;
@@ -54,6 +56,11 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
   private toggle(e: FieldChangeEvent<boolean>, value: string) {
     e.stopPropagation()
     this.publish(value, !!e.detail.value, this.extras)
+  }
+
+  private toggleAll(e: FieldChangeEvent<boolean>) {
+    e.stopPropagation()
+    this.publishAll([...e.detail.value ? (this.definition?.options || []).map(optionValue) : [], ...this.extras])
   }
 
   private async toggleOther(e: FieldChangeEvent<boolean>) {
@@ -77,7 +84,10 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
   /** Selects or deselects one option and publishes the new value in the order of the options. */
   private publish(changed: string | undefined, checked: boolean, extras: string[], editing = false) {
     const selected = (this.definition?.options || []).map(optionValue).filter(value => value === changed ? checked : this.values.includes(value))
-    const value = [...selected, ...extras]
+    this.publishAll([...selected, ...extras], editing)
+  }
+
+  private publishAll(value: string[], editing = false) {
     this.emitted = JSON.stringify(value)
     editing ? this.edit(value) : this.commit(value)
     this.requestUpdate()
