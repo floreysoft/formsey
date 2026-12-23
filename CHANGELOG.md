@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (23 December 2026)
+
+- First release published from GitHub. The packages are the same as in 0.7.1.
+
 ## 0.7.1 (22 December 2026)
 
 - `sourceCode` keeps the text while typing. The form was emptied by the events of
