@@ -154,6 +154,14 @@ export const EXAMPLES: Example[] = [
             { label: "First", value: "first", name: "first", layout: ONE_COLUMN, fields: [{ type: "string", name: "a", label: "Field on the first tab" }] },
             { label: "Second", value: "second", name: "second", layout: ONE_COLUMN, fields: [{ type: "string", name: "b", label: "Field on the second tab" }] }
           ]
+        },
+        {
+          type: "pages", name: "pages",
+          selections: [
+            { label: "Your name", value: "name", layout: ONE_COLUMN, fields: [{ type: "string", name: "name", label: "Name", required: true }] },
+            { label: "Your address", value: "address", helpText: "Only used for the delivery", layout: ONE_COLUMN, fields: [{ type: "address", name: "address", label: "Address" }] },
+            { label: "Anything else?", value: "more", layout: ONE_COLUMN, fields: [{ type: "text", name: "note", label: "Note" }] }
+          ]
         }
       ]
     })

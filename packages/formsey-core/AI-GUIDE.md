@@ -105,6 +105,7 @@ In a page:
 | Many records in rows and columns | `table` |
 | A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
+| Step by step, like a wizard | `pages` |
 
 ## Properties of all fields
 
@@ -296,6 +297,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected |
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false` |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
+| `pages` | with a name `{ ... }` | `selections` (the pages), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
 | `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `pageLength`, `selectable`, `key`. Needs a name |
@@ -326,6 +328,10 @@ A **selection** is a form with `label` and `value`:
       { "label": "Food", "value": "food", "fields": [{ "type": "string", "name": "dish", "label": "Favourite dish" }] },
       { "label": "Drinks", "value": "drinks", "fields": [{ "type": "string", "name": "drink", "label": "Favourite drink" }] }
     ] },
+    { "type": "pages", "name": "order", "done": { "text": "Order now" }, "selections": [
+      { "label": "Size", "value": "size", "fields": [{ "type": "number", "name": "size", "label": "Size", "required": true }] },
+      { "label": "Delivery", "value": "delivery", "fields": [{ "type": "date", "name": "day", "label": "Day" }] }
+    ] },
     { "type": "popupSection", "name": "filter", "trigger": { "type": "button", "text": "Filter" }, "fields": [{ "type": "string", "name": "text", "label": "Contains" }] },
     { "type": "dialogSection", "name": "details", "header": "Details", "width": "24em", "trigger": { "type": "button", "text": "Edit details" },
       "actions": [{ "type": "button", "name": "ok", "text": "OK", "theme": "primary" }, { "type": "button", "name": "cancel", "text": "Cancel" }],
@@ -338,6 +344,7 @@ A **selection** is a form with `label` and `value`:
     "company": { "title": "Engines Ltd" }, "note": "part of the enclosing form", "contact": { "email": "ada@example.com" },
     "shipping": { "street": "Main Street 1" }, "payment": { "method": "transfer", "iban": "DE00" },
     "guests": [{ "name": "Ada" }, { "name": "Charles" }], "dish": "Pasta", "drink": "Tea",
+    "order": { "size": 42, "day": "2026-12-24" },
     "filter": { "text": "x" }, "details": { "remark": "y" }, "both": { "a": "1", "b": "2" }, "columns": { "a": "1", "b": "2" }, "rows": { "a": "1", "b": "2" }
   }
 }
@@ -469,7 +476,7 @@ not notice changes inside of an object that is already set.
 | `"minLength"`, `"maxLength"` | `minlength`, `maxlength` |
 | `label` for the text next to a checkbox | `controlLabel` |
 | Prices with `number` but without `step` | `"step": 0.01` |
-| `tabs` with `fields` | `selections`, each with its own `fields` |
+| `tabs` or `pages` with `fields` | `selections`, each with its own `fields` |
 | A button without `buttonType` to send the form | `"buttonType": "submit"` |
 | A layout with `m` but without `xs` | Define `xs` as well |
 

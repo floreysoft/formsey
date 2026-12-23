@@ -26,6 +26,7 @@ export { NumberFormatField } from './NumberFormatField';
 export { NumberUnitField } from './NumberUnitField';
 export { OptionalSectionField } from './OptionalSectionField';
 export { OptionField } from './OptionField';
+export { PagesField } from './PagesField';
 export { PanelField } from './PanelField';
 export { PasswordField } from './PasswordField';
 export { PhoneField } from './PhoneField';

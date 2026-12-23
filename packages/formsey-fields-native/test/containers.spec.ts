@@ -1,6 +1,7 @@
 import { expect } from "@open-wc/testing";
+import type { Form, FormDefinition } from "@formsey/core";
 import "../index";
-import type { DialogSectionField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
+import type { DialogSectionField, PagesField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
 import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
 
 const REQUIRED = [{ type: "string", name: "a", label: "A", required: true }]
@@ -14,6 +15,7 @@ const CONTAINERS: { [name: string]: { definition: any, path: string, value?: any
   selectableSection: { definition: { type: "selectableSection", name: "x", label: "Selectable", selections: [{ label: "One", value: "1", fields: REQUIRED }, { label: "Two", value: "2" }] }, path: "x.a" },
   repeatingSection: { definition: { type: "repeatingSection", name: "x", label: "Repeating", min: 1, fields: REQUIRED }, path: "x[0].a" },
   tabs: { definition: { type: "tabs", name: "x", selections: [{ label: "One", value: "1", fields: [{ type: "string", name: "b", label: "B" }] }, { label: "Two", value: "2", fields: REQUIRED }] }, path: "x.a" },
+  pages: { definition: { type: "pages", name: "x", progress: "labels", selections: [{ label: "One", value: "1", fields: [{ type: "string", name: "b", label: "B" }] }, { label: "Two", value: "2", fields: REQUIRED }] }, path: "x.a" },
   table: { definition: { type: "table", name: "x", label: "Table", layout: { xs: { formatter: "table", columns: [{ field: "a", visible: true }] } }, fields: REQUIRED }, path: "x.data[0].a", value: { x: { data: [{}] } } },
   responsivePanel: { definition: { type: "responsivePanel", name: "x", first: { type: "form", fields: REQUIRED }, second: { type: "form", fields: [] } }, path: "x.a" }
 }
@@ -169,6 +171,80 @@ describe("sections", () => {
     expect(tabs.selectedIndex).to.equal(0)
     press(buttons[0], "End")
     expect(tabs.selectedIndex).to.equal(1)
+  })
+})
+
+describe("pages", () => {
+  const page = (name: string, required = false) => ({ label: "Page " + name, value: name, fields: [{ type: "string", name, label: name, required }] })
+  const click = async (form: Form, name: string) => {
+    query(form, name, "button").click()
+    await settled(form)
+  }
+
+  it("goes on once the page is valid and back without checks", async () => {
+    const form = await createForm([{ type: "pages", name: "x", selections: [page("a", true), page("b", true), page("c")] }])
+    const pages = find<PagesField>(form, "x")
+    const clicks = record(form, "click")
+    expect(form.findField("x.back"), "no way back from the first page").to.be.undefined
+    await accessible(form)
+    await click(form, "x.next")
+    expect(pages.selectedIndex).to.equal(0)
+    expect(form.errors?.has("x.a")).to.be.true
+    expect(form.errors?.has("x.b"), "the next page is not checked yet").to.be.false
+    type(query(form, "x.a", "input"), "1")
+    await click(form, "x.next")
+    expect(pages.selectedIndex).to.equal(1)
+    expect(find(form, "x.b").contains(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement), "first field has the focus").to.be.true
+    await accessible(form)
+    await click(form, "x.back")
+    expect(pages.selectedIndex).to.equal(0)
+    await click(form, "x.next")
+    type(query(form, "x.b", "input"), "2")
+    await click(form, "x.next")
+    expect(form.findField("x.next"), "last page").to.be.undefined
+    await click(form, "x.done")
+    expect(clicks.map(click => click.name)).to.deep.equal(["x.next", "x.back", "x.next", "x.next", "x.done"])
+    expect(clicks.pop().value).to.deep.equal({ a: "1", b: "2" })
+  })
+
+  it("done shows the page with an error", async () => {
+    const form = await createForm([{ type: "pages", selections: [page("a", true), page("b")] }])
+    const pages = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<PagesField>("formsey-pages")!
+    const clicks = record(form, "click")
+    await pages.show(1)
+    await click(form, "done")
+    expect(pages.selectedIndex).to.equal(0)
+    expect(clicks).to.be.empty
+  })
+
+  it("Enter goes on and submits the form on the last page only", async () => {
+    const form = await createForm([{ type: "pages", done: { text: "Send", buttonType: "submit" }, selections: [page("a", true), page("b", true)] }], { a: "1" })
+    const submits: any[] = []
+    form.addEventListener("submit", e => { e.preventDefault(); submits.push(form.value) })
+    press(query(form, "a", "input"), "Enter")
+    await settled(form)
+    expect(submits).to.be.empty
+    press(query(form, "b", "input"), "Enter")
+    await settled(form)
+    expect(submits, "invalid").to.be.empty
+    type(query(form, "b", "input"), "2")
+    press(query(form, "b", "input"), "Enter")
+    await settled(form)
+    expect(submits).to.deep.equal([{ a: "1", b: "2" }])
+  })
+
+  it("keeps the current page if other pages are added or removed", async () => {
+    const definition = (...names: string[]) => ({ type: "form", fields: [{ type: "pages", name: "x", done: false, selections: names.map(name => page(name)) } as any] }) as FormDefinition
+    const form = await createForm(definition("a", "c").fields)
+    const pages = find<PagesField>(form, "x")
+    await pages.show(1)
+    form.definition = definition("a", "b", "c")
+    await settled(form)
+    expect(pages.selectedIndex).to.equal(2)
+    expect(form.findField("x.done"), "hidden").to.be.undefined
+    form.definition = definition("a")
+    await settled(form)
+    expect(pages.selectedIndex).to.equal(0)
   })
 })
 

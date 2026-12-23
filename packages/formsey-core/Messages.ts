@@ -69,6 +69,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       tabs: {
         invalid: "contains errors"
       },
+      pages: {
+        back: "Back",
+        next: "Next",
+        done: "Done",
+        position: "Page {number} of {total}"
+      },
       navigator: {
         fields: "{filled} of {total} fields filled",
         required: "{filled} of {total} required fields filled",
@@ -160,6 +166,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       },
       tabs: {
         invalid: "enthält Fehler"
+      },
+      pages: {
+        back: "Zurück",
+        next: "Weiter",
+        done: "Fertig",
+        position: "Seite {number} von {total}"
       },
       navigator: {
         fields: "{filled} von {total} Feldern ausgefüllt",

@@ -36,6 +36,9 @@
 - Errors are shown by the control itself: a border and a light tint in the color
   of the error, together with the label and the message. The box behind the whole
   field is gone. `--formsey-error-background` is the tint of the control now.
+- New field type `pages`: forms that are shown one after the other, like a wizard,
+  with buttons to go back and on and the progress as dots or labels. A page has to
+  be valid before the user can go on.
 - Date and time fields: the icon and the selected part have the colors of the
   theme, and the picker of the browser is dark if the form is dark.
 

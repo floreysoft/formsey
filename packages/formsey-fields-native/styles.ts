@@ -662,7 +662,7 @@ export const FORM_STYLES = css`
   }
 
   /* Expand various items */
-  formsey-toggle,formsey-list,formsey-option,formsey-panel,formsey-panel>div,formsey-table,formsey-responsive-panel,formsey-split-panel,formsey-tabs,formsey-grid-view,formsey-stats-view,formsey-text,formsey-sourcecode,formsey-template-text,formsey-signature,formsey-table>.lfw>section,formsey-form-field,formsey-form-field-designer,formsey-form-field-designer>.lfw>section,formsey-form-field>.lfw>section, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section {
+  formsey-toggle,formsey-list,formsey-option,formsey-panel,formsey-panel>div,formsey-table,formsey-responsive-panel,formsey-split-panel,formsey-tabs,formsey-pages,formsey-grid-view,formsey-stats-view,formsey-text,formsey-sourcecode,formsey-template-text,formsey-signature,formsey-table>.lfw>section,formsey-form-field,formsey-form-field-designer,formsey-form-field-designer>.lfw>section,formsey-form-field>.lfw>section, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section {
     display: flex;
     position:relative;
     flex-direction: column;
@@ -728,6 +728,102 @@ export const FORM_STYLES = css`
   formsey-tabs .terr {
     color: var(--formsey-error-text-color, #b91c1c);
     font-size: smaller;
+  }
+
+  /* Pages */
+  formsey-pages>.container {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow: hidden;
+    gap: var(--formsey-space-wide, 16px);
+  }
+  formsey-pages>.container>.page {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    outline: none;
+  }
+  formsey-pages>.container>.actions {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-pages>.container>.actions>.start {
+    grid-column: 1;
+    justify-self: start;
+  }
+  formsey-pages>.container>.actions>.end {
+    grid-column: 3;
+    justify-self: end;
+  }
+  formsey-pages>.container .steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--formsey-space-narrow, 8px);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  formsey-pages>.container .steps .hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  formsey-pages>.container .steps>li {
+    --formsey-step: var(--formsey-border, #80808099);
+    position: relative;
+  }
+  formsey-pages>.container .steps>li:is(.current, .passed) {
+    --formsey-step: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-pages>.container .steps>li.invalid {
+    --formsey-step: var(--formsey-error-text-color, #b91c1c);
+  }
+  formsey-pages>.container .steps.dots {
+    grid-column: 2;
+  }
+  formsey-pages>.container .steps.dots>li {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 0.25em;
+    background-color: var(--formsey-step);
+    transition: width 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease-out;
+  }
+  formsey-pages>.container .steps.dots>li.current {
+    width: 1.5em;
+  }
+  formsey-pages>.container .steps.labels {
+    justify-content: flex-start;
+    column-gap: var(--formsey-space-wide, 16px);
+  }
+  formsey-pages>.container .steps.labels>li {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-pages>.container .steps.labels>li.current {
+    font-weight: bold;
+  }
+  formsey-pages>.container .steps.labels .number {
+    box-sizing: border-box;
+    min-width: 1.75em;
+    height: 1.75em;
+    line-height: calc(1.75em - 2px);
+    border: 1px solid var(--formsey-step);
+    border-radius: 0.875em;
+    text-align: center;
+    transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
+  }
+  formsey-pages>.container .steps.labels>li.current .number {
+    color: var(--formsey-accent-contrast, #ffffff);
+    background-color: var(--formsey-step);
   }
 
   /* Stats View */
