@@ -112,6 +112,9 @@
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.
+- New field type `progress`: shows the value as a bar, with percent or a count like
+  `3 of 10` next to it. Without a value it shows that something is going on. The bar of
+  `upload` looks the same.
 - `repeatingSection`: `separator` is a text between the entries, e.g. `or`. With
   `disabled` or `readonly` entries cannot be added, removed or moved anymore.
 - Fields that depend on others: `visible` of a field is a rule like

@@ -201,10 +201,11 @@ describe("iframe", () => {
     // A sandbox makes it a page of another server
     frame.setAttribute("sandbox", "")
     let loaded = false
-    frame.addEventListener("load", () => loaded = true)
+    // The first page can still be loading, that one is readable
+    frame.addEventListener("load", () => loaded = frame.contentDocument === null)
     frame.src = "about.html?2"
-    await waitUntil(() => loaded)
+    await waitUntil(() => loaded, "page", { timeout: 8000 })
     await settled(form)
     expect(frame.offsetHeight).to.equal(300)
-  })
+  }).timeout(10000)
 })

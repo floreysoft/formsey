@@ -28,6 +28,7 @@ export { OptionalSectionField } from './OptionalSectionField';
 export { OptionField } from './OptionField';
 export { PagesField } from './PagesField';
 export { PanelField } from './PanelField';
+export { ProgressField } from './ProgressField';
 export { PasswordField } from './PasswordField';
 export { PhoneField } from './PhoneField';
 export { PickerField } from './PickerField';

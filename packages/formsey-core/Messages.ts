@@ -99,6 +99,9 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         done: "Done",
         position: "Page {number} of {total}"
       },
+      progress: {
+        count: "{value} of {max}"
+      },
       navigator: {
         fields: "{filled} of {total} fields filled",
         required: "{filled} of {total} required fields filled",
@@ -220,6 +223,9 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         next: "Weiter",
         done: "Fertig",
         position: "Seite {number} von {total}"
+      },
+      progress: {
+        count: "{value} von {max}"
       },
       navigator: {
         fields: "{filled} von {total} Feldern ausgefüllt",

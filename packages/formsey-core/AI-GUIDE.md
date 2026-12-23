@@ -410,6 +410,7 @@ types display the value stored under their `name`, or their `default`.
 | `numberFormat` | A formatted number | `locale`, `style` (`"decimal"`, `"percent"`), `useGrouping`, `signDisplay` |
 | `currencyFormat` | An amount | `currency` (`"EUR"`), `locale`, `currencyDisplay` |
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
+| `progress` | A bar, e.g. how many files have been copied. Without a value it shows that something is going on | `max`: value of a full bar, default `1`. `format`: text next to it, `"percent"` (default), `"count"` ("3 of 10") or `"none"`. `locale` |
 | `image` | A picture | `url` (required), `alt`, `width`, `align` |
 | `youtube` | A video | `url` (required), `width`, `align` |
 | `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
@@ -431,15 +432,19 @@ buttons with `form.addEventListener('click', e => e.detail.name)`, so they need 
     { "type": "numberFormat", "name": "discount", "label": "Discount", "style": "percent" },
     { "type": "currencyFormat", "name": "total", "label": "Total", "currency": "EUR" },
     { "type": "dateFormat", "name": "ordered", "label": "Ordered on", "dateStyle": "long" },
+    { "type": "progress", "name": "packed", "label": "Packed", "max": 10, "format": "count" },
     { "type": "image", "url": "data:image/gif;base64,R0lGODlhAQABAAAAACw=", "alt": "Our shop", "width": "200px", "align": "center" },
     { "type": "button", "name": "delete", "text": "Delete", "confirm": true, "confirmationMessage": "Delete the order?" },
     { "type": "button", "name": "clear", "text": "Remove all", "confirm": "click" },
     { "type": "button", "text": "Start over", "buttonType": "reset" },
     { "type": "button", "text": "Order", "buttonType": "submit", "theme": "primary" }
   ] },
-  "value": { "customer": "Ada Lovelace", "discount": 0.1, "total": 99.5, "ordered": "2026-12-24" }
+  "value": { "customer": "Ada Lovelace", "discount": 0.1, "total": 99.5, "ordered": "2026-12-24", "packed": 3 }
 }
 ```
+
+The application moves a `progress` by setting the value of the form:
+`form.value = { ...form.value, packed: 4 }`.
 
 A video: `{ "type": "youtube", "label": "Introduction", "url": "https://www.youtube.com/watch?v=VIDEO_ID" }`.
 

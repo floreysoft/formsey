@@ -155,6 +155,17 @@ export interface NumberFormatFieldDefinition extends LabelFieldDefinition {
   useGrouping?: boolean
 }
 
+/**
+ * Displays the value as a bar, e.g. how many files have been copied.
+ *
+ * - `max`: the value of a full bar, 1 by default
+ * - `format`: the text next to the bar: "percent" (default), "count" like "3 of 10" or "none"
+ */
+export interface ProgressFieldDefinition extends LabelFieldDefinition {
+  max?: number
+  format?: "percent" | "count" | "none"
+}
+
 /** Displays an amount formatted with `Intl.NumberFormat`. `currency` is an ISO 4217 code. */
 export interface CurrencyFormatFieldDefinition extends NumberFormatFieldDefinition {
   locale?: string

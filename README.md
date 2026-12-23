@@ -145,7 +145,7 @@ Field types of the native library:
 
 - Input: `string`, `text`, `email`, `password`, `phone`, `url`, `search`, `number`, `range`, `date`, `time`, `datetime`, `month`, `week`, `duration`, `timer`, `color`, `upload`, `hidden`
 - Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`, `tree`, `picker`
-- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `iframe`, `template`, `button`
+- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `progress`, `image`, `youtube`, `iframe`, `template`, `button`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `pages`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
 - Extended: `markdown`, `sourceCode`, `templateText`, `signature`
 - Compound: `name`, `address`

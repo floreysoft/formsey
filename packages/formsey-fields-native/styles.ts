@@ -422,6 +422,76 @@ export const FORM_STYLES = css`
     white-space: normal;
   }
 
+  /* Progress field and the bar of uploads */
+  formsey-progress .p {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    min-height: var(--formsey-input-height, 2em);
+  }
+
+  formsey-progress .p span {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  formsey-progress progress {
+    flex-grow: 1;
+    width: 100%;
+    min-width: 6em;
+  }
+
+  formsey-progress progress, formsey-upload progress {
+    appearance: none;
+    height: 0.5em;
+    border: none;
+    border-radius: var(--formsey-border-radius, 4px);
+    overflow: hidden;
+    background: var(--formsey-shade, #80808040);
+  }
+
+  formsey-progress progress::-webkit-progress-bar, formsey-upload progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  formsey-progress progress::-webkit-progress-value, formsey-upload progress::-webkit-progress-value {
+    background: var(--formsey-accent-color, #1d4ed8);
+  }
+
+  formsey-progress progress::-moz-progress-bar, formsey-upload progress::-moz-progress-bar {
+    background: var(--formsey-accent-color, #1d4ed8);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    formsey-progress progress::-webkit-progress-value {
+      transition: inline-size 0.2s ease-out;
+    }
+  }
+
+  formsey-progress progress:indeterminate {
+    background: linear-gradient(90deg, transparent 30%, var(--formsey-accent-color, #1d4ed8) 50%, transparent 70%) 50% 0 / 200% 100% var(--formsey-shade, #80808040);
+    animation: formsey-progress 1.6s linear infinite;
+  }
+
+  formsey-progress progress:indeterminate::-moz-progress-bar {
+    background: transparent;
+  }
+
+  @keyframes formsey-progress {
+    from {
+      background-position: 120% 0;
+    }
+    to {
+      background-position: -20% 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    formsey-progress progress, formsey-upload progress {
+      appearance: auto;
+    }
+  }
+
   /* Switch field */
   formsey-switch {
     --formsey-switch-size: 2em;
@@ -1926,7 +1996,6 @@ export const FORM_STYLES = css`
 
   formsey-upload progress {
     width: 5em;
-    accent-color: var(--formsey-accent-color, #1d4ed8);
   }
 
   formsey-upload .remove {

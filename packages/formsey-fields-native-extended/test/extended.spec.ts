@@ -231,9 +231,10 @@ describe("text with variables", () => {
   /** What the user sees and clicks at the first suggestion. */
   const clickSuggestion = async (editor: any) => {
     const list = editor.editor.completer.popup.container as HTMLElement
-    const line = list.querySelector(".ace_line")!
-    await waitUntil(() => line.getBoundingClientRect().height > 0, "list")
-    const { left, top, height } = line.getBoundingClientRect()
+    const line = () => list.querySelector(".ace_line")?.getBoundingClientRect()
+    // The lines are drawn after the list was opened
+    await waitUntil(() => (line()?.height || 0) > 0, "list")
+    const { left, top, height } = line()!
     let element: Element | null = document.elementFromPoint(left + 20, top + height / 2)
     while (element?.shadowRoot?.elementFromPoint(left + 20, top + height / 2) && element.shadowRoot.elementFromPoint(left + 20, top + height / 2) !== element) {
       element = element.shadowRoot.elementFromPoint(left + 20, top + height / 2)
