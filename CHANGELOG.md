@@ -109,6 +109,11 @@
   icons `Full screen` and `Exit full screen`.
 - `templateText` within a dialog: the variables that are offered are not behind
   the dialog anymore.
+- `pages`: `header` shows the title of the current page as a bar, `height` keeps
+  the buttons in place while the page is scrolled, `cancel` adds a button on the
+  left. The button to go back is next to the one to go on, both have an icon.
+- `button`: `iconPosition: "end"` shows the icon after the text. New icons `Back`
+  and `Forward`.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on. Pages with a rule in `visible` are skipped

@@ -5,7 +5,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import './ButtonField';
-import { appear, boxStyles, resize } from './helpers';
+import { appear, boxStyles, cssSize, resize } from './helpers';
 import { Waiting } from './Waiting';
 
 /**
@@ -13,7 +13,7 @@ import { Waiting } from './Waiting';
  * like a wizard. The user can only go on once the page is valid, Enter stands
  * for the button to go on.
  *
- * Fires click events with the path of the field and `back`, `next` or `done`. If
+ * Fires click events with the path of the field and `back`, `next`, `done` or `cancel`. If
  * a listener of `next` needs time, see `FieldClickEvent.waitUntil`, the next page
  * is shown when it is done. If it fails the page stays and shows the error.
  * Pages can depend on the answers with a rule in `visible`. Hidden pages are
@@ -41,7 +41,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   /** The forms of the pages, without the buttons. */
   private get pages(): Field<any, any>[] {
-    return this.nestedFields().filter(field => field.parentElement?.classList.contains("page"))
+    return this.nestedFields().filter(field => field.parentElement?.parentElement?.classList.contains("page"))
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
@@ -58,7 +58,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   render() {
     if (this.definition) {
-      const { progress, back, next, done } = this.definition
+      const { progress, header, height, cancel, back, next, done } = this.definition
       const pages = this.shown
       const context = this.innerContext()
       const last = this.selectedIndex >= pages.length - 1
@@ -66,15 +66,19 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
         this.layoutController.updateLayout(page.layout)
         const { inner, background } = boxStyles(this.layoutController)
         const { label, helpText, helpTextFormat, fields = [], layout, name } = page
-        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style="${inner};${background}">${createField({ library: this.library, context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
+        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style=${background}><div class="fields" style=${inner}>${createField({ library: this.library, context, settings: this.settings, definition: { type: "form", label: header ? undefined : label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div></div>`
       })
       const steps = this.steps()
-      return html`<div class="container" aria-busy=${ifDefined(this.waiting.active || undefined)} @keydown=${this.keyDown}>${progress == "labels" ? steps : undefined}${contents}
+      const { icon, label } = pages[this.selectedIndex] || {}
+      return html`<div class=${classMap({ container: true, framed: !!header, fixed: !!height })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)} aria-busy=${ifDefined(this.waiting.active || undefined)} @keydown=${this.keyDown}>${header ? html`<header part="header">${resolveIcon(icon)}<span>${label}</span></header>` : undefined}${progress == "labels" ? steps : undefined}${contents}
         ${this.waiting.renderFailure()}
         <div part="actions" class="actions">
-          <div class="start">${this.selectedIndex > 0 ? this.button("back", { text: translate("formsey.pages.back"), ...back }, this.backClicked) : undefined}</div>
+          <div class="start">${cancel ? this.button("cancel", { text: translate("formsey.cancel"), ...cancel }, this.cancelClicked) : undefined}</div>
           ${progress == "labels" ? undefined : steps}
-          <div class="end">${!last ? this.button("next", { text: translate("formsey.pages.next"), theme: "primary", ...next }, this.nextClicked) : done !== false ? this.button("done", { text: translate("formsey.pages.done"), theme: "primary", ...done }, this.doneClicked) : undefined}</div>
+          <div class="end">
+            ${this.selectedIndex > 0 ? html`<div class="back">${this.button("back", { text: translate("formsey.pages.back"), icon: "Back", ...back }, this.backClicked)}</div>` : undefined}
+            <div class="forward">${!last ? this.button("next", { text: translate("formsey.pages.next"), icon: "Forward", iconPosition: "end", theme: "primary", ...next }, this.nextClicked) : done !== false ? this.button("done", { text: translate("formsey.pages.done"), theme: "primary", ...done }, this.doneClicked) : undefined}</div>
+          </div>
         </div>
       </div>`
     }
@@ -159,6 +163,13 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
     this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "back"), this.value))
   }
 
+  /** What cancelling means is up to the application, nothing is checked. */
+  private cancelClicked(e: FieldClickEvent) {
+    e.stopPropagation()
+    this.waiting.abort()
+    this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "cancel"), this.value, undefined, undefined, e))
+  }
+
   private nextClicked(e: FieldClickEvent) {
     e.stopPropagation()
     const page = this.pages[this.selectedIndex]
@@ -192,7 +203,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
   private async keyDown(e: KeyboardEvent) {
     const target = e.composedPath()[0]
     if (e.key == "Enter" && !e.defaultPrevented && !e.isComposing && target instanceof HTMLInputElement && target.type != "file") {
-      const button = () => this.renderRoot.querySelector<HTMLElement>(":scope>.container>.actions>.end button")
+      const button = () => this.renderRoot.querySelector<HTMLElement>(":scope>.container>.actions>.end>.forward button")
       if (button()) {
         // Must not submit the enclosing form before the last page
         e.preventDefault()

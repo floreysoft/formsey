@@ -424,7 +424,7 @@ types display the value stored under their `name`, or their `default`.
 | `button` | A button | see below |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
-for the main action, `"warning"` or `"danger"` for one with consequences, `icon`, `tooltip`, `disabled`. `confirm` asks before the action:
+for the main action, `"warning"` or `"danger"` for one with consequences, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`. `confirm` asks before the action:
 `"click"` needs a second click on the button, which blinks in red, `true` asks in a
 popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.
@@ -468,7 +468,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected unless `preselect` is `false`. `keepValues` keeps what was entered for the other selections |
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false`. `separator` is a text between the entries, e.g. `"or"`. `disabled` and `readonly` only lock the number and order of the entries |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
-| `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid. Pages can have a rule in `visible` |
+| `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `header: true` (a title bar with the `label` and `icon` of the current page), `height` (e.g. `"30em"`, the pages are scrolled and the buttons stay in place), `cancel` (`{}` adds a button, the application handles its `click` event), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid. Pages can have a rule in `visible` |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
 | `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `addRows`, `min`, `max`, `search`, `rowActions`, `pageLength`, `selectable`, `key`. Needs a name |

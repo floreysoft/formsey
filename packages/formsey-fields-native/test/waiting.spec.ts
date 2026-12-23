@@ -290,29 +290,29 @@ describe("pages that wait for the application", () => {
     const form = await createForm([{ type: "pages", name: "x", pages: [{ label: "A", fields: [{ type: "string", name: "a", label: "A" }] }, { label: "B", fields: [{ type: "string", name: "b", label: "B" }] }] }])
     const clicks = onClick(form)
     const pages = find<PagesField>(form, "x")
-    const press = async (place: string) => { query(form, "x", `.actions>.${place} button`).click(); await settled(form) }
+    const press = async (place: "end>.back" | "end>.forward") => { query(form, "x", `.actions>.${place} button`).click(); await settled(form) }
     return { form, clicks, pages, press }
   }
 
   it("goes on when the work is done", async () => {
     const { form, clicks, pages, press } = await create()
-    await press("end")
+    await press("end>.forward")
     expect(pages.selectedIndex).to.equal(0)
     clicks[0].reject(new InvalidErrors([["x.a", new InvalidError("Unknown")]]))
     await settled(form)
     expect(pages.selectedIndex).to.equal(0)
     expect(query(form, "x.a", ".lfet").textContent).to.equal("Unknown")
-    await press("end")
+    await press("end>.forward")
     clicks[1].resolve()
     await settled(form)
     expect(pages.selectedIndex).to.equal(1)
-    await press("end")
+    await press("end>.forward")
     clicks[2].reject("Not possible")
     await settled(form)
     expect(clicks[2].name).to.equal("x.done")
     expect(query(form, "x", ".failure").textContent).to.equal("Not possible")
     await accessible(form)
-    await press("start")
+    await press("end>.back")
     expect(pages.selectedIndex).to.equal(0)
     expect(pages.querySelector(".failure")).not.to.exist
   })

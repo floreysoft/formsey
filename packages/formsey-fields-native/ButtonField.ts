@@ -57,10 +57,12 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   /** Renders the button itself. Overridden by other libraries. */
   protected renderButton(): TemplateResult {
-    const { align, theme, buttonType, autofocus, icon } = this.definition!
+    const { align, theme, buttonType, autofocus, icon, iconPosition } = this.definition!
+    const image = this.busy ? html`<span class="spinner"></span>` : resolveIcon(icon)
     const type = buttonType == "submit" || buttonType == "reset" ? buttonType : "button"
     const { text, busy, confirming } = this
-    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${busy ? html`<span class="spinner"></span>` : resolveIcon(icon)}${text ? html`<span>${text}</span>` : undefined}</button>${this.renderStatus()}`;
+    const content = text ? html`<span>${text}</span>` : undefined
+    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}</button>${this.renderStatus()}`;
   }
 
   /** Tells screen readers that a second click is needed. */
@@ -206,10 +208,10 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   }
 
   private createConfirmation(): PopupSectionFieldDefinition {
-    const { text, icon, tooltip, align, theme, disabled, confirmationMessage } = this.definition!
+    const { text, icon, iconPosition, tooltip, align, theme, disabled, confirmationMessage } = this.definition!
     return {
       type: "popupSection",
-      trigger: { type: "button", text, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
+      trigger: { type: "button", text, iconPosition, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
       fields: [
         { type: "label", default: confirmationMessage || translate("formsey.confirmQuestion") },
         { type: "button", icon: "Checkmark", name: "confirm", tooltip: translate("formsey.confirm") } as ButtonFieldDefinition,

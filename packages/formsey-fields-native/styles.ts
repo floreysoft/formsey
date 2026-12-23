@@ -1003,6 +1003,11 @@ export const FORM_STYLES = css`
     flex-grow: 1;
     outline: none;
   }
+  formsey-pages>.container>.page>.fields {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
   formsey-pages>.container>.actions {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -1016,6 +1021,42 @@ export const FORM_STYLES = css`
   formsey-pages>.container>.actions>.end {
     grid-column: 3;
     justify-self: end;
+    display: flex;
+    gap: var(--formsey-space-narrow, 8px);
+  }
+  /* The pages are scrolled, title and buttons stay in place */
+  formsey-pages>.container.fixed {
+    flex-grow: 0;
+    box-sizing: border-box;
+  }
+  formsey-pages>.container.fixed>.page {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  formsey-pages>.container.fixed>:not(.page), formsey-pages>.container.fixed>.page>* {
+    flex-shrink: 0;
+  }
+  /* With a title bar */
+  formsey-pages>.container.framed {
+    gap: 0;
+  }
+  formsey-pages>.container>header {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-space-wide, 16px);
+    color: var(--formsey-accent-contrast, #ffffff);
+    background: var(--formsey-accent-color, #1d4ed8);
+    font-size: larger;
+  }
+  formsey-pages>.container>header>fs-icon {
+    fill: currentColor;
+  }
+  formsey-pages>.container.framed>:is(.page, .actions, .steps) {
+    padding: var(--formsey-space-wide, 16px);
+  }
+  formsey-pages>.container.framed>.actions {
+    border-top: 1px solid var(--formsey-border, #80808099);
   }
   formsey-pages>.container .steps {
     display: flex;
@@ -1788,8 +1829,11 @@ export const FORM_STYLES = css`
     white-space: pre-line;
     animation: fs-fade 0.2s ease-out;
   }
-  formsey-pages>.container>.failure {
+  formsey-pages>.container:not(.framed)>.failure {
     padding-inline: 0;
+  }
+  formsey-pages>.container.framed>.failure {
+    padding-block: var(--formsey-space-narrow, 8px);
   }
   .spinner {
     flex-shrink: 0;

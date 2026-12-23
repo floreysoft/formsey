@@ -1,5 +1,5 @@
 import { expect, waitUntil } from "@open-wc/testing";
-import { type Form, type FormDefinition, registerDataSource } from "@formsey/core";
+import { FieldClickEvent, type Form, type FormDefinition, registerDataSource } from "@formsey/core";
 import "../index";
 import type { DialogSectionField, PagesField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
 import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
@@ -365,6 +365,36 @@ describe("pages", () => {
     press(query(form, "b", "input"), "Enter")
     await settled(form)
     expect(submits).to.deep.equal([{ a: "1", b: "2" }])
+  })
+
+  it("shows a title bar and keeps the buttons in place", async () => {
+    const long = { ...page("b"), icon: "Search", fields: Array.from({ length: 20 }, (_, i) => ({ type: "string", name: "b" + i, label: "B" + i })) }
+    const form = await createForm([{ type: "pages", name: "x", header: true, height: 300, cancel: {}, pages: [page("a"), long] } as any])
+    const pages = find<PagesField>(form, "x")
+    const part = (selector: string) => pages.renderRoot.querySelector<HTMLElement>(":scope>.container>" + selector)!
+    const bottom = part(".actions").offsetTop
+    expect(part("header").parentElement!.offsetHeight).to.equal(300)
+    expect(part("header").textContent).to.equal("Page a")
+    expect(part(".page:not([hidden])").textContent, "the title is not repeated").not.to.contain("Page a")
+    await accessible(form)
+    await click(form, "x.next")
+    expect(part("header").textContent).to.equal("Page b")
+    expect(part("header fs-icon")).to.exist
+    expect(part(".actions").offsetTop).to.equal(bottom)
+    expect(part(".page:not([hidden])").scrollHeight).to.be.greaterThan(part(".page:not([hidden])").clientHeight)
+    const left = (name: string) => query(form, name, "button").getBoundingClientRect().left
+    expect(left("x.cancel")).to.be.lessThan(left("x.back"))
+    expect(left("x.back")).to.be.lessThan(left("x.done"))
+  })
+
+  it("leaves it to the application what cancelling means", async () => {
+    const form = await createForm([{ type: "pages", name: "x", cancel: { text: "Stop" }, pages: [page("a", true), page("b")] }])
+    const clicks = record(form, "click")
+    form.addEventListener("click", (e: Event) => { if (e instanceof FieldClickEvent && e.detail.name == "x.cancel") e.waitUntil(Promise.reject("Not now")) })
+    await click(form, "x.cancel")
+    expect(clicks.map(click => click.name)).to.deep.equal(["x.cancel"])
+    expect(form.errors?.size || 0, "nothing is checked").to.equal(0)
+    expect(find(form, "x.cancel").textContent).to.contain("Not now")
   })
 
   it("keeps the current page if other pages are added or removed", async () => {

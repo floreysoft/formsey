@@ -67,7 +67,8 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
 }
 
 /**
- * A button. `icon` is the name of a registered icon or a template.
+ * A button. `icon` is the name of a registered icon or a template, shown before
+ * the text or with `iconPosition: "end"` after it.
  *
  * `confirm` asks for confirmation before the click event is fired: `true` or
  * `"popup"` in a popup, `"click"` by the button itself, which blinks in red and
@@ -79,6 +80,7 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
   icon?: string | TemplateResult
+  iconPosition?: "start" | "end"
   tooltip?: string
   buttonType?: "button" | "submit" | "reset" | "menu"
   align?: "left" | "center"
@@ -483,6 +485,10 @@ export interface Page extends FormDefinition {
  * - `pages`: a form for each page. `label` is shown above the fields, `helpText` below.
  *   Pages whose `visible` is `false` or a rule that is not true are skipped
  * - `progress`: shows the current page as dots (default) or as a list of the labels
+ * - `header`: shows the `label` and `icon` of the current page as a title bar. A dialog
+ *   around it needs no title of its own
+ * - `height`: a fixed height, e.g. `"30em"`. The pages are scrolled, title and buttons stay in place
+ * - `cancel`: adds a button on the left that fires a click event. It is up to the application what happens
  * - `back`, `next`, `done`: change the buttons, e.g. their `text`. `disabled`
  *   locks a button. `done: false` hides the button of the last page,
  *   `buttonType: "submit"` lets it submit the form
@@ -490,6 +496,9 @@ export interface Page extends FormDefinition {
 export interface PagesFieldDefinition extends InputFieldDefinition {
   pages: Page[]
   progress?: "dots" | "labels" | "none"
+  header?: boolean
+  height?: string
+  cancel?: Partial<ButtonFieldDefinition>
   back?: Partial<ButtonFieldDefinition>
   next?: Partial<ButtonFieldDefinition>
   done?: Partial<ButtonFieldDefinition> | false
