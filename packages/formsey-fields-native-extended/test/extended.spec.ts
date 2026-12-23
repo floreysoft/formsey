@@ -267,6 +267,11 @@ describe("text with variables", () => {
     expect(dialog.visible).to.be.true
   })
 
+  it("shows a number as text", async () => {
+    const form = await createForm([{ type: "templateText", name: "t" }], { t: 5 })
+    expect((form.findField("t") as any).editor.value).to.equal("5")
+  })
+
   it("offers variables and stays a single line", async () => {
     const form = await createForm([{ type: "templateText", name: "t", label: "Text", completions: COMPLETIONS }], { t: "" })
     const editor = await ready(form)

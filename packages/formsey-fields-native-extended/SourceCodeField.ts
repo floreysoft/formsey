@@ -104,7 +104,7 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
 
   private renderEditor(): TemplateResult {
     const { height, gutter, mode, theme } = this.definition!
-    return html`<fs-ace class="input" role="group" style=${styleMap(height ? { "min-height": `${height}px` } : {})} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} .value=${this.value ?? ""} ?gutter=${gutter} mode=${ifDefined(mode)} theme=${ifDefined(theme)} ?readonly=${this.locked} @change=${this.typed} @focus=${this.entered} @blur=${this.left}></fs-ace>`
+    return html`<fs-ace class="input" role="group" style=${styleMap(height ? { "min-height": `${height}px` } : {})} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} .value=${String(this.value ?? "")} ?gutter=${gutter} mode=${ifDefined(mode)} theme=${ifDefined(theme)} ?readonly=${this.locked} @change=${this.typed} @focus=${this.entered} @blur=${this.left}></fs-ace>`
   }
 
   private renderToggle(): TemplateResult {
