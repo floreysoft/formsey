@@ -48,6 +48,13 @@ describe("icon", () => {
     }
   })
 
+  it("shows the name of a registered icon", async () => {
+    const form = await createForm([{ type: "icon", name: "icon" }], { icon: "Full screen" })
+    expect(trigger(form).textContent).to.contain("Full screen")
+    expect(trigger(form).querySelector("path")).to.exist
+    expect(form.value.icon).to.equal("Full screen")
+  })
+
   it("picks an icon and stores its name and drawing", async () => {
     const form = await openIcons()
     await find_(form, "mail")

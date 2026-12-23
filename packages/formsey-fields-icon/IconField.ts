@@ -39,9 +39,10 @@ const readable = (name: string) => (name.charAt(0).toUpperCase() + name.substrin
  * `<formsey-icon>`, field type `icon`: A button with the picked icon that opens
  * a popup with all icons: with a search, groups and the ones used recently. The
  * value contains the drawing, so whoever shows the icon does not need them all.
+ * The name of a registered icon is accepted as value, too.
  */
 @customField("formsey-icon")
-export class IconField extends LabeledField<IconFieldDefinition, IconDrawing> {
+export class IconField extends LabeledField<IconFieldDefinition, IconDrawing | string> {
   @state()
   private open = false
   @state()
@@ -76,6 +77,10 @@ export class IconField extends LabeledField<IconFieldDefinition, IconDrawing> {
     return this.renderRoot.querySelector<HTMLButtonElement>("#" + this.controlId)
   }
 
+  private get iconName(): string | undefined {
+    return typeof this.value == "string" ? this.value : this.value?.name
+  }
+
   private get grid(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>(".icons")
   }
@@ -83,7 +88,8 @@ export class IconField extends LabeledField<IconFieldDefinition, IconDrawing> {
   protected renderField(): TemplateResult | undefined {
     if (!this.definition) return
     const icon = resolveIcon(this.value)
-    const text = this.value?.name ? readable(this.value.name) : this.definition.placeholder || translate("formsey.icon.choose")
+    const name = this.iconName
+    const text = name ? readable(name) : this.definition.placeholder || translate("formsey.icon.choose")
     const textId = this.elementId + "-text"
     const popupId = this.elementId + "-popup"
     return html`<button type="button" class=${classMap({ left: true, trigger: true, empty: !icon })} id=${this.controlId} aria-haspopup="dialog" aria-expanded=${this.open ? "true" : "false"} aria-controls=${ifDefined(this.open ? popupId : undefined)} aria-labelledby=${ifDefined(this.labelledBy && `${this.labelledBy} ${textId}`)} aria-label=${ifDefined(this.accessibleName && `${this.accessibleName}: ${text}`)} aria-describedby=${ifDefined(this.describedBy)} ?disabled=${this.locked} ?autofocus=${this.definition.autofocus} @click=${this.toggle} @keydown=${this.triggerKeyDown} @focus=${this.focused} @blur=${this.blurred}>${icon}<span class="text" id=${textId}>${text}</span>${ICON_EXPAND}</button>
@@ -114,7 +120,7 @@ export class IconField extends LabeledField<IconFieldDefinition, IconDrawing> {
     return row.group ? html`<div class="row title" role="presentation" style=${top}>${groupName(row.group)}</div>` :
       html`<div class="row" role="presentation" style=${top}>${row.icons.map((icon, i) => {
         const index = row.first + i
-        return html`<div role="option" id=${this.optionId(index)} class=${classMap({ active: index == this.active })} aria-selected=${icon.name == this.value?.name ? "true" : "false"} aria-setsize=${this.icons.length} aria-posinset=${index + 1} aria-label=${readable(icon.name)} title=${readable(icon.name)} data-index=${index}>${drawOutline(icon.path)}</div>`
+        return html`<div role="option" id=${this.optionId(index)} class=${classMap({ active: index == this.active })} aria-selected=${icon.name == this.iconName ? "true" : "false"} aria-setsize=${this.icons.length} aria-posinset=${index + 1} aria-label=${readable(icon.name)} title=${readable(icon.name)} data-index=${index}>${drawOutline(icon.path)}</div>`
       })}</div>`
   }
 
