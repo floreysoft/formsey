@@ -145,6 +145,9 @@
   of a registered icon.
 - The built-in icons are redrawn as outlines in the style of Tabler. Applications
   draw their own in the same style with `drawIcon(path)`.
+- `repeatingSection` and `table`: with a single field `plainValues` stores a list of its
+  values (`["Ada"]`) instead of objects (`[{ "name": "Ada" }]`).
+- `sourceCode` and `templateText` show numbers as text.
 
 ## 0.7.0 (22 December 2026)
 

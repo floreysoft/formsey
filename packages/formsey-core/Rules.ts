@@ -1,5 +1,6 @@
 import type { FieldDefinition, FormDefinition, Option } from './FieldDefinitions';
 import { containsPath, getPath, joinPath, relativePath, splitPath } from './Paths';
+import { fromRecords, toRecords } from './PlainValues';
 import { findComponent, Library } from './Registry';
 
 /**
@@ -283,7 +284,7 @@ export class HiddenValues {
     this.corrected = undefined
     change()
     const corrected = this.corrected as { path: string, value: any } | undefined
-    return corrected && containsPath(corrected.path, path) ? getPath(corrected.value, relativePath(corrected.path, path)) : value
+    return corrected && containsPath(corrected.path, path) ? getPath(corrected.value, relativePath(corrected.path, path)) ?? value : value
   }
 
   /**
@@ -400,8 +401,13 @@ export class HiddenValues {
         return value
       }
       const rowsPath = rows === value ? path : joinPath(path, "data")
-      const next = rows.map((row, i) => typeof row == "object" && row !== null ? this.applyLevel((<FormDefinition>field).fields || [], row, `${rowsPath}[${i}]`, library, scopes) : row)
-      return next.every((row, i) => row === rows[i]) ? value : rows === value ? next : { ...value, data: next }
+      const records = toRecords(rows, field as FormDefinition)
+      const next = records.map((row, i) => typeof row == "object" && row !== null ? this.applyLevel((<FormDefinition>field).fields || [], row, `${rowsPath}[${i}]`, library, scopes) : row)
+      if (next.every((row, i) => row === records[i])) {
+        return value
+      }
+      const stored = fromRecords(next, field as FormDefinition)
+      return rows === value ? stored : { ...value, data: stored }
     }
     const content = contentOf(field, value, library)
     return content ? this.applyLevel(content, value, path, library, scopes) : value

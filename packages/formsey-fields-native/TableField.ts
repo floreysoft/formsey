@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, isVisible, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate, withScope } from '@formsey/core';
+import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, fromRecords, getIcon, getLibrary, getPath, InvalidErrors, isVisible, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, toRecords, translate, withScope } from '@formsey/core';
 import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -148,7 +148,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   /** The records of the value including empty ones to reach the minimum. */
   private get data(): TableRecord[] {
-    const data = this.value?.data || []
+    const data: TableRecord[] = toRecords(this.value?.data || [], this.definition || {})
     const { addRows, min = 0, source } = this.definition!
     const missing = this.editing && addRows && !source ? min - data.length - this.givenCount : 0
     return missing > 0 ? [...data, ...Array.from({ length: missing }, () => ({}))] : data
@@ -657,7 +657,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     if (!this.definition!.source) {
       this.sorting = undefined
     }
-    this.commit({ ...this.value, data })
+    this.commit(this.withData(data))
     await this.updateComplete
     const position = this.rows.findIndex(row => row.index === data.length - 1)
     if (this.pageLength) {
@@ -705,11 +705,16 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
   }
 
+  /** The value with other records of its own. */
+  private withData(data: TableRecord[]): Records {
+    return { ...this.value, data: fromRecords(data, this.definition || {}) }
+  }
+
   /** The value with other positions for its rows. Rows that are not part of the order are removed. */
   private arrange(order: number[]): Records {
     const data = this.data
     const keys = data.map((record, index) => this.dataKey(record, index))
-    const value: Records = { ...this.value, data: order.map(index => data[index]) }
+    const value = this.withData(order.map(index => data[index]))
     if (value.selections) {
       // Rows without a key are selected by their position
       value.selections = value.selections.flatMap(key => {
@@ -733,7 +738,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const record = structuredClone(latest ?? {})
     setPath(record, name, e.detail.value)
     this.editedRow = row.id
-    this.value = row.index === undefined ? { ...this.value, changes: { ...this.value?.changes, [row.key]: record } } : { ...this.value, data: data.map((other, i) => i == row.index ? record : other) }
+    this.value = row.index === undefined ? { ...this.value, changes: { ...this.value?.changes, [row.key]: record } } : this.withData(data.map((other, i) => i == row.index ? record : other))
     this.passOn(e, this.value)
   }
 

@@ -443,6 +443,8 @@ export interface ResponsivePanelFieldDefinition extends FieldDefinition {
  * removed nor moved, the fields within them keep their own state.
  */
 export interface RepeatingFieldDefinition extends FormDefinition {
+  /** With a single field: the value is a list of its values instead of objects. */
+  plainValues?: boolean
   min?: number
   max?: number
   required?: boolean
@@ -532,6 +534,8 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * - `addRows`: rows can be added and removed, limited by `min` and `max`. New rows start with the defaults of the fields
  * - `sortable`: `false` if the user must not move rows. Only rows in the `data` of the value can be moved
  *
+ * `plainValues`: with a single field, the `data` of the value is a list of its values instead of records
+ *
  * Where the records come from, apart from the `data` of the value:
  *
  * - `items`: part of the definition
@@ -554,6 +558,7 @@ export interface TableFieldDefinition extends InputFieldDefinition {
   mode?: "edit" | "readonly"
   fields?: FieldDefinition[]
   layout?: ResponsiveLayout
+  plainValues?: boolean
   addRows?: boolean
   min?: number
   max?: number

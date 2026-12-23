@@ -61,6 +61,71 @@ describe("sections", () => {
     expect(form.value.x).to.be.undefined
   })
 
+  describe("plain values", () => {
+    const FIELD = { type: "string", name: "a", label: "A" }
+
+    it("are the entries of a repeating section", async () => {
+      const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", plainValues: true, fields: [FIELD] }], { x: ["1", "2"] })
+      const section = find<RepeatingSectionField>(form, "x")
+      expect(query(form, "x[1].a", "input").value).to.equal("2")
+      const changes = record(form, "input")
+      type(query(form, "x[1].a", "input"), "3")
+      expect(changes.at(-1).value).to.deep.equal({ x: ["1", "3"] })
+      query(form, "x", ".fs-add").click()
+      await settled(form)
+      expect(form.value.x, "an empty entry").to.deep.equal(["1", "3", null])
+      expect(query(form, "x[2].a", "input").value).to.equal("")
+      section.move(1, 0)
+      await settled(form)
+      section.querySelectorAll<HTMLElement>(".fs-remove")[1].click()
+      await settled(form)
+      expect(form.value.x).to.deep.equal(["3", null])
+    })
+
+    it("are the data of a table", async () => {
+      const form = await createForm([{ type: "table", name: "x", label: "X", plainValues: true, addRows: true, fields: [FIELD] }], { x: { data: ["1", "2"] } })
+      expect(query(form, "x.data[0].a", "input").value).to.equal("1")
+      type(query(form, "x.data[0].a", "input"), "3")
+      expect(form.value.x.data).to.deep.equal(["3", "2"])
+      query(form, "x", ".footer>.fs-add").click()
+      await settled(form)
+      type(query(form, "x.data[2].a", "input"), "4")
+      await settled(form)
+      expect(form.value.x.data).to.deep.equal(["3", "2", "4"])
+      query(form, "x", ".row .fs-remove").click()
+      await settled(form)
+      expect(form.value.x.data).to.deep.equal(["2", "4"])
+    })
+
+    it("can be lists themselves, and other values are never changed", async () => {
+      const fields = [{ type: "repeatingSection", name: "x", plainValues: true, fields: [{ type: "checkboxes", name: "c", options: [{ label: "R", value: "r" }, { label: "G", value: "g" }] }] }, { type: "repeatingSection", name: "y", plainValues: true, fields: [FIELD, { type: "string", name: "b" }] }]
+      const form = await createForm(fields, { x: [["r"]], y: [{ a: "1" }] })
+      find(form, "x[0].c").querySelectorAll<HTMLElement>("input")[1].click()
+      expect(form.value.x).to.deep.equal([["r", "g"]])
+      type(query(form, "y[0].b", "input"), "2")
+      expect(form.value.y, "with several fields").to.deep.equal([{ a: "1", b: "2" }])
+    })
+
+    it("are found in entries that have been stored as objects", async () => {
+      const form = await createForm([{ type: "repeatingSection", name: "x", plainValues: true, fields: [FIELD] }], { x: [{ a: "1" }, "2"] })
+      expect(query(form, "x[0].a", "input").value).to.equal("1")
+      type(query(form, "x[1].a", "input"), "3")
+      expect(form.value.x).to.deep.equal(["1", "3"])
+    })
+
+    it("follow rules and show errors", async () => {
+      const form = await createForm([{ type: "checkbox", name: "on" }, { type: "repeatingSection", name: "x", plainValues: true, fields: [{ ...FIELD, required: true, visible: { field: "on", is: true } }] }], { on: true, x: ["1", null] })
+      expect(form.reportValidity()).to.be.false
+      expect([...form.errors!.keys()]).to.deep.equal(["x[1].a"])
+      query(form, "on", "input").click()
+      await settled(form)
+      expect(form.value.x).to.deep.equal([null, null])
+      query(form, "on", "input").click()
+      await settled(form)
+      expect(form.value.x, "shown again").to.deep.equal(["1", null])
+    })
+  })
+
   it("repeating section adds, moves and removes entries", async () => {
     const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", max: 3, sortable: true, fields: [{ type: "string", name: "a", label: "A" }] }], { x: [{ a: "1" }, { a: "2" }] })
     await accessible(form)

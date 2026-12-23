@@ -132,7 +132,7 @@ describe("icon", () => {
     await settled(form)
     expect(selected()!.title).to.equal(all[9])
     press(grid(form), "End")
-    await waitUntil(() => selected()?.dataset.index == String((+selected()!.getAttribute("aria-setsize")!) - 1))
+    await waitUntil(() => selected()?.dataset.index == String(Number(selected()?.getAttribute("aria-setsize")) - 1))
     press(grid(form), "Home")
     await waitUntil(() => selected()?.dataset.index == "0")
     press(grid(form), "ArrowUp")

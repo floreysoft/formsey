@@ -1,4 +1,4 @@
-import { createField, customField, FieldChangeEvent, FieldInputEvent, FormDefinition, getIcon, getLibrary, LabeledField, LayoutController, relativePath, RepeatingFieldDefinition, splitPath, translate } from '@formsey/core';
+import { createField, customField, FieldChangeEvent, FieldInputEvent, FormDefinition, fromRecords, getIcon, getLibrary, LabeledField, LayoutController, relativePath, RepeatingFieldDefinition, splitPath, toRecords, translate } from '@formsey/core';
 import { html } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -11,10 +11,11 @@ type Entry = { [key: string]: any }
  * `<formsey-repeating-section>`, field type `repeatingSection`: A nested form
  * that can be added and removed repeatedly. The value is an array with one
  * entry per repetition. Their order can be changed by drag and drop or with the
- * arrow keys, unless `sortable` is `false`.
+ * arrow keys, unless `sortable` is `false`. With `plainValues` and a single field
+ * the entries are its values instead of objects.
  */
 @customField("formsey-repeating-section")
-export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition, Entry[]> {
+export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition, any[]> {
   static container = true
   static group = true
 
@@ -32,11 +33,15 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
 
   /** The entries including empty ones to reach the minimum. */
   private get entries(): Entry[] {
-    const entries = Array.isArray(this.value) ? [...this.value] : []
+    const entries = Array.isArray(this.value) ? [...toRecords(this.value, this.definition || {})] : []
     while (entries.length < (this.definition?.min || 0)) {
       entries.push({})
     }
     return entries
+  }
+
+  private stored(entries: Entry[]): any[] {
+    return fromRecords(entries, this.definition || {})
   }
 
   private get list(): HTMLElement | null {
@@ -74,7 +79,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
 
   protected async addEntry(e: Event) {
     e.stopPropagation()
-    this.commit([...this.entries, {}])
+    this.commit(this.stored([...this.entries, {}]))
     await this.updateComplete
     const fields = this.nestedFields()
     const added = fields[fields.length - 1]
@@ -99,7 +104,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
     // The entries behind it get other paths
     this.dropErrors(this.path())
     this.dropHidden(this.path())
-    this.commit(this.entries.filter((entry, i) => i != index))
+    this.commit(this.stored(this.entries.filter((entry, i) => i != index)))
     await this.updateComplete
     const buttons = this.renderRoot.querySelectorAll<HTMLElement>(":scope>section>.lfw>div>.form>.fs-remove-wrapper>button");
     (buttons[Math.min(index, buttons.length - 1)] || this.renderRoot.querySelector<HTMLElement>(":scope>section>.lfw>.fs-add"))?.focus()
@@ -120,7 +125,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
       this.keys.splice(to, 0, ...this.keys.splice(from, 1))
       this.dropErrors(this.path())
       this.dropHidden(this.path())
-      this.commit(entries)
+      this.commit(this.stored(entries))
     }
   }
 
@@ -132,7 +137,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
     const [index, key] = splitPath(relativePath(this.path(), e.detail.name))
     const entries = this.entries
     entries[+index] = { ...entries[+index], [key]: e.detail.value }
-    this.value = entries
+    this.value = this.stored(entries)
     this.passOn(e, this.value)
   }
 }

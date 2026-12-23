@@ -1,9 +1,10 @@
 import { css, html, LitElement, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
-import type { FieldDefinition, InputFieldDefinition, TableFieldDefinition } from "./FieldDefinitions";
+import type { FieldDefinition, FormDefinition, InputFieldDefinition, TableFieldDefinition } from "./FieldDefinitions";
 import { InvalidErrors } from "./InvalidEvent";
 import { joinPath } from "./Paths";
+import { toRecords } from "./PlainValues";
 import { Components, customField, findComponent, translate } from "./Registry";
 import { resolveRules, RuleScope } from "./Rules";
 
@@ -186,7 +187,7 @@ export class FormNavigator extends LitElement {
         // Selecting is a single task, the rows are not counted
         return definition.name && (<TableFieldDefinition>definition).mode == "readonly" && (<TableFieldDefinition>definition).selectable ? [{ ...info, filled: !!value?.selections?.length }] : []
       case "repeatingSection":
-        return Array.isArray(value) ? value.map((entry, i) => nested(entry, `${path}[${i}]`)) : []
+        return Array.isArray(value) ? toRecords(value, definition as FormDefinition).map((entry, i) => nested(entry, `${path}[${i}]`)) : []
       case "optionalSection":
         return [value !== undefined ? [info, ...nested(value, path)] : info]
       default:
