@@ -540,7 +540,7 @@ export const FORM_STYLES = css`
 
   /* Switch field */
   formsey-switch {
-    --formsey-switch-size: 2em;
+    --formsey-switch-size: 2.5em;
     user-select: none;
   }
 
@@ -2885,10 +2885,32 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     background: none;
     color: inherit;
     cursor: pointer;
-    transition: border-radius 0.3s;
+    transition: border-radius 0.3s, background-color 0.2s, color 0.2s;
   }
-  formsey-layout .pill>button:hover {
-    background-color: var(--formsey-surface-hover, #80808030);
+  /* The buttons light up in the accent color and their icons grow a little */
+  formsey-layout .pill fs-toggle {
+    transition: background-color 0.2s, color 0.2s;
+  }
+  formsey-layout .pill fs-button {
+    --fs-widget-background-color-hover: transparent;
+    transition: background-color 0.2s;
+  }
+  formsey-layout .pill fs-button::part(button) {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
+  }
+  formsey-layout .pill :is(fs-toggle, button)>fs-icon {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @media (hover: hover) {
+    formsey-layout .pill :is(fs-toggle:not([selected]), fs-button):hover:not([disabled]), formsey-layout .pill>button:hover {
+      background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent);
+    }
+    formsey-layout .pill :is(fs-toggle, button):hover:not([disabled]), formsey-layout .pill fs-button:hover:not([disabled])::part(button) {
+      color: var(--formsey-accent-color, #1d4ed8);
+    }
+    formsey-layout .pill fs-button:hover:not([disabled])::part(button), formsey-layout .pill :is(fs-toggle, button):hover:not([disabled])>fs-icon {
+      transform: scale(1.2);
+    }
   }
   formsey-layout .pill>button:focus-visible {
     outline: 1px solid var(--formsey-border-focus, currentColor);
