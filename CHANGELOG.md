@@ -36,6 +36,8 @@
 - Errors are shown by the control itself: a border and a light tint in the color
   of the error, together with the label and the message. The box behind the whole
   field is gone. `--formsey-error-background` is the tint of the control now.
+- Date and time fields: the icon and the selected part have the colors of the
+  theme, and the picker of the browser is dark if the form is dark.
 
 ## 0.7.0 (22 December 2026)
 

@@ -106,7 +106,6 @@ export const FORM_STYLES = css`
     border-radius: 0.5rem;
     height: 1rem;
     width: 1rem;
-    transition: box-shadow 0.15s ease-out;
   }
 
   input[type="range"]:hover:enabled::-webkit-slider-thumb {
@@ -130,7 +129,6 @@ export const FORM_STYLES = css`
     border-radius: 0.5rem;
     height: 1rem;
     width: 1rem;
-    transition: box-shadow 0.15s ease-out;
   }
 
   input[type="range"]:hover:enabled::-moz-range-thumb {
@@ -746,6 +744,58 @@ export const FORM_STYLES = css`
   /* Split Panel */
   formsey-split-panel>fs-splitter>div {
     flex-grow: 1;
+  }
+
+  /* Date and time fields: the picker belongs to the browser, it only knows light and dark */
+  .light .input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+    color-scheme: light;
+  }
+  .dark .input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+    color-scheme: dark;
+  }
+  .input::-webkit-calendar-picker-indicator {
+    box-sizing: border-box;
+    width: 1.2em;
+    height: 1.2em;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.7;
+    color: inherit;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .input[type="time"]::-webkit-calendar-picker-indicator {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M8 4.5V8l2.5 1.5'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M8 4.5V8l2.5 1.5'/%3E%3C/svg%3E");
+  }
+  .input:focus-within::-webkit-calendar-picker-indicator {
+    color: var(--formsey-accent-color, #1d4ed8);
+    opacity: 1;
+  }
+  .input:enabled::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  /* Chrome does not match :focus here */
+  .input::-webkit-datetime-edit-year-field:focus-within, .input::-webkit-datetime-edit-month-field:focus-within, .input::-webkit-datetime-edit-week-field:focus-within, .input::-webkit-datetime-edit-day-field:focus-within, .input::-webkit-datetime-edit-hour-field:focus-within, .input::-webkit-datetime-edit-minute-field:focus-within, .input::-webkit-datetime-edit-second-field:focus-within, .input::-webkit-datetime-edit-millisecond-field:focus-within, .input::-webkit-datetime-edit-ampm-field:focus-within {
+    color: var(--formsey-accent-contrast, #ffffff);
+    background-color: var(--formsey-accent-color, #1d4ed8);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  /* Parts of native controls are not reached by the rule for reduced motion below */
+  @media (prefers-reduced-motion: no-preference) {
+    .input::-webkit-calendar-picker-indicator {
+      transition: opacity 0.15s ease-out, background-color 0.15s ease-out, transform 0.15s ease-out;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      transition: box-shadow 0.15s ease-out;
+    }
+    input[type="range"]::-moz-range-thumb {
+      transition: box-shadow 0.15s ease-out;
+    }
   }
 
   /* Color field */

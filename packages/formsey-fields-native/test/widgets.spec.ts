@@ -329,6 +329,16 @@ describe("theme", () => {
     }
   })
 
+  it("opens the pickers of the browser in the mode of the form", async () => {
+    const types = ["date", "time", "datetime", "month", "week"]
+    for (const mode of ["light", "dark"]) {
+      const form = await createForm(types.map(type => ({ type, name: type }) as any), {}, "native", { mode } as any)
+      for (const type of types) {
+        expect(getComputedStyle(query(form, type, "input")).colorScheme, type).to.equal(mode)
+      }
+    }
+  })
+
   it("shows an error at the control and does not move anything", async () => {
     const fields = ["string", "select", "checkbox", "multipleChoice", "checkboxes", "color", "list", "toggle"]
     const form = await createForm(fields.map(type => ({ type, name: type, label: type, required: true, options: ["x", "y"], buttons: [{ value: "x", text: "X" }, { value: "y", text: "Y" }] }) as any), {}, "native", { colors: { light: { "--formsey-error-text-color": "rgb(1, 2, 3)" } } } as any)
