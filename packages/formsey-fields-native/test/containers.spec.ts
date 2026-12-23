@@ -113,6 +113,18 @@ describe("sections", () => {
       expect(form.value.x).to.deep.equal(["1", "3"])
     })
 
+    it("are kept when the definition does not have them anymore", async () => {
+      for (const fields of [[FIELD], [FIELD, { type: "string", name: "b" }]]) {
+        const form = await createForm([{ type: "table", name: "t", addRows: true, fields }, { type: "repeatingSection", name: "x", fields }], { t: { data: ["1", null] }, x: ["1", null] })
+        for (const path of ["t.data", "x"]) {
+          expect(query(form, `${path}[0].a`, "input").value, path).to.equal("1")
+          type(query(form, `${path}[1].a`, "input"), "2")
+          await settled(form)
+        }
+        expect(form.value).to.deep.equal({ t: { data: [{ a: "1" }, { a: "2" }] }, x: [{ a: "1" }, { a: "2" }] })
+      }
+    })
+
     it("follow rules and show errors", async () => {
       const form = await createForm([{ type: "checkbox", name: "on" }, { type: "repeatingSection", name: "x", plainValues: true, fields: [{ ...FIELD, required: true, visible: { field: "on", is: true } }] }], { on: true, x: ["1", null] })
       expect(form.reportValidity()).to.be.false
