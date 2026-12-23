@@ -330,6 +330,20 @@ either confirm in the browser when npm asks, or pass a one-time password with
 `npm run release -- --otp=123456`. `npm run release -- --dry-run` shows what
 would be published.
 
+The workflow [Publish](.github/workflows/publish.yml) does the same on GitHub,
+without a password or token on any computer. It is started by hand and only
+shows what would be published unless `dry-run` is `false`:
+
+```
+gh workflow run publish.yml -f version=0.7.2 -f dry-run=false
+```
+
+npm has to trust the workflow once for each package (package settings, "Trusted
+publishing"): repository `floreysoft/formsey`, workflow `publish.yml`,
+environment `npm`, allowed to run `npm publish`. A new package has to be
+published by hand first. npm drops the setting if nothing is published with it
+within two days.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

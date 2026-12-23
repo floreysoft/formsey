@@ -1,0 +1,84 @@
+# Publishes all packages whose version is not on npm yet. Started by hand:
+#
+#   gh workflow run publish.yml -f version=0.7.2 -f dry-run=true
+#
+# There is no npm token: npm trusts this file ("trusted publishing"), see README.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, has to be the one of the packages
+        required: true
+        type: string
+      dry-run:
+        description: Only show what would be published
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          # Nothing from other runs gets into a release
+          package-manager-cache: false
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for file in packages/*/package.json; do
+            found=$(jq -r .version "$file")
+            if [ "$found" != "$VERSION" ]; then
+              echo "::error file=$file::Version is $found instead of $VERSION"
+              exit 1
+            fi
+          done
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run rollup
+      - name: Collect the built files
+        run: |
+          git ls-files --others --ignored --exclude-standard -z packages | grep -zv node_modules/ > "$RUNNER_TEMP/files"
+          tar --create --gzip --null --files-from="$RUNNER_TEMP/files" --file=built.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: built
+          path: built.tgz
+          retention-days: 7
+
+  # Only this job can publish. It installs nothing, so that no dependency can misuse that.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: built
+      - run: tar --extract --gzip --file=built.tgz
+      - run: node scripts/publish.mjs ${{ inputs.dry-run && '--dry-run' || '' }}
