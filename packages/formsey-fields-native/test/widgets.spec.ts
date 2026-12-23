@@ -1,7 +1,7 @@
 import { expect, waitUntil } from "@open-wc/testing";
 import "../index";
 import type { UploadField } from "../index";
-import { accessible, createForm, find, OPTIONS, press, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, finishAnimations, OPTIONS, press, query, record, settled, type } from "./helpers";
 
 describe("choices", () => {
   it("checkboxes keep the order of the options", async () => {
@@ -347,7 +347,7 @@ describe("theme", () => {
     const before = controls.map(place)
     form.reportValidity()
     await form.updateComplete
-    await new Promise(resolve => setTimeout(resolve, 300))
+    finishAnimations(form)
     expect(controls.map(place)).to.deep.equal(before)
     expect(controls[0].matches(":focus"), "the first error has the focus").to.be.true
     expect(getComputedStyle(controls[0]).boxShadow).to.contain("rgb(1, 2, 3)")
@@ -361,7 +361,7 @@ describe("theme", () => {
   it("shows the outlines of all controls without any settings", async () => {
     const form = await createForm([{ type: "string", name: "s", label: "S" }, { type: "checkbox", name: "c", label: "C" }, { type: "button", name: "b", text: "B" }])
     // The border has a transition
-    await new Promise(resolve => setTimeout(resolve, 200))
+    finishAnimations(form)
     for (const [path, selector] of [["s", "input"], ["c", ".cm"], ["b", "button"]]) {
       const { borderTopColor, borderTopWidth } = getComputedStyle(query(form, path, selector))
       expect(borderTopWidth, path).to.equal("1px")

@@ -58,10 +58,15 @@ export function press(element: Element, key: string) {
   return event
 }
 
+/** Shows the end of all animations and transitions at once. They do not run in a tab in the background. */
+export function finishAnimations(form: Form) {
+  const roots = [document, ...[...form.querySelectorAll("*")].map(element => element.shadowRoot).filter(root => !!root)]
+  roots.flatMap(root => root.getAnimations()).filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).forEach(animation => animation.finish())
+}
+
 /** Checks the accessibility of the whole form. */
 export async function accessible(form: Form) {
   // The contrast is wrong while something fades in
-  const roots = [document, ...[...form.querySelectorAll("*")].map(element => element.shadowRoot).filter(root => !!root)]
-  roots.flatMap(root => root.getAnimations()).filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).forEach(animation => animation.finish())
+  finishAnimations(form)
   await (<any>expect(form).to.be).accessible({ ignoredRules: ["region"] })
 }

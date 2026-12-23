@@ -62,7 +62,8 @@ describe("readonly table", () => {
     await until(() => list.items.length >= 20, "first page")
     await new Promise(resolve => setTimeout(resolve, 100))
     expect(list.items.length, "does not load everything").to.be.lessThan(60)
-    for (let i = 0; i < 5; i++) {
+    // How fast the pages arrive depends on the computer
+    for (let i = 0; i < 40 && list.items.length < 60; i++) {
       document.scrollingElement!.scrollTop = document.scrollingElement!.scrollHeight
       await new Promise(resolve => setTimeout(resolve, 50))
     }
