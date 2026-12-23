@@ -2,9 +2,9 @@
 // used as a type and is therefore removed by the compiler.
 import '@floreysoft/ace';
 import type { Ace } from '@floreysoft/ace';
-import { customField, getLibrary, InputFieldDefinition, LabeledField } from '@formsey/core';
+import { customField, getIcon, getLibrary, InputFieldDefinition, LabeledField, translate } from '@formsey/core';
 import { html, TemplateResult } from "lit";
-import { property, query } from "lit/decorators.js";
+import { property, query, state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
@@ -17,11 +17,16 @@ export interface SourceCodeFieldDefinition extends InputFieldDefinition {
   gutter?: boolean
   /** Height in pixels. */
   height?: number
+  /** Shows a button that enlarges the editor to the whole window. */
+  fullscreen?: boolean
 }
 
 /**
  * `<formsey-sourcecode>`, field type `sourceCode`: A code editor based on Ace.
  * Ace loads its modes and themes from `/ace`, see the README.
+ *
+ * With `fullscreen` a button enlarges the editor to the whole window, also from
+ * within a dialog. The button or Escape bring it back.
  */
 @customField("formsey-sourcecode")
 export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, string> {
@@ -32,6 +37,13 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
 
   @query("fs-ace")
   editor: Ace | undefined
+
+  /** The editor covers the window. */
+  @state()
+  protected expanded = false
+
+  /** Height the editor has without full screen. Keeps its place in the form. */
+  private place = 0
 
   /** The value when the editor received the focus. */
   private committed: string | undefined
@@ -44,8 +56,24 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
     this.addEventListener("change", ignoreNative)
   }
 
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    // The browser has closed it, and would hide the editor otherwise
+    this.expanded = false
+    this.frame?.removeAttribute("popover")
+  }
+
+  /** The part that covers the window. It is not moved, because that would create the editor again. */
+  private get frame(): HTMLElement | null {
+    return this.renderRoot?.querySelector<HTMLElement>(".cef")
+  }
+
+  /** Whether there is a button for full screen. */
+  protected get expandable(): boolean {
+    return !!this.definition?.fullscreen
+  }
+
   protected renderField(): TemplateResult {
-    const { height, gutter, mode, theme } = this.definition!
     return html`
     <style>
       fs-ace {
@@ -71,7 +99,57 @@ export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, str
         --fs-text-color: var(--formsey-color, inherit);
     }
     </style>
-    <fs-ace class="input" role="group" style=${styleMap(height ? { "min-height": `${height}px` } : {})} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} .value=${this.value ?? ""} ?gutter=${gutter} mode=${ifDefined(mode)} theme=${ifDefined(theme)} ?readonly=${this.locked} @change=${this.typed} @focus=${this.entered} @blur=${this.left}></fs-ace>`
+    ${this.expandable ? html`<div class="ce" style=${styleMap(this.expanded ? { "min-height": `${this.place}px` } : {})}><div class="cef" @keydown=${this.escape}>${this.renderEditor()}${this.renderToggle()}</div></div>` : this.renderEditor()}`
+  }
+
+  private renderEditor(): TemplateResult {
+    const { height, gutter, mode, theme } = this.definition!
+    return html`<fs-ace class="input" role="group" style=${styleMap(height ? { "min-height": `${height}px` } : {})} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} .value=${this.value ?? ""} ?gutter=${gutter} mode=${ifDefined(mode)} theme=${ifDefined(theme)} ?readonly=${this.locked} @change=${this.typed} @focus=${this.entered} @blur=${this.left}></fs-ace>`
+  }
+
+  private renderToggle(): TemplateResult {
+    const text = translate(this.expanded ? "formsey.exitFullscreen" : "formsey.fullscreen")
+    return html`<button type="button" class="ceb" title=${text} aria-label=${text} @click=${this.toggleFullscreen}>${getIcon(this.expanded ? "Exit full screen" : "Full screen")}</button>`
+  }
+
+  /** Enlarges the editor to the whole window or brings it back. */
+  public async toggleFullscreen() {
+    const { frame } = this
+    if (!frame) {
+      return
+    }
+    if (this.expanded) {
+      frame.hidePopover()
+      frame.removeAttribute("popover")
+    } else {
+      this.place = frame.offsetHeight
+      // In front of everything, also of a modal dialog it is in
+      frame.setAttribute("popover", "manual")
+      frame.showPopover()
+    }
+    this.expanded = !this.expanded
+    await this.updateComplete
+    this.resized()
+    this.focusControl()
+  }
+
+  /** The editor has got another size and place. */
+  protected resized() {
+    (this.editor as any)?.editor?.resize()
+  }
+
+  /** Before Ace, which would take the key. The list and the search of Ace are closed first. */
+  private readonly escape = {
+    capture: true,
+    handleEvent: (e: KeyboardEvent) => {
+      const { completer } = (this.editor as any)?.editor || {}
+      const inSearch = e.composedPath().some(node => node instanceof Element && node.classList.contains("ace_search"))
+      if (e.key == "Escape" && this.expanded && !e.isComposing && !completer?.activated && !inSearch) {
+        e.preventDefault()
+        e.stopPropagation()
+        this.toggleFullscreen()
+      }
+    }
   }
 
   protected focusControl(): boolean {

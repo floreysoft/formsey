@@ -157,8 +157,8 @@ Fields for input also have:
 | `color` | `"#d97706"` | |
 | `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value. With `uploadUrl` the files are sent to that server and the value contains `key` instead of `data`. Only set `uploadUrl` if you have been given a URL for uploads |
 | `hidden` | its `default` | Not visible. Passes a fixed value along |
-| `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels |
-| `templateText` | `"Dear ${customer.name}"` | `completions` (names of the variables that are offered while typing, `["customer.name"]`), `placeholder`, `height` in pixels for several lines. Only for people who write templates, use `string` or `text` otherwise |
+| `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels, `fullscreen` (button to enlarge it to the window) |
+| `templateText` | `"Dear ${customer.name}"` | `completions` (names of the variables that are offered while typing, `["customer.name"]`), `placeholder`, `height` in pixels for several lines, then also `fullscreen`. Only for people who write templates, use `string` or `text` otherwise |
 | `signature` | a PNG as data URL | `width`, `height` as CSS sizes, `"140px"` |
 
 ```json

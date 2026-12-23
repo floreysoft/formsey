@@ -1,5 +1,5 @@
 import { expect, waitUntil } from "@open-wc/testing";
-import { sendKeys } from "@web/test-runner-commands";
+import { sendKeys, sendMouse } from "@web/test-runner-commands";
 import "@formsey/fields-native";
 import { accessible, createForm, find, query, record, settled } from "../../formsey-fields-native/test/helpers";
 import { InsertVariableEvent, renderMarkdown, SignatureField, SourceCodeField, TemplateTextField } from "../index";
@@ -109,6 +109,77 @@ describe("source code", () => {
   }
 })
 
+describe("full screen", () => {
+  const open = async (properties: object = {}) => {
+    const form = await createForm([{ type: "dialogSection", name: "d", trigger: { type: "button", text: "Open" }, fields: [{ type: "sourceCode", name: "c", label: "Code", fullscreen: true, ...properties }, { type: "string", name: "s" }], actions: [{ name: "ok", text: "OK" }] }], { d: { c: "a" } })
+    const dialog = find<any>(form, "d")
+    await dialog.open()
+    await settled(form)
+    const field = find<SourceCodeField>(form, "d.c")
+    await waitUntil(() => (field.editor as any).editor)
+    return { form, dialog, field, ace: (field.editor as any).editor, button: () => field.querySelector<HTMLElement>(".ceb")! }
+  }
+
+  it("covers the window from within a dialog, keeps the text and its place", async () => {
+    const { form, dialog, field, ace, button } = await open({ height: 200 })
+    const next = query(form, "d.s", "input")
+    const height = field.offsetHeight
+    expect(button().title).to.equal("Full screen")
+    await accessible(form)
+    ace.focus()
+    await sendKeys({ type: "b" })
+    button().click()
+    await settled(form)
+    const { x, y, width, height: full } = field.editor!.getBoundingClientRect()
+    expect([x, y, width, full]).to.deep.equal([0, 0, innerWidth, innerHeight])
+    expect(field.offsetHeight, "place in the form").to.equal(height)
+    expect((field.editor as any).editor === ace, "same editor").to.be.true
+    await waitUntil(() => ace.renderer.$size.height >= innerHeight - 2, "Ace has the new size")
+    expect(ace.isFocused()).to.be.true
+    expect(button().title).to.equal("Exit full screen")
+    await sendKeys({ type: "c" })
+    await sendKeys({ press: "Escape" })
+    await settled(form)
+    expect(field.editor!.offsetHeight).to.equal(200)
+    expect(field.offsetHeight).to.equal(height)
+    expect(dialog.visible, "the dialog stays open").to.be.true
+    expect(form.value.d.c).to.contain("b").and.to.contain("c")
+    expect(next.isConnected).to.be.true
+  })
+
+  it("closes the search first", async () => {
+    const { form, field, ace, button } = await open()
+    button().click()
+    await settled(form)
+    ace.execCommand("find")
+    await waitUntil(() => ace.searchBox?.active, "search")
+    await sendKeys({ press: "Escape" })
+    expect(ace.searchBox.active).to.not.be.ok
+    expect(field.querySelector(":popover-open")).to.exist
+    await sendKeys({ press: "Escape" })
+    await settled(form)
+    expect(field.querySelector(":popover-open")).to.not.exist
+  })
+
+  it("is visible after it has been moved while it covered the window", async () => {
+    const form = await createForm([{ type: "sourceCode", name: "c", fullscreen: true }], { c: "a" })
+    const field = find<SourceCodeField>(form, "c")
+    await field.toggleFullscreen()
+    const box = document.createElement("div")
+    form.parentElement!.append(box)
+    box.append(form)
+    await settled(form)
+    expect(field.editor!.offsetHeight).to.equal(150)
+    await field.toggleFullscreen()
+    expect(field.editor!.offsetHeight).to.equal(innerHeight)
+  })
+
+  it("is not offered for a single line or unless it is wanted", async () => {
+    const form = await createForm([{ type: "templateText", name: "a", fullscreen: true }, { type: "templateText", name: "b", fullscreen: true, height: 80 }, { type: "sourceCode", name: "c" }])
+    expect(["a", "b", "c"].map(name => !!find(form, name).querySelector(".ceb"))).to.deep.equal([false, true, false])
+  })
+})
+
 describe("text with variables", () => {
   it("replaces the braces around a variable instead of doubling them", () => {
     // | is the cursor, the word before it has been completed
@@ -156,6 +227,44 @@ describe("text with variables", () => {
     await waitUntil(() => editor.editor.completer?.popup?.isOpen, "popup")
     await sendKeys({ press: "Enter" })
   }
+
+  /** What the user sees and clicks at the first suggestion. */
+  const clickSuggestion = async (editor: any) => {
+    const list = editor.editor.completer.popup.container as HTMLElement
+    const line = list.querySelector(".ace_line")!
+    await waitUntil(() => line.getBoundingClientRect().height > 0, "list")
+    const { left, top, height } = line.getBoundingClientRect()
+    let element: Element | null = document.elementFromPoint(left + 20, top + height / 2)
+    while (element?.shadowRoot?.elementFromPoint(left + 20, top + height / 2) && element.shadowRoot.elementFromPoint(left + 20, top + height / 2) !== element) {
+      element = element.shadowRoot.elementFromPoint(left + 20, top + height / 2)
+    }
+    expect(list.contains(element), "the list is in front").to.be.true
+    expect(getComputedStyle(list).position).to.equal("fixed")
+    await sendMouse({ type: "click", position: [Math.round(left + 20), Math.round(top + height / 2)] })
+  }
+
+  it("offers variables within a dialog and in full screen, where they can be clicked", async () => {
+    const fields = [{ type: "templateText", name: "line", completions: COMPLETIONS }, { type: "templateText", name: "t", height: 80, fullscreen: true, completions: COMPLETIONS }]
+    const form = await createForm([{ type: "dialogSection", name: "d", trigger: { type: "button", text: "Open" }, fields, actions: [{ name: "ok", text: "OK" }] }], { d: { line: "", t: "" } })
+    const dialog = find<any>(form, "d")
+    await dialog.open()
+    await settled(form)
+    for (const name of ["line", "t", "full screen", "t"]) {
+      const field = find<TemplateTextField>(form, "d." + (name == "line" ? "line" : "t"))
+      const editor = field.editor as any
+      await waitUntil(() => editor.editor?.completers?.length == 1)
+      if (name == "full screen" || field.querySelector(":popover-open")) await field.toggleFullscreen()
+      editor.editor.setValue("")
+      editor.editor.blur()
+      editor.focus()
+      await sendKeys({ type: "coun" })
+      await waitUntil(() => editor.editor.completer?.popup?.isOpen, name + ": popup")
+      await clickSuggestion(editor)
+      await settled(form)
+      expect(editor.editor.getValue(), name).to.equal("${country}")
+    }
+    expect(dialog.visible).to.be.true
+  })
 
   it("offers variables and stays a single line", async () => {
     const form = await createForm([{ type: "templateText", name: "t", label: "Text", completions: COMPLETIONS }], { t: "" })

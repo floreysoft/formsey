@@ -21,6 +21,9 @@ import '@formsey/fields-native-extended'
 A variable is inserted as `${customer.name}`. To insert something else, listen to
 `insertVariable`, prevent it and call `event.detail.insert(text)`.
 
+With `fullscreen` a button enlarges `sourceCode`, and `templateText` with a
+`height`, to the whole window.
+
 Ace loads modes, themes and workers at runtime from `/ace`: serve
 `node_modules/ace-builds/src-min-noconflict` under that path.
 

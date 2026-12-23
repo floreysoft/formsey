@@ -104,6 +104,11 @@
 - A dialog that is opened again right after it was closed does not close itself
   anymore.
 - New icon `Delete`, and styles for buttons within an input.
+- `sourceCode` and `templateText` with several lines: `fullscreen` shows a button
+  that enlarges the editor to the whole window, also from within a dialog. New
+  icons `Full screen` and `Exit full screen`.
+- `templateText` within a dialog: the variables that are offered are not behind
+  the dialog anymore.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.

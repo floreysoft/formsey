@@ -1758,6 +1758,52 @@ export const FORM_STYLES = css`
     overflow: hidden;
   }
 
+  /* Code editor with a button for full screen: place in the form, the part that covers the window, button */
+  .ce {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+  .cef {
+    position: relative;
+    display: flex;
+    flex-grow: 1;
+  }
+  .cef:popover-open {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    color: inherit;
+    background: var(--formsey-background, Canvas);
+  }
+  .cef:popover-open>.input {
+    height: 100%;
+    border-radius: 0;
+  }
+  button.ceb {
+    position: absolute;
+    /* Beside the scroll bar */
+    inset: 1px 18px auto auto;
+    z-index: 5;
+    width: 26px;
+    min-width: 0;
+    height: 26px;
+    padding: 4px;
+    border-color: transparent;
+    background: var(--formsey-background, Canvas);
+    opacity: 0.7;
+  }
+  button.ceb:hover, button.ceb:focus-visible {
+    opacity: 1;
+  }
+
   /* Text with variables: a single line looks like other inputs */
   .input.template {
     background: var(--formsey-template-background, var(--formsey-shade, #80808040));

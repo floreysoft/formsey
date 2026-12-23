@@ -27,6 +27,8 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       video: "Video",
       iframe: "Embedded page",
       resizeColumns: "Change the width of the columns",
+      fullscreen: "Full screen",
+      exitFullscreen: "Exit full screen",
       duration: {
         hours: "Hours",
         minutes: "Minutes",
@@ -147,6 +149,8 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       video: "Video",
       iframe: "Eingebettete Seite",
       resizeColumns: "Breite der Spalten ändern",
+      fullscreen: "Vollbild",
+      exitFullscreen: "Vollbild beenden",
       duration: {
         hours: "Stunden",
         minutes: "Minuten",

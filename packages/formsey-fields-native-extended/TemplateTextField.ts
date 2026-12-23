@@ -5,6 +5,7 @@ import ace from 'ace-builds/src-min-noconflict/ace.js';
 //@ts-ignore
 import 'ace-builds/src-min-noconflict/ext-language_tools.js';
 import { SourceCodeField, SourceCodeFieldDefinition } from './SourceCodeField';
+import { placeSuggestions } from './Suggestions';
 
 export interface TemplateTextFieldDefinition extends SourceCodeFieldDefinition {
   placeholder?: string
@@ -104,6 +105,16 @@ export class TemplateTextField extends SourceCodeField {
     return !!this.editor
   }
 
+  /** A single line would not get larger. */
+  protected get expandable(): boolean {
+    return super.expandable && !!this.definition?.height
+  }
+
+  protected resized() {
+    super.resized()
+    if (this.configured) placeSuggestions(this.configured)
+  }
+
   protected updated(changedProperties: Map<PropertyKey, unknown>) {
     super.updated(changedProperties)
     this.configure()
@@ -135,7 +146,10 @@ export class TemplateTextField extends SourceCodeField {
     // The text is at the same position as in other inputs, `.input` has the padding
     if (!gutter) editor.renderer.setPadding(0)
     const showCursor = (show: boolean) => editor.renderer.$cursorLayer.element.style.visibility = show ? "" : "hidden"
-    editor.on("focus", () => showCursor(true))
+    editor.on("focus", () => {
+      showCursor(true)
+      placeSuggestions(editor)
+    })
     editor.on("blur", () => showCursor(false))
     showCursor(editor.isFocused())
     editor.completers = [{
