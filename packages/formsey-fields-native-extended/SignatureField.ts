@@ -1,4 +1,4 @@
-import { customField, getLibrary, LabeledField, SignatureFieldDefinition, translate } from '@formsey/core';
+import { customField, drawOutline, getLibrary, LabeledField, OUTLINES, SignatureFieldDefinition, translate } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -30,7 +30,7 @@ export class SignatureField extends LabeledField<SignatureFieldDefinition, strin
 
   protected renderField(): TemplateResult {
     const size = { width: this.definition?.width || "100%", height: this.definition?.height || "100px" }
-    return html`<div class="input" style=${styleMap(size)}><canvas tabindex=${this.disabled ? -1 : 0} role="img" aria-label=${this.canvasLabel} aria-describedby=${ifDefined(this.describedBy)} @focus=${this.focused} @blur=${this.blurred}></canvas>${this.locked || !this.value ? undefined : html`<button type="button" class="clear" title=${translate("formsey.signature.clear")} aria-label=${translate("formsey.signature.clear")} @click=${this.clear}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4v-4h-8v4h-8v4h24v-4zM24 10v16h-4v-16h-2v16h-4v-16h-2v16h-4v-16h-2v17c0 2 1 3 3 3h14c2 0 3-1 3-3v-17h-2z"></path></svg></button>`}</div>`
+    return html`<div class="input" style=${styleMap(size)}><canvas tabindex=${this.disabled ? -1 : 0} role="img" aria-label=${this.canvasLabel} aria-describedby=${ifDefined(this.describedBy)} @focus=${this.focused} @blur=${this.blurred}></canvas>${this.locked || !this.value ? undefined : html`<button type="button" class="clear" title=${translate("formsey.signature.clear")} aria-label=${translate("formsey.signature.clear")} @click=${this.clear}>${drawOutline(OUTLINES.trash)}</button>`}</div>`
   }
 
   private get canvasLabel(): string {

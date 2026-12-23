@@ -110,6 +110,7 @@ These variables change the layout of the native fields. All of them are optional
 | [`@formsey/core`](packages/formsey-core) | `<formsey-form>`, the field base classes, the registry, layouts and events. No visible fields. |
 | [`@formsey/fields-native`](packages/formsey-fields-native) | The "native" library: fields built on plain HTML controls. This is the complete one, with sections, tabs, tables, dialogs and more. |
 | [`@formsey/fields-native-extended`](packages/formsey-fields-native-extended) | Heavier native fields: `markdown`, `sourceCode` (Ace), `templateText` and `signature`. |
+| [`@formsey/fields-icon`](packages/formsey-fields-icon) | The field type `icon` to pick one of more than 5,000 icons. They are only loaded when the user opens the popup. |
 | [`@formsey/fields-compound`](packages/formsey-fields-compound) | Fields composed of other fields: `name` and `address`. |
 | [`@formsey/fields-material`](packages/formsey-fields-material) | The "material" library: input fields rendered with `@material/web`. |
 | [`@formsey/fields-vaadin`](packages/formsey-fields-vaadin) | The "vaadin" library: input fields rendered with Vaadin components. |

@@ -1,0 +1,55 @@
+{
+  "name": "@formsey/fields-icon",
+  "version": "0.7.1",
+  "description": "Formsey field to pick one of more than 5,000 icons",
+  "license": "MIT",
+  "keywords": [
+    "forms",
+    "web-components",
+    "lit",
+    "custom-elements",
+    "json"
+  ],
+  "homepage": "https://github.com/floreysoft/formsey#readme",
+  "bugs": "https://github.com/floreysoft/formsey/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/floreysoft/formsey.git",
+    "directory": "packages/formsey-fields-icon"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "@formsey/source": "./index.ts",
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./*.js": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./*": {
+      "@formsey/source": "./*.ts",
+      "types": "./*.d.ts",
+      "default": "./*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "/*.js",
+    "/*.js.map",
+    "/*.d.ts",
+    "/*.d.ts.map"
+  ],
+  "dependencies": {
+    "@formsey/core": "^0.7.1",
+    "@formsey/fields-native": "^0.7.1",
+    "lit": "^3.3.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

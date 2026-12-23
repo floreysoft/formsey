@@ -1,11 +1,11 @@
-import { customField, getIcon, getLibrary, LabeledField, registerIcon, TimerFieldDefinition, TimerValue, translate } from '@formsey/core';
+import { customField, drawIcon, getIcon, getLibrary, LabeledField, OUTLINES, registerIcon, TimerFieldDefinition, TimerValue, translate } from '@formsey/core';
 import { html, PropertyValues } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { formatDuration, parseDuration } from './helpers';
 
-export const ICON_START = html`<fs-icon><svg viewBox="0 0 32 32"><path d="M6 4l20 12-20 12z"></path></svg></fs-icon>`
-export const ICON_PAUSE = html`<fs-icon><svg viewBox="0 0 32 32"><path d="M4 4h10v24h-10zM18 4h10v24h-10z"></path></svg></fs-icon>`
+export const ICON_START = drawIcon(OUTLINES.play)
+export const ICON_PAUSE = drawIcon(OUTLINES.pause)
 registerIcon("Play", ICON_START)
 registerIcon("Pause", ICON_PAUSE)
 

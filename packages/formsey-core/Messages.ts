@@ -78,6 +78,24 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         end: "Last page",
         confirm: "Do you really want to perform the selected action *{action}* on *{count} records*?"
       },
+      icon: {
+        choose: "Choose an icon",
+        remove: "Remove the icon",
+        failed: "The icons could not be loaded",
+        groups: "Groups",
+        recent: "Recently used",
+        general: "General",
+        people: "People and communication",
+        documents: "Documents and text",
+        arrows: "Arrows",
+        media: "Design and media",
+        technology: "Technology",
+        business: "Shopping, money and charts",
+        travel: "Places, travel and leisure",
+        nature: "Nature, weather and food",
+        symbols: "Letters, numbers and symbols",
+        brands: "Brands"
+      },
       records: {
         loading: "Loading…",
         empty: "No entries",
@@ -202,6 +220,24 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         next: "Nächste Seite",
         end: "Letzte Seite",
         confirm: "Möchten Sie die Aktion *{action}* wirklich für *{count} Datensätze* ausführen?"
+      },
+      icon: {
+        choose: "Symbol auswählen",
+        remove: "Symbol entfernen",
+        failed: "Die Symbole konnten nicht geladen werden",
+        groups: "Gruppen",
+        recent: "Zuletzt verwendet",
+        general: "Allgemein",
+        people: "Menschen und Kommunikation",
+        documents: "Dokumente und Text",
+        arrows: "Pfeile",
+        media: "Gestaltung und Medien",
+        technology: "Technik",
+        business: "Einkaufen, Geld und Diagramme",
+        travel: "Orte, Reisen und Freizeit",
+        nature: "Natur, Wetter und Essen",
+        symbols: "Buchstaben, Zahlen und Zeichen",
+        brands: "Marken"
       },
       records: {
         loading: "Wird geladen…",

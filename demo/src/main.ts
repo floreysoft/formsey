@@ -4,6 +4,7 @@
 // Importing a field package registers its components in the "native" library
 // as a side effect, so the imports below are all the setup that is needed.
 import '@formsey/fields-native';
+import '@formsey/fields-icon';
 import '@formsey/fields-native-extended';
 import '@formsey/fields-compound';
 import type { Form } from '@formsey/core';

@@ -138,6 +138,13 @@
   data, not code. See "Fields that depend on others" in the guide.
 - Date and time fields: the icon and the selected part have the colors of the
   theme, and the picker of the browser is dark if the form is dark.
+- New field type `icon` in the new package `@formsey/fields-icon`: a popup to pick
+  one of more than 5,000 outline icons of Tabler, with a search, groups and the
+  icons used recently. The value contains the name and the drawing.
+- The `icon` of a definition can be the value of such a field, not only the name
+  of a registered icon.
+- The built-in icons are redrawn as outlines in the style of Tabler. Applications
+  draw their own in the same style with `drawIcon(path)`.
 
 ## 0.7.0 (22 December 2026)
 

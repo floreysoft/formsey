@@ -2,7 +2,8 @@ import { TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { FieldChangeEvent, FieldClickEvent, FieldInputEvent } from './Events';
-import type { DataSource, FieldDefinition, FormDefinition } from './FieldDefinitions';
+import type { DataSource, FieldDefinition, FormDefinition, IconReference } from './FieldDefinitions';
+import { drawIcon, isIconDrawing } from './icons';
 import type { InvalidErrors, InvalidEvent } from './InvalidEvent';
 import type { Layout } from './Layouts';
 import { MESSAGES } from './Messages';
@@ -312,9 +313,9 @@ export function getIcon(name: string): TemplateResult | undefined {
   return get("icons", name)
 }
 
-/** Resolves the `icon` of a definition, which is either a template or the name of a registered icon. */
-export function resolveIcon(icon?: string | TemplateResult): TemplateResult | undefined {
-  return typeof icon == "string" ? getIcon(icon) : icon
+/** Resolves the `icon` of a definition: the name of a registered icon, the value of a field of the type `icon` or a template. */
+export function resolveIcon(icon?: IconReference): TemplateResult | undefined {
+  return typeof icon == "string" ? getIcon(icon) : isIconDrawing(icon) ? drawIcon(icon.path) : icon
 }
 
 /** Registers an icon. Definitions refer to icons by name. */

@@ -21,3 +21,7 @@ yarn-error.log
 
 # demo build output
 demo/dist
+
+# created by scripts/icons.mjs
+!packages/formsey-fields-icon/tabler.js
+!packages/formsey-fields-icon/tabler.d.ts

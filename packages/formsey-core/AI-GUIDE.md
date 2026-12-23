@@ -40,6 +40,7 @@ In a page:
 <script type="module">
   import '@formsey/fields-native'           // registers the field types
   import '@formsey/fields-native-extended'  // only for markdown, sourceCode, templateText, signature
+  import '@formsey/fields-icon'             // only for icon
   import '@formsey/fields-compound'         // only for name, address
 
   const form = document.querySelector('formsey-form')
@@ -97,6 +98,7 @@ In a page:
 | Several of up to about 8 options | `checkboxes` |
 | Several of many options | `list` with `multiselect` |
 | A choice between pictures | `images` |
+| An icon out of thousands, e.g. for a button or a category | `icon` |
 | Files | `upload` |
 | A signature | `signature` |
 | Name of a person, postal address | `name`, `address` |
@@ -202,6 +204,7 @@ Fields for input also have:
 | `month` | `"2026-12"` | `min`, `max` |
 | `week` | `"2026-W52"` | `min`, `max` |
 | `color` | `"#d97706"` | |
+| `icon` | `{ "name": "mail", "path": "M3 7..." }`: `path` is the drawing, an SVG path of 24 x 24 units | `placeholder`. The value can be used as `icon` of any definition |
 | `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value. With `uploadUrl` the files are sent to that server and the value contains `key` instead of `data`. Only set `uploadUrl` if you have been given a URL for uploads |
 | `hidden` | its `default` | Not visible. Passes a fixed value along |
 | `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels, `fullscreen` (button to enlarge it to the window) |
@@ -229,6 +232,7 @@ Fields for input also have:
     { "type": "month", "name": "month", "label": "Month" },
     { "type": "week", "name": "week", "label": "Week" },
     { "type": "color", "name": "color", "label": "Color" },
+    { "type": "icon", "name": "icon", "label": "Icon" },
     { "type": "upload", "name": "documents", "label": "Documents", "multiple": true, "maxFiles": 3, "maxSize": 5000000, "accept": [".pdf", "image/*"] },
     { "type": "hidden", "name": "source", "default": "newsletter" },
     { "type": "sourceCode", "name": "script", "label": "Script", "mode": "json", "gutter": true, "height": 140 },
@@ -240,6 +244,7 @@ Fields for input also have:
     "password": "correct horse", "query": "tea", "price": 3.5, "volume": 40, "width": "12px", "day": "2026-12-24", "start": "18:30",
     "length": "01:30:00", "work": { "start": "2026-12-24T17:30:00.000Z", "duration": "00:45:00" },
     "appointment": "2026-12-24T18:30", "month": "2026-12", "week": "2026-W52", "color": "#d97706",
+    "icon": { "name": "mail", "path": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10M3 7l9 6l9 -6" },
     "documents": [{ "name": "a.txt", "type": "text/plain", "size": 2, "data": "data:text/plain;base64,aGk=" }],
     "source": "newsletter", "script": "{}"
   }
@@ -276,7 +281,7 @@ Options of `select`, `list` and `combobox` can have a `group`. Neighbouring opti
 with the same group get a common heading: `{ "label": "Berlin", "value": "be", "group": "Germany" }`.
 
 Options of `checkboxes` and `multipleChoice` can have a `description`, shown below the
-label, and an `icon`, the name of a registered icon.
+label, and an `icon`, the name of a registered icon or the value of a field of the type `icon`.
 
 ```json
 {

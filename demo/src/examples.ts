@@ -75,6 +75,7 @@ export const EXAMPLES: Example[] = [
         { type: "month", name: "month", label: "Month" },
         { type: "week", name: "week", label: "Week" },
         { type: "color", name: "color", label: "Color" },
+        { type: "icon", name: "icon", label: "Icon" },
         { type: "text", name: "text", label: "Text" },
         { type: "upload", name: "upload", label: "Upload", multiple: true }
       ]

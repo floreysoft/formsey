@@ -1,6 +1,10 @@
 import { TemplateResult } from "lit";
+import type { IconDrawing } from "./icons";
 import { ResponsiveLayout } from "./Layouts";
 import type { Rule } from "./Rules";
+
+/** An icon: the name of a registered one, the value of a field of the type `icon` or a template. */
+export type IconReference = string | IconDrawing | TemplateResult
 
 /**
  * Field definitions are plain JSON objects that describe a form. `type` selects
@@ -67,7 +71,7 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
 }
 
 /**
- * A button. `icon` is the name of a registered icon or a template, shown before
+ * A button. `icon` is the name of a registered icon, a picked one or a template, shown before
  * the text or with `iconPosition: "end"` after it.
  *
  * `confirm` asks for confirmation before the click event is fired: `true` or
@@ -79,7 +83,7 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
  */
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
-  icon?: string | TemplateResult
+  icon?: IconReference
   iconPosition?: "start" | "end"
   tooltip?: string
   buttonType?: "button" | "submit" | "reset" | "menu"
@@ -124,7 +128,7 @@ export interface SwitchFieldDefinition extends InputFieldDefinition {
 
 /** `icon` is shown before the `controlLabel`. */
 export interface CheckboxFieldDefinition extends SwitchFieldDefinition {
-  icon?: string | TemplateResult
+  icon?: IconReference
   indeterminate?: boolean
 }
 
@@ -269,7 +273,7 @@ export interface ScaleFieldDefinition extends InputFieldDefinition {
 export interface Option {
   label: string
   value: string
-  icon?: TemplateResult | string
+  icon?: IconReference
   description?: string
   group?: string
   visible?: boolean | Rule
@@ -288,6 +292,11 @@ export interface ImagesFieldDefinition extends InputFieldDefinition {
   minColumns?: number,
   maxColumns?: number,
   images: Image[]
+}
+
+/** Picks one of several thousand icons, `placeholder` is shown without a value. The value contains the drawing. */
+export interface IconFieldDefinition extends InputFieldDefinition {
+  placeholder?: string
 }
 
 /**
@@ -369,7 +378,7 @@ export interface TreeItem {
   [key: string]: any
   id: string
   label: string
-  icon?: string | TemplateResult
+  icon?: IconReference
   color?: string
   badge?: string
   children?: TreeItem[]
@@ -418,7 +427,7 @@ export interface GridFieldDefinition extends InputFieldDefinition {
 }
 
 export interface PanelFieldDefinition extends FormDefinition {
-  icon?: string | TemplateResult
+  icon?: IconReference
 }
 
 export interface ResponsivePanelFieldDefinition extends FieldDefinition {
@@ -447,7 +456,7 @@ export interface RepeatingFieldDefinition extends FormDefinition {
 export interface Selection extends FormDefinition {
   label: string
   value: string
-  icon?: string | TemplateResult
+  icon?: IconReference
 }
 
 /**
@@ -475,7 +484,7 @@ export interface TabsFieldDefinition extends InputFieldDefinition {
 export interface Page extends FormDefinition {
   label?: string
   value?: string
-  icon?: string | TemplateResult
+  icon?: IconReference
 }
 
 /**

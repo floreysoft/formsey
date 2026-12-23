@@ -195,7 +195,7 @@ export const FORM_STYLES = css`
   }
 
   @media (hover: hover) {
-    .input:hover:not(:disabled), formsey-select .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]), formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
+    .input:hover:not(:disabled), :is(formsey-select, formsey-icon) .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]), formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
       border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-border, #80808099)));
     }
   }
@@ -215,10 +215,10 @@ export const FORM_STYLES = css`
   }
 
   /* The shadow is within the input, the fields around it cut off what is outside */
-  .input:focus-within:focus-within, formsey-select .trigger:focus:not([disabled]), formsey-button button:focus:not([disabled]) {
+  .input:focus-within:focus-within, :is(formsey-select, formsey-icon) .trigger:focus:not([disabled]), formsey-button button:focus:not([disabled]) {
     border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
-  .input:focus-within, formsey-select .trigger:focus:not([disabled]) {
+  .input:focus-within, :is(formsey-select, formsey-icon) .trigger:focus:not([disabled]) {
     box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8)));
   }
   /* The first field with an error gets the focus: it still has to look like one */
@@ -630,8 +630,11 @@ export const FORM_STYLES = css`
   formsey-checkbox .cm>fs-icon {
     flex-shrink: 0;
     min-width: 0;
-    width: calc(var(--formsey-checkbox-size, 1.5em) * .6667);
-    height: calc(var(--formsey-checkbox-size, 1.5em) * .6667);
+    width: calc(var(--formsey-checkbox-size, 1.5em) * .8);
+    height: calc(var(--formsey-checkbox-size, 1.5em) * .8);
+  }
+  :is(formsey-checkbox .cm, formsey-table .mark, formsey-option .cm) path {
+    stroke-width: 3.5;
   }
   :is(formsey-multiple-choice, formsey-scale, formsey-grid) .rb, :is(formsey-multiple-choice, formsey-scale, formsey-grid) .r {
     border-radius: 50%;
@@ -863,6 +866,117 @@ export const FORM_STYLES = css`
     overflow: auto;
   }
 
+  /* Icon field */
+  formsey-icon .trigger.empty .text {
+    color: color-mix(in srgb, currentColor 80%, transparent);
+  }
+  formsey-icon .popup {
+    width: min(24em, 100vw);
+  }
+  formsey-icon .bar {
+    display: flex;
+    gap: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-space-narrow, 8px);
+  }
+  formsey-icon .bar>formsey-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  formsey-icon .tabs {
+    flex-shrink: 0;
+    display: flex;
+    border-bottom: 1px solid var(--formsey-border, #80808099);
+  }
+  formsey-icon .tabs>button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 2.25em;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+    color: inherit;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    opacity: 0.7;
+    transition: border-color 0.12s ease-out, opacity 0.12s ease-out;
+  }
+  formsey-icon .tabs>button:is(:hover, .active) {
+    opacity: 1;
+  }
+  formsey-icon .tabs>button.active {
+    color: var(--formsey-accent-color, #1d4ed8);
+    border-bottom-color: currentColor;
+  }
+  formsey-icon .tabs>button:focus-visible {
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    outline-offset: -2px;
+  }
+  formsey-icon .tabs svg {
+    width: 1.25em;
+    height: 1.25em;
+  }
+  formsey-icon .icons {
+    position: relative;
+    height: 280px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    outline: none;
+  }
+  formsey-icon .icons>.all {
+    position: relative;
+  }
+  formsey-icon .icons .row {
+    position: absolute;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 var(--formsey-space-narrow, 8px);
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  formsey-icon .icons .title {
+    display: flex;
+    align-items: center;
+    font-size: smaller;
+    opacity: 0.8;
+  }
+  formsey-icon .icons [role="option"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: var(--formsey-border-radius, 4px);
+    cursor: pointer;
+  }
+  formsey-icon .icons [role="option"] svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+  formsey-icon .icons [role="option"]:hover {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  formsey-icon .icons [aria-selected="true"], formsey-icon .icons [aria-selected="true"]:hover {
+    color: var(--formsey-accent-contrast, #ffffff);
+    background-color: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-icon .popup:has(.bar input:focus) .active, formsey-icon .icons:focus .active {
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+  }
+  formsey-icon .message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--formsey-space-wide, 16px);
+    box-sizing: border-box;
+    height: 280px;
+    padding: var(--formsey-space-wide, 16px);
+  }
+
   /* NumberUnit */
   formsey-numberunit>.lfw>.nu {
     display: flex;
@@ -883,13 +997,13 @@ export const FORM_STYLES = css`
     flex-grow: 0;
   }
 
-  formsey-select .trigger {
+  :is(formsey-select, formsey-icon) .trigger {
     width: 100%;
     padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
     background: var(--formsey-shade, #80808040);
     font: var(--formsey-input-font, inherit);
   }
-  formsey-select .trigger .text {
+  :is(formsey-select, formsey-icon) .trigger .text {
     font: inherit;
     flex-grow: 1;
     overflow: hidden;
@@ -1639,7 +1753,7 @@ export const FORM_STYLES = css`
     flex-direction: row-reverse;
   }
   formsey-table .fs-sort fs-icon {
-    font-size: .75em;
+    font-size: 1em;
     opacity: 0;
     transition: opacity 0.12s ease-out;
   }
@@ -1698,7 +1812,7 @@ export const FORM_STYLES = css`
     background-color: var(--formsey-accent-color, #1d4ed8);
   }
   formsey-table .mark fs-icon {
-    font-size: 0.75em;
+    font-size: 1em;
   }
   formsey-table .mark .mixed {
     width: .6em;
@@ -2049,7 +2163,7 @@ export const FORM_STYLES = css`
   formsey-signature .clear svg {
     width: 16px;
     height: 16px;
-    fill: var(--formsey-signature-clear-icon-color, var(--formsey-accent-color, #1d4ed8));
+    color: var(--formsey-signature-clear-icon-color, var(--formsey-accent-color, #1d4ed8));
   }
 
   /* Upload field */
@@ -2233,8 +2347,8 @@ export const FORM_STYLES = css`
     padding: 0;
   }
   formsey-picker .item>.remove svg {
-    width: 0.7em;
-    height: 0.7em;
+    width: 1.1em;
+    height: 1.1em;
   }
   formsey-picker .item>.remove:focus-visible {
     outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));

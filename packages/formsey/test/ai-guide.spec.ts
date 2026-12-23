@@ -1,6 +1,7 @@
 import type { FieldDefinition, Form, FormDefinition } from "@formsey/core";
 import { getLibrary } from "@formsey/core";
 import "@formsey/fields-compound";
+import "@formsey/fields-icon";
 import "@formsey/fields-native";
 import "@formsey/fields-native-extended";
 import { expect, fixture, html } from "@open-wc/testing";
