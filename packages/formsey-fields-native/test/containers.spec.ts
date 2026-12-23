@@ -81,6 +81,24 @@ describe("sections", () => {
     expect(form.value.x.map((e: any) => e.a)).to.deep.equal(["2", "3"])
   })
 
+  it("repeating section can be locked", async () => {
+    const form = await createForm([{ type: "checkbox", name: "on" }, { type: "repeatingSection", name: "x", label: "X", disabled: { field: "on", isNot: true }, fields: [{ type: "string", name: "a", label: "A" }] }], { x: [{ a: "1" }, { a: "2" }] })
+    const buttons = () => find(form, "x").querySelectorAll(".fs-add, .fs-remove, .fs-move").length
+    expect(buttons()).to.equal(0)
+    form.setValue("on", true)
+    await settled(form)
+    expect(buttons()).to.equal(5)
+  })
+
+  it("repeating section has a text between the entries", async () => {
+    const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", separator: "or", fields: [{ type: "string", name: "a", label: "A" }] }], { x: [{ a: "1" }, { a: "2" }, { a: "3" }] })
+    const texts = () => [...find(form, "x").querySelectorAll(".form")].map(entry => entry.querySelector(".fs-separator")?.textContent)
+    expect(texts()).to.deep.equal([undefined, "or", "or"])
+    query(form, "x", ".fs-remove").click()
+    await settled(form)
+    expect(texts()).to.deep.equal([undefined, "or"])
+  })
+
   it("repeating section changes the order by drag and drop", async () => {
     // The last entry is higher than the others
     const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", fields: [{ type: "text", name: "a", label: "A" }] }], { x: ["1", "2", "3"].map(a => ({ a })) })

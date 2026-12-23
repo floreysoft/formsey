@@ -55,17 +55,20 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
 
   renderField() {
     if (this.definition) {
-      const { min = 0, max = Infinity, fields, layout, sortable = max > 1 } = this.definition
+      const { min = 0, max = Infinity, fields, layout, separator } = this.definition
+      const { locked } = this
+      const sortable = !locked && (this.definition.sortable ?? max > 1)
       const entries = this.entries
       this.keys.length = Math.min(this.keys.length, entries.length)
       while (this.keys.length < entries.length) {
         this.keys.push(this.nextKey++)
       }
       return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)}>${repeat(entries, (entry, i) => this.keys[i], (entry, i) => html`<div class="form ${sortable ? "fs-sortable" : ""}" role="group" aria-label=${translate("formsey.repeating.entry", { number: i + 1 })} ?dragged=${this.sorter.dragged === i}>
-        ${entries.length > min ? html`<div class="fs-remove-wrapper"><button type="button" class="fs-remove" aria-label=${translate("formsey.repeating.remove", { number: i + 1 })} @click=${(e: Event) => this.removeEntry(e, i)}>${getIcon('Minus')}</button></div>` : undefined}
+        ${separator && i > 0 ? html`<div class="fs-separator">${separator}</div>` : undefined}
+        ${!locked && entries.length > min ? html`<div class="fs-remove-wrapper"><button type="button" class="fs-remove" aria-label=${translate("formsey.repeating.remove", { number: i + 1 })} @click=${(e: Event) => this.removeEntry(e, i)}>${getIcon('Minus')}</button></div>` : undefined}
         ${sortable && entries.length > 1 ? this.sorter.handle(i, translate("formsey.repeating.move", { number: i + 1 })) : undefined}
         ${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, layout, deferLayout: true } as FormDefinition, value: entry, parentPath: `${this.path()}[${i}]`, errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`)}</div>
-        ${entries.length < max ? html`<button type="button" class="fs-add" aria-label=${translate("formsey.repeating.add")} @click=${this.addEntry}>${getIcon('Plus')}</button>` : undefined}`;
+        ${!locked && entries.length < max ? html`<button type="button" class="fs-add" aria-label=${translate("formsey.repeating.add")} @click=${this.addEntry}>${getIcon('Plus')}</button>` : undefined}`;
     }
   }
 

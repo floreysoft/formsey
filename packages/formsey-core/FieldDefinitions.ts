@@ -401,13 +401,18 @@ export interface ResponsivePanelFieldDefinition extends FieldDefinition {
 /**
  * A form the user can add repeatedly. The value is an array with one entry per
  * repetition. Without `min` and `max` the number is not limited. The order can be
- * changed, unless `sortable` is `false`.
+ * changed, unless `sortable` is `false`. `separator` is a text between the
+ * entries, e.g. "or". With `disabled` or `readonly` entries can neither be added,
+ * removed nor moved, the fields within them keep their own state.
  */
 export interface RepeatingFieldDefinition extends FormDefinition {
   min?: number
   max?: number
   required?: boolean
   sortable?: boolean
+  separator?: string
+  disabled?: boolean | Rule
+  readonly?: boolean | Rule
 }
 
 /** A form that is shown while its `value` is selected. */

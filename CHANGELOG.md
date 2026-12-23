@@ -112,6 +112,8 @@
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.
+- `repeatingSection`: `separator` is a text between the entries, e.g. `or`. With
+  `disabled` or `readonly` entries cannot be added, removed or moved anymore.
 - Fields that depend on others: `visible` of a field is a rule like
   `{ "field": "method", "is": ["POST", "PUT"] }`. `required`, `disabled` and `readonly`
   can be rules as well, and options have `visible`. The value of a hidden field is not

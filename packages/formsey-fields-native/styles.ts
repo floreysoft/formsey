@@ -2346,6 +2346,26 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     bottom: 0;
     left: calc(var(--fs-rail) + .25em);
   }
+  /* The buttons stay in the middle of the fields */
+  .fs-separator {
+    display: flex;
+    align-items: center;
+    gap: .5em;
+    height: 1.75em;
+    opacity: .7;
+  }
+  .fs-separator::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--formsey-border, #80808099);
+  }
+  formsey-repeating-section>section>.lfw>div>.form>.fs-separator~:is(.fs-remove-wrapper, .fs-move) {
+    top: 1.75em;
+  }
+  [sorting]>.form>.fs-separator {
+    visibility: hidden;
+  }
   .fs-move.fs-move {
     display: flex;
     align-items: center;

@@ -455,7 +455,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `panel` | with a name `{ ... }` | `fields`, `layout`, `icon`. A group with a header |
 | `optionalSection` | with a name `{ ... }`, or nothing while it is off. With `off` always `{ "on": true, ... }` | `control` (`"checkbox"` or `"switch"`), `controlLabel`, `fields`, `layout`, `off` (`{ "fields": [...], "layout": ... }` shown while it is off), `key` (of the state, default `"on"`) |
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected unless `preselect` is `false`. `keepValues` keeps what was entered for the other selections |
-| `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false` |
+| `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false`. `separator` is a text between the entries, e.g. `"or"`. `disabled` and `readonly` only lock the number and order of the entries |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
 | `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
