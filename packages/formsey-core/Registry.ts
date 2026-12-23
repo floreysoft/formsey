@@ -2,7 +2,7 @@ import { TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { FieldChangeEvent, FieldClickEvent, FieldInputEvent } from './Events';
-import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
+import type { DataSource, FieldDefinition, FormDefinition } from './FieldDefinitions';
 import type { InvalidErrors, InvalidEvent } from './InvalidEvent';
 import type { Layout } from './Layouts';
 import { MESSAGES } from './Messages';
@@ -318,6 +318,19 @@ export function resolveIcon(icon?: string | TemplateResult): TemplateResult | un
 /** Registers an icon. Definitions refer to icons by name. */
 export function registerIcon(name: string, template: TemplateResult) {
   register("icons", name, template)
+}
+
+/** Returns the data source with the given name. */
+export function getDataSource(name: string): DataSource | undefined {
+  return get("dataSources", name)
+}
+
+/**
+ * Registers a function that loads records, e.g. for the field type
+ * `resultList`. Definitions refer to it by name, so that they stay plain JSON.
+ */
+export function registerDataSource(name: string, source: DataSource) {
+  register("dataSources", name, source)
 }
 
 export function getFormatters(): Formatters {

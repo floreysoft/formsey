@@ -1,4 +1,5 @@
 import type { FormDefinition } from '@formsey/core';
+import './sources';
 
 /** One entry in the playground's example switcher. */
 export interface Example {
@@ -205,6 +206,36 @@ export const EXAMPLES: Example[] = [
       ]
     }),
     value: { invoice: { data: [["Coffee", 2, 3.5], ["Tea", 1, 2.8], ["Cake", 3, 4.2], ["Water", 2, 2.1], ["Juice", 1, 3.9], ["Soup", 1, 6.5]].map(([item, amount, price]) => ({ item, amount, price })) }, city: "hamburg" }
+  },
+  {
+    title: "Lists",
+    definition: define({
+      type: "form",
+      layout: ONE_COLUMN,
+      fields: [
+        {
+          type: "resultList", name: "file", label: "Files from a server", source: "files", search: true, preselect: true, height: "260px", required: true,
+          columns: [
+            { field: "icon", type: "icon" },
+            { field: "name", label: "Name" },
+            { field: "owner", label: "Owner", minWidth: 420 },
+            { field: "changed", label: "Changed", width: "7em" }
+          ]
+        },
+        {
+          type: "resultList", name: "timers", label: "Buttons in each row", selectable: false, group: "state",
+          columns: [{ field: "icon", type: "icon" }, { field: "title", badge: "plan", description: "text" }],
+          actions: [{ type: "button", name: "run", text: "Run now" }, { type: "button", name: "remove", icon: "Cancel", tooltip: "Remove", confirm: true }],
+          items: [
+            { id: "1", icon: "Light mode", title: "Send the invoices", plan: "daily", text: "Next run tomorrow at 8 o'clock", state: "Active" },
+            { id: "2", icon: "Light mode", title: "Monthly report", plan: "monthly", text: "Next run on the first day of the month", state: "Active", actions: { remove: false } },
+            { id: "3", icon: "Dark mode", title: "Clean up", plan: "weekly", text: "Stopped after an error", state: "Paused", actions: { run: { text: "Resume" } } }
+          ]
+        },
+        { type: "resultList", name: "several", label: "Several records", source: "files", multiselect: true, height: "180px", columns: [{ field: "name", description: "owner" }] },
+        { type: "resultList", name: "offline", label: "The server cannot be reached", source: "offline" }
+      ]
+    })
   },
   {
     title: "Extended",

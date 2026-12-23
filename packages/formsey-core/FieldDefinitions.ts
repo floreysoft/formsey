@@ -252,6 +252,91 @@ export interface ListFieldDefinition extends InputFieldDefinition {
   query?: string
 }
 
+/** What a list needs to know from a {@link DataSource}. */
+export interface DataQuery {
+  /** The text entered into the search box, undefined without a search. */
+  search?: string
+  /** The `parameters` of the definition, e.g. the selected folder. */
+  parameters?: { [key: string]: any }
+  /** The cursor returned with the previous page, undefined for the first page. */
+  cursor?: string
+  /** Number of records that have been returned before. */
+  start: number
+  /** How many records to return. The source may return another number. */
+  length: number
+  /** Aborted if the result is not needed anymore. */
+  signal: AbortSignal
+}
+
+/** Part of the records. There is another page if `more` is true or, without `more`, if there is a `cursor`. */
+export interface DataPage<T = any> {
+  items: T[]
+  cursor?: string | null
+  more?: boolean
+}
+
+/** Loads records. Provided by the application, see `registerDataSource`. */
+export type DataSource<T = any> = (query: DataQuery) => Promise<DataPage<T>>
+
+/**
+ * A record of a `resultList`. `actions` changes the buttons of this row by
+ * their name, `false` hides a button.
+ */
+export interface ResultItem {
+  [key: string]: any
+  actions?: { [name: string]: Partial<ButtonFieldDefinition> | false }
+}
+
+/**
+ * A column of a `resultList`.
+ *
+ * - `field`: path of the value within the record
+ * - `type`: `image` shows the picture with the URL, `icon` a registered icon
+ * - `badge`, `description`: paths of short texts next to and below the text
+ * - `width`: e.g. `8em`. Texts share the remaining width
+ * - `minWidth`: the column is hidden if the list is narrower, in pixels
+ */
+export interface ResultColumn {
+  field: string
+  label?: string
+  type?: "text" | "image" | "icon"
+  badge?: string
+  description?: string
+  width?: string
+  minWidth?: number
+}
+
+/**
+ * Records from a data source that are loaded while the user scrolls. The value
+ * is the key of the selected record or, with `multiselect`, an array of keys.
+ *
+ * - `source`: name of a source registered with `registerDataSource`. Without it `items` are shown
+ * - `parameters`: handed over to the source. The records are loaded again if they change
+ * - `key`: path of the unique key within the record, by default `id`
+ * - `search`: shows a search box. `query` searches from the outside
+ * - `group`: path of a text. Records with the same text get a common heading, the source has to return them in order
+ * - `actions`: buttons in each row
+ * - `preselect`: selects the first record
+ * - `height`: the list scrolls in a box of this height, otherwise with the page
+ */
+export interface ResultListFieldDefinition extends InputFieldDefinition {
+  source?: string | DataSource<ResultItem>
+  parameters?: { [key: string]: any }
+  items?: ResultItem[]
+  key?: string
+  columns?: ResultColumn[]
+  group?: string
+  actions?: ButtonFieldDefinition[]
+  selectable?: boolean
+  multiselect?: boolean
+  preselect?: boolean
+  search?: boolean
+  query?: string
+  pageLength?: number
+  height?: string
+  emptyText?: string
+}
+
 /** Selects any number of the options. `other` adds a free text choice. */
 export interface CheckboxesFieldDefinition extends InputFieldDefinition {
   options: Option[]

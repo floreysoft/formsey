@@ -103,6 +103,7 @@ In a page:
 | Different fields depending on a choice | `selectableSection` |
 | The same fields several times | `repeatingSection` |
 | Many records in rows and columns | `table` |
+| Selecting from records of a server, or a list with buttons in each row | `resultList` |
 | A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
 | Step by step, like a wizard | `pages` |
@@ -205,6 +206,7 @@ Fields for input also have:
 | `checkboxes` | `["red", "blue"]` | `options`, `layout`, `other` |
 | `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
 | `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
+| `resultList` | `"id"`, with `multiselect` `["id"]` | `source` or `items`, `columns`, `search`, `actions`. See "Records from a server" below |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
 | `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
 | `scale` | `4` (a number) | `min` (default 1), `max` (default 5), `minLabel`, `maxLabel` |
@@ -238,6 +240,49 @@ Fields for input also have:
   "value": { "terms": true, "reminders": false, "size": "m", "found": "A poster", "days": ["mon"], "country": "de", "skills": ["cooking"], "city": "Hamburg", "align": "left", "rating": 4, "shifts": { "mon": "am" }, "pet": "cat", "language": "en-us", "timezone": "Europe/Berlin", "currency": "EUR" }
 }
 ```
+
+### Records from a server
+
+`resultList` shows records that are loaded while the user scrolls. The value is
+the key of the selected record, with `multiselect` a list of keys.
+
+| Property | Meaning |
+|----------|---------|
+| `source` | Name of the data source. The application registers it, see below |
+| `items` | The records themselves, instead of `source` |
+| `columns` | `[{ "field": "name", "label": "Name" }]`. `type` is `"text"`, `"image"` or `"icon"`, `badge` and `description` name fields shown next to and below the text, `width` is a CSS size, `minWidth` hides the column if the list is narrower (pixels) |
+| `key` | Field with the unique key, by default `id` |
+| `parameters` | Handed over to the source, e.g. `{ "folder": "42" }` |
+| `search`, `query` | `true` shows a search box. `query` searches without one |
+| `selectable`, `multiselect`, `preselect` | `selectable: false` only shows the records, `preselect` selects the first one |
+| `actions` | Buttons in each row. A record changes them with `"actions": { "run": { "text": "Resume" }, "remove": false }` |
+| `group` | Field with the heading. Records of a group have to follow each other |
+| `height` | The list scrolls in a box of this height. Without it the page scrolls |
+| `pageLength`, `emptyText` | Records per page (default 50), text without records |
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "resultList", "name": "product", "label": "Product", "required": true,
+      "columns": [{ "field": "name", "label": "Name", "description": "text" }, { "field": "price", "label": "Price", "width": "6em" }],
+      "items": [{ "id": "p1", "name": "Coffee", "text": "250 g", "price": "7.90" }, { "id": "p2", "name": "Tea", "text": "100 g", "price": "5.20" }] }
+  ] },
+  "value": { "product": "p1" }
+}
+```
+
+```javascript
+import { registerDataSource } from '@formsey/core'
+
+registerDataSource('files', async ({ search, parameters, cursor, start, length, signal }) => {
+  const response = await fetch('/files?' + new URLSearchParams({ search: search ?? '', cursor: cursor ?? '', length }), { signal })
+  if (!response.ok) throw new Error(response.statusText)
+  return response.json() // { items: [{ id, name }], cursor: 'next page, or nothing at the end' }
+})
+```
+
+A double click or Enter fires a `click` event with `<name>.accept`, a button of a
+row with `<name>.<name of the button>`. `detail.value` is the record.
 
 ## Reference: display
 
