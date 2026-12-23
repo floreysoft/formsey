@@ -1,7 +1,7 @@
 import { css, html, LitElement, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
-import type { FieldDefinition, InputFieldDefinition } from "./FieldDefinitions";
+import type { FieldDefinition, InputFieldDefinition, TableFieldDefinition } from "./FieldDefinitions";
 import { InvalidErrors } from "./InvalidEvent";
 import { joinPath } from "./Paths";
 import { Components, customField, findComponent, translate } from "./Registry";
@@ -178,7 +178,8 @@ export class FormNavigator extends LitElement {
     const nested = (nestedValue: any, nestedPath: string) => component.nestedFields!(definition, nestedValue)?.map(field => this.collect(field, nestedValue, nestedPath)).filter(entries => entries.length > 0).map(entries => entries.length == 1 ? entries[0] : entries) || []
     switch (definition.type) {
       case "table":
-        return []
+        // Selecting is a single task, the rows are not counted
+        return definition.name && (<TableFieldDefinition>definition).mode == "readonly" && (<TableFieldDefinition>definition).selectable ? [{ ...info, filled: !!value?.selections?.length }] : []
       case "repeatingSection":
         return Array.isArray(value) ? value.map((entry, i) => nested(entry, `${path}[${i}]`)) : []
       case "optionalSection":

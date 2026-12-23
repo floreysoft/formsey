@@ -57,6 +57,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         entry: "Entry {number}"
       },
       table: {
+        add: "Add row",
+        remove: "Remove row {number}",
+        move: "Move row {number}. Use the up and down arrow keys",
+        selected: "{count} selected",
+        yes: "Yes",
+        required: "Please add at least one row",
         selectAll: "Select all rows",
         selectRow: "Select row {number}",
         search: "Search in {column}",
@@ -161,6 +167,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         entry: "Eintrag {number}"
       },
       table: {
+        add: "Zeile hinzufügen",
+        remove: "Zeile {number} entfernen",
+        move: "Zeile {number} verschieben. Verwenden Sie die Pfeiltasten nach oben und unten",
+        selected: "{count} ausgewählt",
+        yes: "Ja",
+        required: "Bitte fügen Sie mindestens eine Zeile hinzu",
         selectAll: "Alle Zeilen auswählen",
         selectRow: "Zeile {number} auswählen",
         search: "In {column} suchen",

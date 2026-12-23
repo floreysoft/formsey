@@ -35,7 +35,6 @@ export { RangeField } from './RangeField';
 export { RepeatingSectionField } from './RepeatingSectionField';
 export { RepeatingSectionRenderer } from './RepeatingSectionRenderer';
 export { ResponsivePanelField } from './ResponsivePanelField';
-export { ResultListField } from './ResultListField';
 export { ScaleField } from './ScaleField';
 export { SearchField } from './SearchField';
 export { SelectableSectionField } from './SelectableSectionField';

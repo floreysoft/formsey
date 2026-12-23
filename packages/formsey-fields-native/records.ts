@@ -1,0 +1,62 @@
+import { ButtonFieldDefinition, Column, FieldDefinition, getPath, Layout, RowActions, TableLayout } from '@formsey/core';
+
+export type SortDirection = "ascending" | "descending"
+export type FieldColumn = { column: Column, field: FieldDefinition }
+
+/** The layout of the columns. Without one every field gets a column. */
+export function tableLayout(layout: Layout | undefined, fields: FieldDefinition[]): TableLayout {
+  const table = layout?.formatter == "table" ? layout as TableLayout : undefined
+  return { formatter: "table", ...table, columns: table?.columns || fields.flatMap(field => field.name ? [{ field: field.name, visible: true }] : []) }
+}
+
+/** The visible columns together with their field. */
+export function visibleColumns(layout: TableLayout, fields: FieldDefinition[]): FieldColumn[] {
+  return layout.columns.filter(column => column.visible).flatMap(column => {
+    const field = fields.find(field => field.name == column.field)
+    return field?.name ? [{ column, field }] : []
+  })
+}
+
+/** Orders numbers by size, everything else alphabetically. */
+function compare(a: any, b: any): number {
+  return typeof a == "string" && typeof b == "string" ? a.localeCompare(b) : a > b ? 1 : a < b ? -1 : 0
+}
+
+/** The positions of the records after sorting. Empty values come last, groups stay together. */
+export function sortOrder(records: any[], name: string, direction: SortDirection = "ascending", group?: string): number[] {
+  const values = records.map(record => getPath(record, name))
+  const empty = values.map(value => value === undefined || value === null || value === "")
+  const groups = records.map(record => group ? getPath(record, group) : undefined)
+  const groupOrder = new Map([...new Set(groups)].map((name, index) => [name, index]))
+  const sign = direction == "descending" ? -1 : 1
+  return records.map((record, index) => index).sort((a, b) =>
+    groupOrder.get(groups[a])! - groupOrder.get(groups[b])! || Number(empty[a]) - Number(empty[b]) || (empty[a] ? 0 : compare(values[a], values[b]) * sign))
+}
+
+/** The direction after a click on the header. */
+export function nextDirection(name: string, sortedBy: string | undefined, direction: SortDirection | undefined): SortDirection {
+  return sortedBy == name && direction != "descending" ? "descending" : "ascending"
+}
+
+/** Whether one of the values contains the text the user is looking for. */
+export function matches(record: any, paths: (string | undefined)[], query: string | undefined): boolean {
+  return !query || paths.some(path => path && String(getPath(record, path) ?? "").toLowerCase().includes(query.toLowerCase()))
+}
+
+/** The heading above a record, undefined if it belongs to the group of the previous one. */
+export function groupHeading(record: any, previous: any, group: string | undefined): any {
+  const name = group ? getPath(record, group) : undefined
+  return name && (!previous || getPath(previous, group!) !== name) ? name : undefined
+}
+
+/** The buttons of a row. The record may hide them or change their properties. */
+export function rowButtons(actions: ButtonFieldDefinition[] | undefined, record: { rowActions?: RowActions } | undefined, disabled = false): ButtonFieldDefinition[] {
+  return (actions || []).flatMap(action => {
+    const changes = action.name ? record?.rowActions?.[action.name] : undefined
+    if (changes === false) {
+      return []
+    }
+    const button = { ...action, ...changes, type: "button", buttonType: "button", name: action.name } as ButtonFieldDefinition
+    return [{ ...button, disabled: button.disabled || disabled } as ButtonFieldDefinition]
+  })
+}

@@ -94,7 +94,7 @@ export function testLibrary({ library, enter, shown }: Adapter) {
         { type: "checkboxes", name: "c", label: "Checkboxes", options: OPTIONS, other: true },
         { type: "list", name: "l", label: "List", options: OPTIONS, multiselect: true },
         { type: "tree", name: "t", label: "Tree", items: [{ id: "a", label: "A" }] },
-        { type: "resultList", name: "x", label: "Records", items: [{ id: "a", label: "A" }] },
+        { type: "table", mode: "readonly", selectable: true, name: "x", label: "Records", items: [{ id: "a", label: "A" }] },
         { type: "form", name: "nested", fields: [{ type: "string", name: "s", label: "S", required: true }] },
         { type: "button", name: "send", text: "Send", buttonType: "submit" }
       ], { c: ["red"], l: ["red", "blue"] }, library)
@@ -106,8 +106,8 @@ export function testLibrary({ library, enter, shown }: Adapter) {
       for (const [path, item] of [["t", ".node"], ["x", ".row"]]) {
         find(form, path).querySelector<HTMLElement>(item)!.click()
         await settled(form)
-        expect(form.value[path]).to.equal("a")
       }
+      expect([form.value.t, form.value.x]).to.deep.equal(["a", { selections: ["a"] }])
       await accessible(form)
     })
 

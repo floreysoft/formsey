@@ -121,6 +121,11 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     }
   }
 
+  /** A change can hide other fields, e.g. those of the previous selection of a section without a name. */
+  protected cleanValue(value: V): V {
+    return this.library && this.definition ? removeDeletedFields(this.library.components, this.definition, value) as V : value
+  }
+
   /** Merges the change of a nested field into the value and passes the event on. */
   protected changed(e: FieldChangeEvent<any> | FieldInputEvent<any>) {
     this.nestedChanged(e)

@@ -327,7 +327,7 @@ export function getDataSource(name: string): DataSource | undefined {
 
 /**
  * Registers a function that loads records, e.g. for the field type
- * `resultList`. Definitions refer to it by name, so that they stay plain JSON.
+ * `table`. Definitions refer to it by name, so that they stay plain JSON.
  */
 export function registerDataSource(name: string, source: DataSource) {
   register("dataSources", name, source)

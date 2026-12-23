@@ -1145,87 +1145,190 @@ export const FORM_STYLES = css`
     border-bottom-right-radius: 0;
   }
 
-  /* Result list: the rows share the columns of the grid */
-  formsey-result-list {
-    display: block;
-    flex-grow: 1;
+  /* Table: the rows share the columns of the grid */
+  formsey-table {
     min-width: 0;
   }
-  formsey-result-list>.lfw>.search {
-    margin-bottom: var(--formsey-space-narrow, 8px);
-  }
-  formsey-result-list>.lfw>.results {
+  formsey-table>.lfw>section>.results {
     position: relative;
     box-sizing: border-box;
     border: 1px solid var(--formsey-border, #80808099);
     border-radius: var(--formsey-border-radius, 4px);
-    overflow: hidden;
+    overflow: auto;
   }
-  formsey-result-list>.lfw>.results.scroll {
-    overflow-y: auto;
+  formsey-table>.lfw>section>.results.shrink {
+    align-self: flex-start;
+    max-width: 100%;
   }
-  formsey-result-list>.lfw.lfi>.results {
+  formsey-table>.lfw.lfi>section>.results {
     border-color: var(--formsey-error-text-color, #b91c1c);
   }
-  formsey-result-list .rows {
+  formsey-table .rows {
     display: grid;
     transition: opacity 0.15s ease-out;
   }
-  formsey-result-list .busy>.rows {
+  formsey-table .busy>.rows {
     opacity: 0.5;
+  }
+  formsey-table .busy>.rows>.row {
     pointer-events: none;
   }
-  formsey-result-list .rows>div {
+  formsey-table :is(.head, .line, .row, .rows>.group, .fixed) {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    align-items: center;
+    align-items: var(--fs-row-align, center);
   }
-  formsey-result-list .cell {
+  /* Covers what is scrolled below it */
+  formsey-table .fixed {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    align-self: stretch;
+    background: inherit;
+    border-right: 1px solid var(--formsey-shade, #80808040);
+  }
+  formsey-table .cell {
     box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
     min-width: 0;
     padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
   }
-  formsey-result-list .head {
+  formsey-table .editing .row .cell {
+    padding-top: .25em;
+    padding-bottom: .25em;
+  }
+  formsey-table .cell.center {
+    justify-content: center;
+    text-align: center;
+  }
+  formsey-table .cell.right {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  formsey-table .editing .row .cell:not(.center, .right, .left, .actions, .move)>* {
+    flex-grow: 1;
+  }
+  formsey-table .cell>.fs-check {
+    flex-grow: 0 !important;
+  }
+  formsey-table .cell formsey-label .l, formsey-table .texts .l {
+    padding: 0;
+  }
+
+  /* The header stays visible while the table is scrolled */
+  formsey-table .head {
     position: sticky;
     top: 0;
-    z-index: 1;
-    color: var(--formsey-label-color, inherit);
-    background-color: var(--formsey-background, Canvas);
+    z-index: 2;
     border-bottom: 1px solid var(--formsey-border, #80808099);
+    background: linear-gradient(color-mix(in srgb, currentColor 5%, transparent), color-mix(in srgb, currentColor 5%, transparent)) var(--formsey-background, Canvas);
   }
-  formsey-result-list .rows>.group>div {
+  formsey-table .head .line {
+    background: inherit;
+  }
+  formsey-table .head .line:first-child {
+    min-height: 2.5em;
+    align-items: center;
+    font-size: .925em;
+    font-weight: 600;
+  }
+  formsey-table .head .filters {
+    animation: formsey-open 0.15s ease-out;
+  }
+  formsey-table .head .filters .cell {
+    padding-top: 0;
+  }
+  formsey-table .head .filters .cell>* {
+    flex-grow: 1;
+    min-width: 0;
+  }
+  formsey-table .head .filters .all {
     grid-column: 1 / -1;
-    padding: var(--formsey-space-wide, 16px) var(--formsey-space-narrow, 8px) var(--formsey-space-narrow, 8px);
-    color: var(--formsey-label-color, inherit);
-    font-weight: bold;
   }
-  formsey-result-list .row {
-    outline: none;
-    transition: background-color 0.15s ease-out;
-  }
-  formsey-result-list .row+.row {
-    border-top: 1px solid color-mix(in srgb, var(--formsey-border, #80808099) 40%, transparent);
-  }
-  formsey-result-list .row.selectable:not([aria-disabled]) {
-    cursor: pointer;
-  }
-  @media (hover: hover) {
-    formsey-result-list .row:hover:not([aria-disabled]) {
-      background-color: color-mix(in srgb, currentColor 5%, transparent);
+  @keyframes formsey-open {
+    from {
+      opacity: 0;
+      transform: translateY(-.5em);
     }
   }
-  formsey-result-list .row.selected.selected {
-    background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent);
+  formsey-table :is(.fs-sort, .fs-search, .fs-check) {
+    display: flex;
+    align-items: center;
+    height: auto;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    background: none;
+    border: none;
+    border-radius: var(--formsey-border-radius, 4px);
+    cursor: pointer;
   }
-  formsey-result-list .row:focus {
-    box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+  formsey-table :is(.fs-sort, .fs-search, .fs-check)::before {
+    display: none;
   }
-  formsey-result-list .row[aria-disabled] {
+  formsey-table :is(.fs-sort, .fs-search, .fs-check):focus-visible {
+    outline: 2px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    outline-offset: 2px;
+  }
+  formsey-table .fs-check:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  /* The arrow has a place of its own, so that nothing moves when it appears */
+  formsey-table .fs-sort {
+    gap: .35em;
+    transition: color 0.12s ease-out;
+  }
+  formsey-table .right>.fs-sort {
+    flex-direction: row-reverse;
+  }
+  formsey-table .fs-sort fs-icon {
+    font-size: .75em;
+    opacity: 0;
+    transition: opacity 0.12s ease-out;
+  }
+  formsey-table .fs-sort:is(:hover, :focus-visible) fs-icon {
     opacity: 0.5;
   }
-  formsey-result-list .mark {
+  formsey-table :is(.fs-sort, .fs-search).active {
+    color: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-table .fs-sort.active fs-icon {
+    opacity: 1;
+  }
+  formsey-table .cell.tools {
+    justify-content: flex-end;
+  }
+  formsey-table .fs-search {
+    justify-content: center;
+    width: 1.75em;
+    height: 1.75em;
+    border-radius: 50%;
+    opacity: 0.7;
+    transition: background-color 0.12s ease-out, opacity 0.12s ease-out;
+  }
+  formsey-table .fs-search:is(:hover, .active) {
+    opacity: 1;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  formsey-table .fs-search fs-icon {
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  /* Selection */
+  formsey-table .fs-check {
+    position: relative;
+  }
+  formsey-table .mark {
     box-sizing: border-box;
+    flex: none;
     width: 1.25em;
     height: 1.25em;
     display: flex;
@@ -1234,42 +1337,116 @@ export const FORM_STYLES = css`
     border: 1px solid var(--formsey-border, #80808099);
     border-radius: var(--formsey-border-radius, 4px);
     color: var(--formsey-accent-contrast, #ffffff);
-    transition: background-color 0.15s ease-out;
+    background-color: var(--formsey-background, Canvas);
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
   }
-  formsey-result-list .selected .mark {
+  formsey-table .fs-check:hover:not(:disabled) .mark {
+    border-color: var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-table .mark.checked {
     border-color: var(--formsey-accent-color, #1d4ed8);
     background-color: var(--formsey-accent-color, #1d4ed8);
   }
-  formsey-result-list .mark fs-icon {
+  formsey-table .mark fs-icon {
     font-size: 0.75em;
   }
-  formsey-result-list .cell.image, formsey-result-list .cell.icon {
-    padding-right: 0;
+  formsey-table .mark .mixed {
+    width: .6em;
+    height: 2px;
+    border-radius: 1px;
+    background-color: currentColor;
   }
-  formsey-result-list .cell.image img {
+  /* The number of selected rows, at the corner of the box */
+  formsey-table .count {
+    position: absolute;
+    left: calc(100% - .5em);
+    bottom: calc(100% - .55em);
+    box-sizing: border-box;
+    min-width: 1.5em;
+    padding: 0 .4em;
+    font-size: .65em;
+    line-height: 1.5em;
+    text-align: center;
+    border-radius: 1em;
+    color: var(--formsey-accent-color, #1d4ed8);
+    background-color: var(--formsey-background, Canvas);
+    box-shadow: 0 0 0 1px var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-table .rows>.group>div {
+    grid-column: 1 / -1;
+    padding: var(--formsey-space-wide, 16px) var(--formsey-space-narrow, 8px) var(--formsey-space-narrow, 8px);
+    color: var(--formsey-label-color, inherit);
+    font-weight: bold;
+  }
+  formsey-table .row {
+    min-height: var(--fs-row-height, 0);
+    outline: none;
+    background-color: var(--formsey-background, transparent);
+    transition: background-color 0.15s ease-out;
+  }
+  formsey-table .row+.row {
+    border-top: 1px solid color-mix(in srgb, var(--formsey-border, #80808099) 40%, transparent);
+  }
+  formsey-table .row.selectable:not([aria-disabled]) {
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    formsey-table .row.selectable:hover:not([aria-disabled]) {
+      background-color: color-mix(in srgb, currentColor 5%, var(--formsey-background, Canvas));
+    }
+  }
+  formsey-table .row.selected.selected {
+    background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, var(--formsey-background, Canvas));
+    box-shadow: inset 3px 0 0 var(--formsey-accent-color, #1d4ed8);
+  }
+  formsey-table .row.row:focus {
+    box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+  }
+  formsey-table .row[aria-disabled] {
+    opacity: 0.5;
+  }
+  formsey-table .cell.move {
+    align-self: stretch;
+    padding: 0 0 0 .25em;
+  }
+  formsey-table .icon {
+    flex: 0 0 1.5em;
+    display: flex;
+    justify-content: center;
+  }
+  formsey-table .icon img {
     display: block;
-    width: 2em;
-    height: 2em;
+    width: 1.5em;
+    height: 1.5em;
     object-fit: contain;
   }
-  formsey-result-list .title {
+  formsey-table .texts {
+    min-width: 0;
+  }
+  formsey-table .texts .l {
+    padding: 0;
+  }
+  formsey-table .title {
     display: flex;
     align-items: baseline;
     gap: var(--formsey-space-narrow, 8px);
   }
-  formsey-result-list .title>.text {
+  formsey-table .title>.text {
+    min-width: 0;
     overflow: hidden;
+  }
+  formsey-table .title>.text:not(.wrap) {
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  :is(formsey-result-list, formsey-tree) .badge {
+  :is(formsey-table, formsey-tree) .badge {
     flex-shrink: 0;
     padding: 0 0.5em;
     border: 1px solid var(--formsey-border, #80808099);
     border-radius: 1em;
     font-size: smaller;
   }
-  formsey-result-list .description {
+  formsey-table .description {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -1277,12 +1454,13 @@ export const FORM_STYLES = css`
     font-size: smaller;
     color: color-mix(in srgb, currentColor 80%, transparent);
   }
-  formsey-result-list .cell.actions {
+  formsey-table .cell.actions {
     display: flex;
     justify-content: flex-end;
+    --fs-rail: 1.5em;
     gap: var(--formsey-space-narrow, 8px);
   }
-  :is(formsey-result-list, formsey-tree) :is(.state, .failure) {
+  :is(formsey-table, formsey-tree) :is(.state, .failure) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1290,13 +1468,13 @@ export const FORM_STYLES = css`
     gap: var(--formsey-space-narrow, 8px);
     padding: var(--formsey-space-wide, 16px);
   }
-  :is(formsey-result-list, formsey-tree) .state:empty {
+  :is(formsey-table, formsey-tree) .state:empty {
     display: none;
   }
-  :is(formsey-result-list, formsey-tree) .failure {
+  :is(formsey-table, formsey-tree) .failure {
     color: var(--formsey-error-text-color, #b91c1c);
   }
-  :is(formsey-result-list, formsey-tree) .spinner {
+  :is(formsey-table, formsey-tree) .spinner {
     flex-shrink: 0;
     box-sizing: border-box;
     width: 1.25em;
@@ -1312,9 +1490,24 @@ export const FORM_STYLES = css`
     }
   }
   /* The end is noticed before it is reached */
-  formsey-result-list .end {
+  formsey-table .end {
     height: 1px;
     margin-top: -1px;
+  }
+  formsey-table .footer {
+    --fs-rail: 1.5em;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--formsey-space-narrow, 8px);
+    padding: .5em 0 .25em 3px;
+  }
+  formsey-table .footer>.selection {
+    font-size: smaller;
+    color: var(--formsey-label-color, inherit);
+  }
+  formsey-table .footer>formsey-form-field {
+    margin-left: auto;
   }
 
   /* Tree */
@@ -1717,106 +1910,6 @@ export const FORM_STYLES = css`
     flex-grow: 1;
   }
 
-  /* Table */
-  formsey-table .ffg {
-    display: flex;
-    width: inherit;
-    flex-grow: 1;
-  }
-  formsey-table .tw {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    max-width: 100%;
-    overflow: hidden;
-  }
-  formsey-table .tb {
-    display: flex;
-    flex-direction: row;
-    align-self: flex-start;
-    border: 1px solid var(--formsey-shade, #80808040);
-    border-radius: var(--formsey-border-radius, 4px);
-    max-width: 100%;
-  }
-  formsey-table .t {
-    display: flex;
-    flex-direction: row;
-  }
-  formsey-table .vscroll {
-    overflow-y: auto;
-    overflow-x: hidden;
-    flex-direction: column;
-    display: flex;
-    flex-grow: 1;
-  }
-  formsey-table .scroll {
-    overflow-x: auto;
-    flex-grow: 1;
-  }
-  formsey-table .fixed {
-    width: initial;
-    border-right: 1px dashed var(--formsey-shade, #80808040);
-  }
-  formsey-table .tr {
-    display: contents;
-  }
-  formsey-table .td {
-    display: flex;
-    flex-direction: row;
-    column-gap: .25em;
-    align-items: center;
-    padding: var(--formsey-space-narrow, 8px);
-    border-bottom: 1px solid var(--formsey-shade, #80808040);
-    border-left: 1px solid var(--formsey-shade, #80808040);
-    transition: background-color 0.12s ease-out;
-  }
-  formsey-table .td.first {
-    border-left: none;
-  }
-  formsey-table .td.last {
-    border-bottom: none;
-  }
-  formsey-table .td.selected {
-    background-color: var(--formsey-shade, #80808040);
-  }
-  formsey-table .th>button {
-    height: auto;
-    width: 100%;
-    padding: 0;
-    font: inherit;
-    font-weight: 500;
-    color: inherit;
-    justify-content: flex-start;
-    background: none;
-    border-color: transparent;
-  }
-  formsey-table .th>button:focus-visible {
-    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
-  }
-  formsey-table .th {
-    max-height: 2em;
-    font-weight: 500;
-  }
-  formsey-table .th.sort {
-    color: var(--formsey-accent-color, #1d4ed8)
-  }
-  formsey-table .th fs-icon {
-    font-size: smaller;
-  }
-  formsey-table .ts>* {
-    flex-grow: 1;
-  }
-  formsey-table .tnav {
-    padding-top: .5em;
-  }
-  formsey-table .cell {
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-  formsey-table .cell formsey-label .l {
-    padding: 0;
-  }
-
   /* Toggles */
 formsey-toggle>.lfw>div {
     display: flex;
@@ -1900,8 +1993,9 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     display: flex;
     align-items: center;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button, formsey-repeating-section>section>.lfw>.fs-add {
+  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button, formsey-repeating-section>section>.lfw>.fs-add, formsey-table .footer>.fs-add, formsey-table .actions>.fs-remove {
     position: relative;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1915,15 +2009,15 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     background-color: var(--formsey-background, Canvas);
     transition: border-color 0.12s ease-out, transform 0.12s ease-out;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button fs-icon, formsey-repeating-section>section>.lfw>.fs-add fs-icon {
+  :is(.fs-remove, .fs-add) fs-icon {
     width: 1em;
     height: 1em;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:hover, formsey-repeating-section>section>.lfw>.fs-add:hover {
+  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:hover, formsey-repeating-section>section>.lfw>.fs-add:hover, formsey-table .footer>.fs-add:hover, formsey-table .actions>.fs-remove:hover {
     border-color: var(--formsey-color, currentColor);
     transform: scale(1.12);
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus {
+  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus, formsey-table .footer>.fs-add:focus, formsey-table .actions>.fs-remove:focus {
     outline: none;
     border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
@@ -1945,10 +2039,13 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     top: 0;
     bottom: 0;
     left: calc(var(--fs-rail) + .25em);
+  }
+  .fs-move.fs-move {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 1em;
+    min-width: 0;
     height: auto;
     padding: 0;
     border: none;
@@ -1960,49 +2057,50 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     transition: opacity 0.12s ease-out;
   }
   /* No background while the mouse is over it */
-  formsey-repeating-section>section>.lfw>div>.form>.fs-move::before {
+  .fs-move.fs-move::before {
     display: none;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-move svg {
+  .fs-move svg {
     flex: none;
     width: 1em;
     height: 1em;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-move:hover, formsey-repeating-section>section>.lfw>div>.form>.fs-move:focus-visible, formsey-repeating-section>section>.lfw>div>.form[dragged]>.fs-move {
+  .fs-move.fs-move:is(:hover, :focus-visible), [dragged] .fs-move.fs-move {
     opacity: 1;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-move:focus-visible {
+  .fs-move.fs-move:focus-visible {
     outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
     outline-offset: -1px;
   }
-  formsey-repeating-section>section>.lfw>div[sorting]>.form {
+  formsey-repeating-section>section>.lfw>div[sorting]>.form, formsey-table .rows[sorting]>.row {
     user-select: none;
     transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
   }
-  formsey-repeating-section>section>.lfw>div[sorting]>.form[dragged] {
+  formsey-repeating-section>section>.lfw>div[sorting]>.form[dragged], formsey-table .rows[sorting]>.row[dragged] {
+    position: relative;
     z-index: 1;
     border-radius: var(--formsey-border-radius, 4px);
     background-color: var(--formsey-background, Canvas);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     transition: none;
   }
-  formsey-repeating-section>section>.lfw>div>.form[dragged]>.fs-move {
+  [dragged] .fs-move.fs-move {
     cursor: grabbing;
   }
   @media (prefers-reduced-motion: reduce) {
-    formsey-repeating-section>section>.lfw>div[sorting]>.form {
+    formsey-repeating-section>section>.lfw>div[sorting]>.form, formsey-table .rows[sorting]>.row {
       transition: none;
     }
   }
 
   @media (pointer: coarse) {
-    formsey-repeating-section>section {
+    formsey-repeating-section>section, formsey-table .actions, formsey-table .footer {
       --fs-rail: 2em;
     }
     formsey-repeating-section>section>.lfw>div>.form.fs-sortable {
       padding-left: calc(var(--fs-rail) + 2.25em);
     }
-    formsey-repeating-section>section>.lfw>div>.form>.fs-move {
+    .fs-move.fs-move {
       width: 1.75em;
     }
   }

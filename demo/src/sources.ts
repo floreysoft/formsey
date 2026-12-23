@@ -7,13 +7,19 @@ const FILES = Array.from({ length: 230 }, (_, i) => ({
   icon: "Copy",
   name: `${KINDS[i % 5]} ${1000 + i}`,
   owner: OWNERS[i % 3],
-  changed: new Date(Date.now() - i * 5 * 3600000).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+  size: (i * 7919) % 5000,
+  changed: new Date(Date.now() - i * 5 * 3600000).toISOString()
 }))
 
 /** Behaves like a server: takes a moment, returns one page at a time and a cursor for the next one. */
-registerDataSource("files", async ({ search = "", cursor, length }) => {
+registerDataSource("files", async ({ search = "", filters = {}, sortedBy, sortDirection, cursor, length }) => {
   await new Promise(resolve => setTimeout(resolve, 600))
-  const matches = FILES.filter(file => file.name.toLowerCase().includes(search.toLowerCase()))
+  const contains = (value: unknown, text: string) => String(value).toLowerCase().includes(text.toLowerCase())
+  const matches = FILES.filter((file: any) => contains(file.name, search) && Object.entries(filters).every(([field, text]) => contains(file[field], text)))
+  if (sortedBy) {
+    const sign = sortDirection == "descending" ? -1 : 1
+    matches.sort((a: any, b: any) => (a[sortedBy] > b[sortedBy] ? 1 : a[sortedBy] < b[sortedBy] ? -1 : 0) * sign)
+  }
   const start = Number(cursor || 0), end = start + length
   return { items: matches.slice(start, end), cursor: end < matches.length ? String(end) : undefined }
 })

@@ -1,5 +1,5 @@
-import { expect } from "@open-wc/testing";
-import type { Form, FormDefinition } from "@formsey/core";
+import { expect, waitUntil } from "@open-wc/testing";
+import { type Form, type FormDefinition, registerDataSource } from "@formsey/core";
 import "../index";
 import type { DialogSectionField, PagesField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
 import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
@@ -157,6 +157,16 @@ describe("sections", () => {
     find(form, "x").querySelectorAll<HTMLElement>("input[type=radio]")[1].click()
     await settled(form)
     expect(form.value).to.deep.equal({ x: { kind: "2", b: "x" } })
+  })
+
+  it("selectable section without a name keeps the values of the first selection and drops them with another one", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const section = { type: "selectableSection", key: "kind", control: "multipleChoice", label: "X", selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("b")] }] }
+    const form = await createForm([{ type: "form", name: "f", fields: [section, field("c")] }], { f: { a: "hello", c: "world" } })
+    expect(form.value).to.deep.equal({ f: { kind: "1", a: "hello", c: "world" } })
+    form.querySelector("formsey-styled-form")!.shadowRoot!.querySelectorAll<HTMLElement>("input[type=radio]")[1].click()
+    await settled(form)
+    expect(form.value).to.deep.equal({ f: { kind: "2", c: "world" } })
   })
 
   it("tabs show the tab with the error and work with the keyboard", async () => {
@@ -321,9 +331,10 @@ describe("dialog and popup", () => {
 
 describe("table", () => {
   const table = (options = {}) => ({
-    type: "table", name: "t", label: "Table", key: "id", selectable: true, pageLength: 2, ...options,
+    type: "table", name: "t", label: "Table", key: "id", selectable: true, pageLength: 2,
     layout: { xs: { formatter: "table", columns: [{ field: "a", visible: true, sortable: true, searchable: true }, { field: "n", visible: true, sortable: true }] } },
-    fields: [{ type: "string", name: "a", label: "A" }, { type: "number", name: "n", label: "N" }]
+    fields: [{ type: "string", name: "a", label: "A" }, { type: "number", name: "n", label: "N" }],
+    ...options
   })
   const data = () => [{ id: "1", a: "banana", n: 10 }, { id: "2", a: "Apple", n: 9 }, { id: "3", a: "cherry", n: 100 }]
   const cells = (form: any) => [...find(form, "t").querySelectorAll<HTMLInputElement>(".cell input[type=text]")].map(input => input.value)
@@ -332,30 +343,226 @@ describe("table", () => {
     const form = await createForm([table()], { t: { data: data() } })
     await accessible(form)
     expect(cells(form)).to.deep.equal(["banana", "Apple"])
-    const buttons = () => find(form, "t").querySelectorAll<HTMLButtonElement>(".tnav button")
+    const buttons = () => find(form, "t").querySelectorAll<HTMLButtonElement>(".footer button")
     buttons()[2].click()
     await settled(form)
     expect(cells(form)).to.deep.equal(["cherry"])
     expect(buttons()[2].disabled).to.be.true
-    const sort = find(form, "t").querySelectorAll<HTMLElement>(".th>button")
+    const sort = find(form, "t").querySelectorAll<HTMLElement>(".fs-sort")
     sort[1].click()
     await settled(form)
     expect(cells(form)).to.deep.equal(["Apple", "banana"])
     sort[1].click()
     await settled(form)
     expect(cells(form)).to.deep.equal(["cherry", "banana"])
-    type(find(form, "t").querySelector<HTMLInputElement>(".ts input")!, "AN")
+    expect(form.value.t, "only the records are part of the value").to.have.all.keys("data")
+    await openSearch(form)
+    type(find(form, "t").querySelector<HTMLInputElement>(".filters input")!, "AN")
     await settled(form)
     expect(cells(form)).to.deep.equal(["banana"])
   })
 
   it("keeps the selection when it is sorted", async () => {
     const form = await createForm([table()], { t: { data: data() } })
-    find(form, "t").querySelectorAll<HTMLElement>(".cell input[type=checkbox]")[1].click()
+    find(form, "t").querySelectorAll<HTMLElement>(".row .fs-check")[1].click()
     expect(form.value.t.selections).to.deep.equal(["2"])
     await settled(form)
-    find(form, "t").querySelectorAll<HTMLElement>(".th>button")[0].click()
+    find(form, "t").querySelectorAll<HTMLElement>(".fs-sort")[0].click()
     await settled(form)
-    expect(find(form, "t").querySelectorAll<HTMLInputElement>(".cell input[type=checkbox]")[0].checked).to.be.true
+    expect(find(form, "t").querySelectorAll(".row .fs-check")[0].getAttribute("aria-checked")).to.equal("true")
+  })
+
+  const openSearch = async (form: any) => {
+    find(form, "t").querySelector<HTMLElement>(".fs-search")!.click()
+    await settled(form)
+  }
+  const rowsOf = (form: any) => form.value.t.data.map((record: any) => record.a)
+  const button = (form: any, selector: string) => find(form, "t").querySelectorAll<HTMLButtonElement>(selector)
+
+  it("adds and removes rows", async () => {
+    const form = await createForm([table({ key: "none", addRows: true, max: 4, fields: [{ type: "string", name: "a", label: "A", required: true }, { type: "number", name: "n", label: "N", default: 7 }] })], { t: { data: data() } })
+    await accessible(form)
+    expect(button(form, ".fs-remove").length, "one for each visible row").to.equal(2)
+    find(form, "t").querySelectorAll<HTMLElement>(".row .fs-check")[1].click()
+    await settled(form)
+    button(form, ".fs-remove")[0].click()
+    await settled(form)
+    expect(rowsOf(form)).to.deep.equal(["Apple", "cherry"])
+    expect(form.value.t.selections, "the same record is selected").to.deep.equal([0])
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement, "focus").to.equal(button(form, ".fs-remove")[0])
+    button(form, ".fs-add")[0].click()
+    await settled(form)
+    expect(form.value.t.data[2]).to.deep.equal({ n: 7 })
+    expect(cells(form), "shows the page with the new row").to.deep.equal([""])
+    const input = find(form, "t.data[2].a").querySelector("input")!
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement).to.equal(input)
+    expect(form.reportValidity()).to.be.false
+    type(input, "date")
+    await settled(form)
+    expect(form.reportValidity()).to.be.true
+    await settled(form)
+    button(form, ".fs-add")[0].click()
+    await settled(form)
+    expect(button(form, ".fs-add").length, "the maximum is reached").to.equal(0)
+  })
+
+  it("needs a row if it is required and starts with the minimum", async () => {
+    const form = await createForm([table({ addRows: true, required: true })])
+    expect(form.reportValidity()).to.be.false
+    await settled(form)
+    expect(find(form, "t").querySelector("[role=alert]")!.textContent).to.contain("at least one row")
+    await accessible(form)
+    button(form, ".fs-add")[0].click()
+    await settled(form)
+    expect(form.reportValidity()).to.be.true
+    const minimum = await createForm([table({ addRows: true, min: 2 })])
+    expect(cells(minimum)).to.deep.equal(["", ""])
+    expect(button(minimum, ".fs-remove").length).to.equal(0)
+    type(find(minimum, "t").querySelector<HTMLInputElement>(".cell input[type=text]")!, "first")
+    await settled(minimum)
+    expect(minimum.value.t.data).to.deep.equal([{ a: "first" }, {}])
+  })
+
+  it("does not move errors to other rows", async () => {
+    const form = await createForm([table({ pageLength: undefined, addRows: true, fields: REQUIRED })], { t: { data: [{ a: "b" }, {}, { a: "a" }] } })
+    form.reportValidity()
+    await settled(form)
+    const invalid = () => [...find(form, "t").querySelectorAll<HTMLInputElement>(".cell input[aria-invalid=true]")].map(input => input.value)
+    expect(invalid()).to.deep.equal([""])
+    button(form, ".fs-remove")[1].click()
+    await settled(form)
+    expect(invalid()).to.deep.equal([])
+    expect(form.reportValidity()).to.be.true
+  })
+
+  it("shows all fields without a layout, one search box, headings and buttons in each row", async () => {
+    const records = [{ a: "banana", n: 10, kind: "Fruit" }, { a: "Apple", n: 9, kind: "Fruit", rowActions: { copy: false } }, { a: "leek", n: 100, kind: "Vegetable" }]
+    const form = await createForm([table({ selectable: false, layout: undefined, pageLength: undefined, search: true, group: "kind", rowActions: [{ type: "button", name: "copy", text: "Copy" }] })], { t: { data: records } })
+    const clicks = record(form, "click")
+    await accessible(form)
+    expect(cells(form).length).to.equal(3)
+    const headings = () => [...find(form, "t").querySelectorAll(".group")].map(group => group.textContent)
+    expect(headings()).to.deep.equal(["Fruit", "Vegetable"])
+    expect(button(form, ".actions button").length).to.equal(2)
+    button(form, ".actions button")[1].click()
+    expect(clicks.map(click => [click.name, click.value.a])).to.deep.equal([["t.copy", "leek"]])
+    await openSearch(form)
+    type(find(form, "t").querySelector<HTMLInputElement>(".filters input")!, "100")
+    await settled(form)
+    expect(cells(form)).to.deep.equal(["leek"])
+    expect(form.value.t.data.length).to.equal(3)
+    type(find(form, "t").querySelector<HTMLInputElement>(".filters input")!, "nothing")
+    await settled(form)
+    expect(find(form, "t").querySelector(".state")!.textContent).to.contain("No matches")
+  })
+
+  it("moves rows by drag and drop and with the arrow keys", async () => {
+    const form = await createForm([table({ key: "none", pageLength: undefined })], { t: { data: data(), selections: [0] } })
+    const field = find(form, "t")
+    const elements = () => [...field.querySelectorAll<HTMLElement>(".row")]
+    await accessible(form)
+    const first = elements()[0], handle = first.querySelector<HTMLElement>(".fs-move")!
+    // Pointer events of a script do not have a pointer to capture
+    handle.setPointerCapture = () => undefined
+    const top = first.getBoundingClientRect().top
+    const pointer = (type: string, clientY: number) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientY }))
+    pointer("pointerdown", top + 5)
+    pointer("pointermove", top + 1000)
+    await settled(form)
+    expect(first.hasAttribute("dragged")).to.be.true
+    pointer("pointerup", top + 1000)
+    await settled(form)
+    expect(rowsOf(form)).to.deep.equal(["Apple", "cherry", "banana"])
+    expect(form.value.t.selections, "the same row is selected").to.deep.equal([2])
+    expect(elements()[2], "the row keeps its element").to.equal(first)
+    press(handle, "ArrowUp")
+    await settled(form)
+    expect(rowsOf(form)).to.deep.equal(["Apple", "banana", "cherry"])
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement).to.equal(handle)
+    await openSearch(form)
+    type(field.querySelector<HTMLInputElement>(".filters input")!, "a")
+    await settled(form)
+    expect(field.querySelector(".fs-move"), "not while searching").to.be.null
+    for (const options of [{ sortable: false }, { mode: "readonly" }]) {
+      const fixed = await createForm([table(options)], { t: { data: data() } })
+      expect(find(fixed, "t").querySelector(".fs-move")).to.be.null
+    }
+  })
+
+  it("moves rows on the page that is shown", async () => {
+    const form = await createForm([table({ pageLength: 2 })], { t: { data: [...data(), { id: "4", a: "date" }] } })
+    button(form, ".footer button")[2].click()
+    await settled(form)
+    press(button(form, ".fs-move")[0], "ArrowDown")
+    await settled(form)
+    expect(rowsOf(form)).to.deep.equal(["banana", "Apple", "date", "cherry"])
+    expect(cells(form)).to.deep.equal(["date", "cherry"])
+  })
+
+  it("does not search in another table with the same element", async () => {
+    const form = await createForm([table({})], { t: { data: data() } })
+    await openSearch(form)
+    type(find(form, "t").querySelector<HTMLInputElement>(".filters input")!, "nothing")
+    await settled(form)
+    form.definition = { type: "form", fields: [table({ name: "u" })] } as any
+    form.value = { u: { data: data() } }
+    await settled(form)
+    expect(find(form, "u").querySelector(".filters")).to.be.null
+    expect(find(form, "u").querySelectorAll(".row").length).to.be.greaterThan(1)
+  })
+
+  it("selects all rows and shows how many", async () => {
+    const form = await createForm([table({ pageLength: undefined })], { t: { data: data() } })
+    const all = () => find(form, "t").querySelector<HTMLElement>(".head .fs-check")!
+    button(form, ".row .fs-check")[0].click()
+    await settled(form)
+    expect(all().getAttribute("aria-checked")).to.equal("mixed")
+    expect(all().querySelector(".count")!.textContent).to.equal("1")
+    await accessible(form)
+    all().click()
+    await settled(form)
+    expect(form.value.t.selections).to.deep.equal(["1", "2", "3"])
+    all().click()
+    await settled(form)
+    expect(form.value.t.selections).to.deep.equal([])
+  })
+
+  it("only stores the changes of records from a source", async () => {
+    registerDataSource("rows", async ({ start, length }) => ({ items: data().slice(start, start + length), more: start + length < 3 }))
+    const form = await createForm([table({ source: "rows", pageLength: 2, addRows: true, fields: [{ type: "string", name: "a", label: "A", required: true, default: "new" }] })])
+    await settled(form)
+    await waitUntil(() => cells(form).length == 3, "loads the second page")
+    expect(form.value?.t, "displaying is not a change").to.be.undefined
+    expect(cells(form)).to.deep.equal(["banana", "Apple", "cherry"])
+    await accessible(form)
+    type(find(form, "t.changes.2.a").querySelector("input")!, "Pear")
+    await settled(form)
+    expect(form.value.t).to.deep.equal({ changes: { 2: { id: "2", a: "Pear", n: 9 } } })
+    button(form, ".fs-remove")[0].click()
+    await settled(form)
+    button(form, ".fs-add")[0].click()
+    await settled(form)
+    expect(form.value.t).to.deep.equal({ data: [{ a: "new" }], changes: { 2: { id: "2", a: "Pear", n: 9 } }, removed: ["1"] })
+    expect(cells(form), "new rows come first").to.deep.equal(["new", "Pear", "cherry"])
+    expect(form.reportValidity()).to.be.true
+    type(find(form, "t.changes.3.a").querySelector("input")!, "")
+    await settled(form)
+    const errors = record(form, "invalid")
+    expect(form.reportValidity()).to.be.false
+    await settled(form)
+    expect([...errors[0].keys()]).to.deep.equal(["t.changes.3.a"])
+  })
+
+  it("keeps columns visible while it is scrolled", async () => {
+    const layout = { xs: { formatter: "table", fixedColumns: 1, columns: ["a", "n"].map(field => ({ field, visible: true, width: { selection: "minmax", value: { minWidth: 400, minWidthUnit: "px" } } })) } }
+    const form = await createForm([table({ layout })], { t: { data: data() } })
+    form.style.cssText = "display:block;width:500px"
+    await settled(form)
+    const box = find(form, "t").querySelector(".results")!, cell = box.querySelector(".row .fixed")!
+    const left = cell.getBoundingClientRect().left
+    box.scrollLeft = 200
+    expect(box.scrollLeft).to.equal(200)
+    expect(cell.getBoundingClientRect().left).to.equal(left)
+    await accessible(form)
   })
 })

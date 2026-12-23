@@ -102,8 +102,8 @@ In a page:
 | Fields only if a box is checked | `optionalSection` |
 | Different fields depending on a choice | `selectableSection` |
 | The same fields several times | `repeatingSection` |
-| Many records in rows and columns | `table` |
-| Selecting from records of a server, or a list with buttons in each row | `resultList` |
+| Entering or editing records in rows and columns | `table` |
+| Selecting from records of a server, or a list with buttons in each row | `table` with `"mode": "readonly"` |
 | Selecting a folder or another item of a hierarchy | `tree` |
 | A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
@@ -207,7 +207,6 @@ Fields for input also have:
 | `checkboxes` | `["red", "blue"]` | `options`, `layout`, `other` |
 | `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
 | `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
-| `resultList` | `"id"`, with `multiselect` `["id"]` | `source` or `items`, `columns`, `search`, `actions`. See "Records from a server" below |
 | `tree` | `"id"` of the selected item | `items` (`[{ "id", "label", "icon", "children" }]`) or `source`, `preselect`, `height`. See "Trees" below |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
 | `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
@@ -243,49 +242,6 @@ Fields for input also have:
 }
 ```
 
-### Records from a server
-
-`resultList` shows records that are loaded while the user scrolls. The value is
-the key of the selected record, with `multiselect` a list of keys.
-
-| Property | Meaning |
-|----------|---------|
-| `source` | Name of the data source. The application registers it, see below |
-| `items` | The records themselves, instead of `source` |
-| `columns` | `[{ "field": "name", "label": "Name" }]`. `type` is `"text"`, `"image"` or `"icon"`, `badge` and `description` name fields shown next to and below the text, `width` is a CSS size, `minWidth` hides the column if the list is narrower (pixels) |
-| `key` | Field with the unique key, by default `id` |
-| `parameters` | Handed over to the source, e.g. `{ "folder": "42" }` |
-| `search`, `query` | `true` shows a search box. `query` searches without one |
-| `selectable`, `multiselect`, `preselect` | `selectable: false` only shows the records, `preselect` selects the first one |
-| `actions` | Buttons in each row. A record changes them with `"actions": { "run": { "text": "Resume" }, "remove": false }` |
-| `group` | Field with the heading. Records of a group have to follow each other |
-| `height` | The list scrolls in a box of this height. Without it the page scrolls |
-| `pageLength`, `emptyText` | Records per page (default 50), text without records |
-
-```json
-{
-  "definition": { "type": "form", "fields": [
-    { "type": "resultList", "name": "product", "label": "Product", "required": true,
-      "columns": [{ "field": "name", "label": "Name", "description": "text" }, { "field": "price", "label": "Price", "width": "6em" }],
-      "items": [{ "id": "p1", "name": "Coffee", "text": "250 g", "price": "7.90" }, { "id": "p2", "name": "Tea", "text": "100 g", "price": "5.20" }] }
-  ] },
-  "value": { "product": "p1" }
-}
-```
-
-```javascript
-import { registerDataSource } from '@formsey/core'
-
-registerDataSource('files', async ({ search, parameters, cursor, start, length, signal }) => {
-  const response = await fetch('/files?' + new URLSearchParams({ search: search ?? '', cursor: cursor ?? '', length }), { signal })
-  if (!response.ok) throw new Error(response.statusText)
-  return response.json() // { items: [{ id, name }], cursor: 'next page, or nothing at the end' }
-})
-```
-
-A double click or Enter fires a `click` event with `<name>.accept`, a button of a
-row with `<name>.<name of the button>`. `detail.value` is the record.
-
 ### Trees
 
 `tree` shows nested items, of which one can be selected. `items` is the first
@@ -293,10 +249,10 @@ level. An item has `id`, `label` and optionally `icon`, `color` (of the icon), `
 `children`, `open`, and `"selectable": false` if it only groups others.
 
 With a `source` the children of items with `"hasChildren": true` are loaded when
-they are opened. It works like the source of a `resultList` and gets the opened
+they are opened. It works like the source of a `table` and gets the opened
 item as `parent`. Without `items` it is asked for the first level as well, then
 `parent` is undefined. `parameters`, `pageLength`, `height` and `emptyText` are the
-same as for `resultList`.
+same as for `table`.
 
 ```json
 {
@@ -371,7 +327,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `pages` | with a name `{ ... }` | `selections` (the pages), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
-| `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `pageLength`, `selectable`, `key`. Needs a name |
+| `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `addRows`, `min`, `max`, `search`, `rowActions`, `pageLength`, `selectable`, `key`. Needs a name |
 | `responsivePanel` | with a name `{ ... }` | `first`, `second`: two forms side by side, or as tabs if there is no room. Give both a `label` |
 | `horizontalSplitPanel`, `verticalSplitPanel` | with a name `{ ... }` | `first`, `second`: two forms with a movable divider |
 
@@ -426,29 +382,105 @@ action validates the dialog, closes it and fires a `click` event.
 
 ### Tables
 
-`fields` describe the cells, the columns are part of the layout. A column is
-only shown with `"visible": true`. The rows are in `data`.
+A `table` shows records in rows and columns. `fields` describe the cells, the
+columns are part of the layout. With `"mode": "edit"` (the default) the cells are
+inputs. With `"mode": "readonly"` they are only displayed, for lists and for
+picking records.
+
+| Property | Meaning |
+|----------|---------|
+| `mode` | `"edit"` or `"readonly"` |
+| `fields` | The cells. Use `label` or the `...Format` types for cells that are never edited |
+| `layout` | The columns, see "Columns". Without it every field gets a column |
+| `items` | Records that belong to the definition |
+| `source`, `parameters` | Name of a data source and what is handed over to it, e.g. `{ "folder": "42" }`. The application registers the source, see below |
+| `key` | Field with the unique key, by default `id` |
+| `selectable` | Rows can be selected: several with `edit`, one with `readonly` |
+| `search` | One search field for all columns, shown by the icon in the header. Not needed if columns are `searchable` |
+| `query` | Searches for this text without a search field |
+| `paging` | `"scroll"` loads more while scrolling, `"buttons"` shows one page at a time. By default `"scroll"` with a `source`, otherwise `"buttons"` if there is a `pageLength` |
+| `pageLength` | Records per page |
+| `height` | The rows scroll in a box of this height, e.g. `"300px"`. Without it the page scrolls |
+| `group` | Field with the heading. Records of a group have to follow each other |
+| `rowActions` | Buttons in each row. A record changes them with `"rowActions": { "run": { "text": "Resume" }, "remove": false }` |
+| `actions` | Buttons below the table |
+| `emptyText` | Text without records |
+| Only `edit`: `addRows`, `min`, `max` | `"addRows": true` lets users add and remove rows. New rows start with the defaults of the fields |
+| Only `edit`: `sortable` | Users can move the rows in `data` by dragging. `false` switches it off |
+| Only `readonly`: `multiselect`, `preselect` | Select several rows, select the first one at the beginning |
+
+`required` asks for at least one row with `edit` and for a selection with
+`readonly`. The value is the same in both modes:
+
+| Part of the value | Meaning |
+|-------------------|---------|
+| `data` | The rows of the user. With `items` or a `source` only those that were added |
+| `changes` | Edited records of `items` or the `source`: `{ "<key>": { ... } }` |
+| `removed` | Keys of removed records of `items` or the `source` |
+| `selections` | Keys of the selected rows, always a list. Rows without a key have their position |
 
 ```json
 {
   "definition": { "type": "form", "fields": [
-    { "type": "table", "name": "invoice", "label": "Invoice", "pageLength": 10,
+    { "type": "table", "name": "invoice", "label": "Invoice", "pageLength": 10, "addRows": true, "required": true,
       "layout": { "xs": { "formatter": "table", "columns": [
         { "field": "item", "visible": true, "sortable": true, "searchable": true },
         { "field": "amount", "visible": true, "sortable": true, "horizontal": "right" }
       ] } },
       "fields": [
         { "type": "string", "name": "item", "label": "Item" },
-        { "type": "number", "name": "amount", "label": "Amount", "min": 1 }
-      ] }
+        { "type": "number", "name": "amount", "label": "Amount", "min": 1, "default": 1 }
+      ] },
+    { "type": "table", "mode": "readonly", "name": "product", "label": "Product", "selectable": true, "required": true,
+      "fields": [{ "type": "label", "name": "name", "label": "Name" }, { "type": "currencyFormat", "name": "price", "label": "Price", "currency": "EUR" }],
+      "layout": { "xs": { "formatter": "table", "columns": [
+        { "field": "name", "visible": true, "sortable": true, "description": "text" },
+        { "field": "price", "visible": true, "sortable": true, "horizontal": "right" }
+      ] } },
+      "items": [{ "id": "p1", "name": "Coffee", "text": "250 g", "price": 7.9 }, { "id": "p2", "name": "Tea", "text": "100 g", "price": 5.2 }] }
   ] },
-  "value": { "invoice": { "data": [{ "item": "Coffee", "amount": 2 }, { "item": "Tea", "amount": 1 }] } }
+  "value": { "invoice": { "data": [{ "item": "Coffee", "amount": 2 }, { "item": "Tea", "amount": 1 }] }, "product": { "selections": ["p1"] } }
 }
 ```
 
-Users can edit, sort and search rows but not add or remove them. Use a
-`repeatingSection` for that. For a table that only displays, use `label` and the
-`...Format` types as cells.
+Records from a server:
+
+```javascript
+import { registerDataSource } from '@formsey/core'
+
+registerDataSource('files', async ({ search, filters, parameters, sortedBy, sortDirection, cursor, start, length, signal }) => {
+  const response = await fetch('/files?' + new URLSearchParams({ search: search ?? '', sort: sortedBy ?? '', cursor: cursor ?? '', length }), { signal })
+  if (!response.ok) throw new Error(response.statusText)
+  return response.json() // { items: [{ id, name }], cursor: 'next page, or nothing at the end' }
+})
+```
+
+`search` is the text for all columns, `filters` the texts for single ones:
+`{ "name": "coffee" }`. Columns that are `sortable` ask the source again:
+`sortedBy` is the field, `sortDirection` is `"ascending"` or `"descending"`.
+Without a source the table searches and sorts itself.
+
+A button of a row fires a `click` event with `<name>.<name of the button>`, with
+`readonly` a double click or Enter one with `<name>.accept`. `detail.value` is the
+record. Use a `repeatingSection` if an entry does not fit into one line.
+
+### Columns
+
+This is the layout of a `table`. With other sizes than `xs` there can be fewer
+columns on a phone.
+
+| Property of a column | Meaning |
+|----------------------|---------|
+| `field`, `visible` | Name of the field. The column is only shown with `"visible": true` |
+| `sortable` | A click on the header sorts |
+| `searchable` | The column has its own search field, shown by the icon in the header |
+| `horizontal` | `"left"`, `"center"` or `"right"` |
+| `width` | `{ "selection": "minmax", "value": { "minWidth": 5, "minWidthUnit": "em", "maxWidth": 10, "maxWidthUnit": "em" } }` |
+| `icon`, `badge`, `description` | Names of fields of the record that are shown in front of, next to and below the text. An icon is the name of a registered one or the URL of a picture |
+
+The layout itself has `rowHeight` (`"s"` to `"xl"`), `vertical` (`"top"`,
+`"middle"`, `"bottom"`), `fill` (`"shrink"` makes the table as narrow as possible)
+and `fixedColumns`, the number of columns that stay visible while scrolling.
 
 ## Reference: compound fields
 
@@ -483,7 +515,7 @@ below 1024, `xl` above.
 | `columns` | `columns`: relative widths, `[1]`, `[1, 1]`, `[2, 1]`. The fields fill the columns row by row |
 | `areas` | `columns` as above and `areas`: one string per row with the names of the fields, the same name again to span columns, `.` for an empty cell. Every field has to appear |
 | `flex` | `direction` (`"horizontal"`, `"vertical"`), `horizontal` (`"left"`, `"center"`, `"right"`, `"expand"`), `vertical`, `wrap` (`"wrap"`), `grow`: `{ "<name>": 1 }` |
-| `table` | Only for the `table` field |
+| `table` | Only for `table`, see "Columns" |
 
 All: `gaps`, `padding` and `margin` with `"none"`, `"narrow"` or `"wide"`;
 `border` (`"sharp"`, `"soft"`), `elevation` (0 to 3). Use `padding` on the outermost

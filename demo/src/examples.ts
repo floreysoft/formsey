@@ -174,7 +174,7 @@ export const EXAMPLES: Example[] = [
       layout: ONE_COLUMN,
       fields: [
         {
-          type: "table", name: "invoice", label: "Table", pageLength: 5,
+          type: "table", name: "invoice", label: "Table", pageLength: 5, addRows: true, required: true, selectable: true,
           layout: {
             xs: {
               formatter: "table", columns: [
@@ -186,7 +186,7 @@ export const EXAMPLES: Example[] = [
           },
           fields: [
             { type: "string", name: "item", label: "Item", required: true },
-            { type: "number", name: "amount", label: "Amount", min: 1 },
+            { type: "number", name: "amount", label: "Amount", min: 1, default: 1 },
             { type: "number", name: "price", label: "Price", min: 0, step: 0.01 }
           ]
         },
@@ -214,34 +214,40 @@ export const EXAMPLES: Example[] = [
       layout: ONE_COLUMN,
       fields: [
         {
-          type: "resultList", name: "file", label: "Files from a server", source: "files", search: true, preselect: true, height: "260px", required: true,
-          columns: [
-            { field: "icon", type: "icon" },
-            { field: "name", label: "Name" },
-            { field: "owner", label: "Owner", minWidth: 420 },
-            { field: "changed", label: "Changed", width: "7em" }
-          ]
+          type: "table", mode: "readonly", name: "file", label: "Files from a server", source: "files", search: true, selectable: true, preselect: true, height: "260px", required: true,
+          fields: [
+            { type: "label", name: "name", label: "Name" },
+            { type: "label", name: "owner", label: "Owner" },
+            { type: "numberFormat", name: "size", label: "Size" },
+            { type: "dateFormat", name: "changed", label: "Changed", dateStyle: "medium" }
+          ],
+          // On a phone the owner is shown below the name
+          layout: {
+            xs: { formatter: "table", columns: [{ field: "name", visible: true, sortable: true, icon: "icon", description: "owner" }, { field: "changed", visible: true, sortable: true }] },
+            m: { formatter: "table", columns: [{ field: "name", visible: true, sortable: true, icon: "icon" }, { field: "owner", visible: true, sortable: true }, { field: "size", visible: true, sortable: true, horizontal: "right" }, { field: "changed", visible: true, sortable: true }] }
+          }
         },
         {
           type: "tree", name: "folder", label: "Folders", source: "folders", height: "260px", preselect: true, pageLength: 40, items: [
-            { id: "drive", label: "My Drive", icon: "Start", hasChildren: true, open: true },
-            { id: "shared", label: "Shared drives", icon: "Start", selectable: false, children: [{ id: "sales", label: "Sales", icon: "Copy", color: "#16a34a", hasChildren: true }, { id: "archive", label: "Archive", icon: "Copy", color: "#dc2626", badge: "250", hasChildren: true }] },
-            { id: "broken", label: "Not available", icon: "Start", hasChildren: true },
+            { id: "drive", label: "My Drive", icon: "Play", hasChildren: true, open: true },
+            { id: "shared", label: "Shared drives", icon: "Play", selectable: false, children: [{ id: "sales", label: "Sales", icon: "Copy", color: "#16a34a", hasChildren: true }, { id: "archive", label: "Archive", icon: "Copy", color: "#dc2626", badge: "250", hasChildren: true }] },
+            { id: "broken", label: "Not available", icon: "Play", hasChildren: true },
             { id: "trash", label: "Trash", icon: "Cancel" }
           ]
         },
         {
-          type: "resultList", name: "timers", label: "Buttons in each row", selectable: false, group: "state",
-          columns: [{ field: "icon", type: "icon" }, { field: "title", badge: "plan", description: "text" }],
-          actions: [{ type: "button", name: "run", text: "Run now" }, { type: "button", name: "remove", icon: "Cancel", tooltip: "Remove", confirm: true }],
+          type: "table", mode: "readonly", name: "timers", label: "Buttons in each row", group: "state",
+          fields: [{ type: "label", name: "title" }],
+          layout: { xs: { formatter: "table", columns: [{ field: "title", visible: true, icon: "icon", badge: "plan", description: "text" }] } },
+          rowActions: [{ type: "button", name: "run", text: "Run now" }, { type: "button", name: "remove", icon: "Cancel", tooltip: "Remove", confirm: true }],
           items: [
             { id: "1", icon: "Light mode", title: "Send the invoices", plan: "daily", text: "Next run tomorrow at 8 o'clock", state: "Active" },
-            { id: "2", icon: "Light mode", title: "Monthly report", plan: "monthly", text: "Next run on the first day of the month", state: "Active", actions: { remove: false } },
-            { id: "3", icon: "Dark mode", title: "Clean up", plan: "weekly", text: "Stopped after an error", state: "Paused", actions: { run: { text: "Resume" } } }
+            { id: "2", icon: "Light mode", title: "Monthly report", plan: "monthly", text: "Next run on the first day of the month", state: "Active", rowActions: { remove: false } },
+            { id: "3", icon: "Dark mode", title: "Clean up", plan: "weekly", text: "Stopped after an error", state: "Paused", rowActions: { run: { text: "Resume" } } }
           ]
         },
-        { type: "resultList", name: "several", label: "Several records", source: "files", multiselect: true, height: "180px", columns: [{ field: "name", description: "owner" }] },
-        { type: "resultList", name: "offline", label: "The server cannot be reached", source: "offline" }
+        { type: "table", mode: "readonly", name: "several", label: "Several records", source: "files", selectable: true, multiselect: true, search: true, height: "180px", fields: [{ type: "label", name: "name" }], layout: { xs: { formatter: "table", columns: [{ field: "name", visible: true, description: "owner" }] } } },
+        { type: "table", mode: "readonly", name: "offline", label: "The server cannot be reached", source: "offline" }
       ]
     })
   },

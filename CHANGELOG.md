@@ -36,10 +36,30 @@
 - Errors are shown by the control itself: a border and a light tint in the color
   of the error, together with the label and the message. The box behind the whole
   field is gone. `--formsey-error-background` is the tint of the control now.
-- New field type `resultList`: records from a server that are loaded while the user
-  scrolls, with search, selection, group headings and buttons in each row. The
-  application provides the records with `registerDataSource`, so the field works
-  with any server.
+- `table` has two modes: `edit` (the default) for entering records and `readonly`
+  for displaying and picking them. Both can sort, search, group and select rows,
+  have buttons in each row, and show one page at a time or load more while the
+  user scrolls.
+- `table`: records come from the value, from `items` in the definition or from a
+  server. The application provides the latter with `registerDataSource`, so the
+  field works with any server.
+- `table`: rows can be added and removed with `addRows`, limited by `min` and
+  `max`, and moved by dragging or with the arrow keys (`sortable: false` switches
+  it off). `required` asks for at least one row.
+- `table`: new header that stays visible, marks the sorted column and shows how
+  many rows are selected. The search fields appear with a click on the icon there.
+  Columns can show an icon, a badge and a description. Without a layout every
+  field gets a column.
+- The button for the first page of a `table` does not have the icon of the timer
+  anymore. The icon of the timer is registered as `Play`.
+- `selectableSection` without a name: the values of the first selection are kept if
+  the value does not contain a selection yet, and those of the previous selection
+  are removed at once, also within forms with a name.
+- **Breaking:** the value of a `table` only contains the records and the
+  selection: `data`, `changes`, `removed` and `selections`. Search, sorting and
+  page are not part of it anymore. The `dataSource` mode is gone, use `source`.
+  `key` is `id` by default. A table is as wide as the form, `fill: "shrink"`
+  brings back the narrow one.
 - New field type `tree`: nested items like folders, of which one can be selected.
   Children are loaded from a data source when their parent is opened.
 - New field type `pages`: forms that are shown one after the other, like a wizard,

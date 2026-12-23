@@ -144,7 +144,7 @@ by and what `form.getValue(path)`, `form.setValue(path, value)` and
 Field types of the native library:
 
 - Input: `string`, `text`, `email`, `password`, `phone`, `url`, `search`, `number`, `range`, `date`, `time`, `datetime`, `month`, `week`, `duration`, `timer`, `color`, `upload`, `hidden`
-- Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`, `resultList`, `tree`
+- Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`, `tree`
 - Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `image`, `youtube`, `iframe`, `template`, `button`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `pages`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
 - Extended: `markdown`, `sourceCode`, `templateText`, `signature`
@@ -167,7 +167,7 @@ Each layout names a formatter (see [Layouts.ts](packages/formsey-core/Layouts.ts
 | `columns` | in columns of relative widths, e.g. `columns: [2, 1]` |
 | `areas` | in named grid areas, e.g. `areas: ["firstName lastName", "email email"]` |
 | `flex` | in a row or column with alignment, wrapping and grow factors |
-| `table` | as table columns (used by the `table` field) |
+| `table` | as table columns (used by `table`) |
 
 All of them accept the box properties `margin`, `padding`, `elevation`,
 `border` and `backgroundColor`. Register your own with `registerFormatter()`.

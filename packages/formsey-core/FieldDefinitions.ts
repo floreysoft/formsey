@@ -252,12 +252,17 @@ export interface ListFieldDefinition extends InputFieldDefinition {
   query?: string
 }
 
-/** What a list needs to know from a {@link DataSource}. */
+/** What a {@link DataSource} needs to know. */
 export interface DataQuery {
-  /** The text entered into the search box, undefined without a search. */
+  /** The text to search for in all columns, undefined without a search. */
   search?: string
+  /** The texts to search for in single columns. */
+  filters?: { [field: string]: string }
   /** The `parameters` of the definition, e.g. the selected folder. */
   parameters?: { [key: string]: any }
+  /** The column the user has selected for sorting, undefined for the order of the source. */
+  sortedBy?: string
+  sortDirection?: "ascending" | "descending"
   /** The opened item of a `tree`, undefined for the first level. */
   parent?: any
   /** The cursor returned with the previous page, undefined for the first page. */
@@ -280,63 +285,15 @@ export interface DataPage<T = any> {
 /** Loads records. Provided by the application, see `registerDataSource`. */
 export type DataSource<T = any> = (query: DataQuery) => Promise<DataPage<T>>
 
-/**
- * A record of a `resultList`. `actions` changes the buttons of this row by
- * their name, `false` hides a button.
- */
-export interface ResultItem {
+/** Changes the buttons of a row by their name, `false` hides a button. Part of a record. */
+export interface RowActions {
+  [name: string]: Partial<ButtonFieldDefinition> | false
+}
+
+/** A record of a `table`. */
+export interface TableRecord {
   [key: string]: any
-  actions?: { [name: string]: Partial<ButtonFieldDefinition> | false }
-}
-
-/**
- * A column of a `resultList`.
- *
- * - `field`: path of the value within the record
- * - `type`: `image` shows the picture with the URL, `icon` a registered icon
- * - `badge`, `description`: paths of short texts next to and below the text
- * - `width`: e.g. `8em`. Texts share the remaining width
- * - `minWidth`: the column is hidden if the list is narrower, in pixels
- */
-export interface ResultColumn {
-  field: string
-  label?: string
-  type?: "text" | "image" | "icon"
-  badge?: string
-  description?: string
-  width?: string
-  minWidth?: number
-}
-
-/**
- * Records from a data source that are loaded while the user scrolls. The value
- * is the key of the selected record or, with `multiselect`, an array of keys.
- *
- * - `source`: name of a source registered with `registerDataSource`. Without it `items` are shown
- * - `parameters`: handed over to the source. The records are loaded again if they change
- * - `key`: path of the unique key within the record, by default `id`
- * - `search`: shows a search box. `query` searches from the outside
- * - `group`: path of a text. Records with the same text get a common heading, the source has to return them in order
- * - `actions`: buttons in each row
- * - `preselect`: selects the first record
- * - `height`: the list scrolls in a box of this height, otherwise with the page
- */
-export interface ResultListFieldDefinition extends InputFieldDefinition {
-  source?: string | DataSource<ResultItem>
-  parameters?: { [key: string]: any }
-  items?: ResultItem[]
-  key?: string
-  columns?: ResultColumn[]
-  group?: string
-  actions?: ButtonFieldDefinition[]
-  selectable?: boolean
-  multiselect?: boolean
-  preselect?: boolean
-  search?: boolean
-  query?: string
-  pageLength?: number
-  height?: string
-  emptyText?: string
+  rowActions?: RowActions
 }
 
 /**
@@ -464,14 +421,64 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
   buttons: ButtonFieldDefinition[]
 }
 
-/** Displays {@link Records} as a table with sorting, searching, selection and paging. */
-export interface TableFieldDefinition extends FormDefinition {
-  selectable?: boolean,
+/**
+ * Records in rows and columns with sorting, searching, selection and paging.
+ *
+ * What the user can do:
+ *
+ * - `mode`: `edit` (default) shows inputs, `readonly` only the values. The value has the same format
+ * - `selectable`: rows can be selected, one of them with `readonly`, unless there is `multiselect`.
+ *   `preselect` selects the first one
+ * - `required`: there has to be at least one row or, with `readonly`, a selected one
+ *
+ * Only for `edit`:
+ *
+ * - `addRows`: rows can be added and removed, limited by `min` and `max`. New rows start with the defaults of the fields
+ * - `sortable`: `false` if the user must not move rows. Only rows in the `data` of the value can be moved
+ *
+ * Where the records come from, apart from the `data` of the value:
+ *
+ * - `items`: part of the definition
+ * - `source`: name of a source registered with `registerDataSource`. `parameters` are handed over to it.
+ *   The records are loaded again if they change
+ * - `key`: path of the unique key within the record, by default `id`
+ *
+ * How they are displayed:
+ *
+ * - `layout`: the columns. Without it every field gets a column, without `fields` it is the `label` of the record
+ * - `search`: an icon in the header opens a search field for all columns. Columns that are `searchable` get
+ *   one each instead. `query` searches from the outside
+ * - `group`: path of a text. Neighbouring rows with the same text get a common heading
+ * - `paging`: `scroll` shows more rows at the end, `buttons` one page at a time. By default `scroll` with a `source`
+ * - `height`: the table scrolls in a box of this height, otherwise with the page
+ * - `rowActions`: buttons in each row. `rowActions` of a record changes them
+ * - `actions`: buttons below the table, `selections` the ones for the selected rows
+ */
+export interface TableFieldDefinition extends InputFieldDefinition {
+  mode?: "edit" | "readonly"
+  fields?: FieldDefinition[]
+  layout?: ResponsiveLayout
+  addRows?: boolean
+  min?: number
+  max?: number
+  sortable?: boolean
+  items?: TableRecord[]
+  source?: string | DataSource<TableRecord>
+  parameters?: { [key: string]: any }
+  key?: string
+  selectable?: boolean
+  multiselect?: boolean
+  preselect?: boolean
+  search?: boolean
+  query?: string
+  group?: string
+  paging?: "scroll" | "buttons"
+  pageLength?: number
+  height?: string
+  emptyText?: string
+  rowActions?: ButtonFieldDefinition[]
   actions?: (ButtonFieldDefinition | DialogSectionFieldDefinition)[]
   selections?: DialogSectionFieldDefinition[]
-  pageLength?: number
-  key?: string
-  dataSource?: boolean
 }
 
 /** A form that is only shown, and only contributes a value, while a checkbox or switch is on. */
@@ -510,18 +517,14 @@ export interface SplitPanelDefinition extends FieldDefinition {
   second: FormDefinition
 }
 
-/** The value of a table: the rows plus the state of sorting, searching, paging and selection. */
+/** The value of a table. */
 export interface Records {
-  search?: { [key: string] : string}
-  sortedBy?: string
-  sortDirection?: "ascending" | "descending"
-  dataSource?: {
-    canNext?: boolean
-    canPrevious?: boolean
-    canFirst?: boolean
-    canLast?: boolean
-  }
-  pageStart?: number
+  /** The records of the user. With `items` or a `source` only those that have been added. */
+  data?: TableRecord[]
+  /** Records of `items` or the `source` as they are after the changes of the user, by key. */
+  changes?: { [key: string]: TableRecord }
+  /** Keys of records of `items` or the `source` that have been removed. */
+  removed?: (string | number)[]
+  /** Keys of the selected records. Records in `data` without a key have their position instead. */
   selections?: (string | number)[]
-  data: { [key: string] : any}[]
 }

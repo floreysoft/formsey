@@ -88,7 +88,12 @@ export interface AreasLayout extends BoxLayout {
   }[]
 }
 
-/** Configuration of a table column. */
+/**
+ * A column of a `table`. `field` is the name of the field that is displayed.
+ *
+ * - `icon`: path of an icon in front of the text, the name of a registered icon or the URL of a picture
+ * - `badge`, `description`: names of fields or paths of texts next to and below the text
+ */
 export type Column = {
   field: string
   visible?: boolean
@@ -104,9 +109,26 @@ export type Column = {
       maxWidthUnit?: "em" | "px"
     }
   }
+  icon?: string
+  badge?: string
+  description?: string
 }
 
-/** Layout of a table field. */
+/** The width of a column within `grid-template-columns`. */
+export function columnWidth(column: Column, automatic = "auto"): string {
+  if (column.width?.selection != "minmax") {
+    return automatic
+  }
+  const { minWidth, minWidthUnit, maxWidth, maxWidthUnit } = column.width.value || {}
+  return `minmax(${minWidth && minWidthUnit ? minWidth + minWidthUnit : "auto"},${maxWidth && maxWidthUnit ? maxWidth + maxWidthUnit : "auto"})`
+}
+
+/** The height of a row. */
+export function rowHeight(layout: TableLayout): string {
+  return { s: "2.5em", m: "3em", l: "4em", xl: "5em" }[layout.rowHeight || "s"] || "2.5em"
+}
+
+/** Layout of a `table`. The first `fixedColumns` stay visible when it is scrolled horizontally, `fill: "shrink"` makes it as narrow as possible. */
 export interface TableLayout extends BoxLayout {
   formatter: "table"
   vertical?: "top" | "middle" | "bottom"

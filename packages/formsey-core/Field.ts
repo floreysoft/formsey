@@ -411,11 +411,16 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
     if (this.definition?.name) {
       const key = splitPath(relativePath(this.path(), e.detail.name))[0]
       if (key) {
-        this.value = { ...this.value, [key]: value } as V
+        this.value = this.cleanValue({ ...this.value, [key]: value } as V)
       }
       value = this.value
     }
     this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, value) : new FieldChangeEvent(e.detail.name, value))
+  }
+
+  /** Containers: removes what does not belong to the value anymore after the change of a nested field. */
+  protected cleanValue(value: V): V {
+    return value
   }
 
   /** Re-dispatches a click of a nested field. Native clicks are left alone. */

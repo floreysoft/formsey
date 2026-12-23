@@ -6,7 +6,7 @@ import { formatDuration, parseDuration } from './helpers';
 
 export const ICON_START = html`<fs-icon><svg viewBox="0 0 32 32"><path d="M6 4l20 12-20 12z"></path></svg></fs-icon>`
 export const ICON_PAUSE = html`<fs-icon><svg viewBox="0 0 32 32"><path d="M4 4h10v24h-10zM18 4h10v24h-10z"></path></svg></fs-icon>`
-registerIcon("Start", ICON_START)
+registerIcon("Play", ICON_START)
 registerIcon("Pause", ICON_PAUSE)
 
 const toSeconds = (duration: string | undefined) => parseDuration(duration).reduce<number>((sum, part) => sum * 60 + (part ?? 0), 0)
@@ -80,7 +80,7 @@ export class TimerField extends LabeledField<TimerFieldDefinition, TimerValue> {
       return html`<div class="ti">
         <input id=${this.controlId} class="input" type="text" autocomplete="off" name=${this.path()} ?autofocus=${autofocus} ?readonly=${!editable || readonly || this.running} ?disabled=${this.disabled} aria-label=${ifDefined(this.accessibleName)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} .value=${live(toDuration(seconds))} @change=${this.timeEntered} @input=${this.ignored} @focus=${this.focused} @blur=${this.blurred}>
         ${roundBy > 1 ? html`<output for=${this.controlId} aria-live="off" aria-label=${translate("formsey.timer.rounded")}>${toDuration(this.round(seconds))}</output>` : undefined}
-        <button type="button" title=${action} aria-label=${action} ?disabled=${this.locked} @click=${this.running ? this.pause : this.start} @focus=${this.focused} @blur=${this.blurred}>${getIcon(this.running ? "Pause" : "Start")}</button>
+        <button type="button" title=${action} aria-label=${action} ?disabled=${this.locked} @click=${this.running ? this.pause : this.start} @focus=${this.focused} @blur=${this.blurred}>${getIcon(this.running ? "Pause" : "Play")}</button>
       </div>`
     }
   }

@@ -93,7 +93,8 @@ getLibrary("native").registerField("selectableSection", "formsey-selectable-sect
   nestedFields: (definition: SelectableSectionFieldDefinition, value: any) => {
     const key = definition.key || DEFAULT_KEY
     const fields: FieldDefinition[] = [{ name: key, type: "string" }]
-    const selection = definition.selections?.find(selection => optionValue(selection) === value?.[key])
+    // The first selection is active as long as the value does not contain one
+    const selection = value?.[key] === undefined ? definition.selections?.[0] : definition.selections?.find(selection => optionValue(selection) === value[key])
     if (selection?.name) {
       fields.push({ ...selection, type: "form" })
     } else if (selection?.fields) {

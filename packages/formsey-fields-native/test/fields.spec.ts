@@ -35,7 +35,6 @@ const FIELDS: { [type: string]: { definition?: any, value: any, required?: false
   multipleChoice: { definition: { options: OPTIONS, other: true }, value: "red" },
   select: { definition: { options: OPTIONS }, value: "red" },
   list: { definition: { options: OPTIONS, searchThreshold: 2 }, value: "red" },
-  resultList: { definition: { items: OPTIONS, key: "value", search: true }, value: "red" },
   tree: { definition: { items: OPTIONS.map(({ label, value }) => ({ label, id: value })) }, value: "red" },
   combobox: { definition: { options: OPTIONS }, value: "red" },
   toggle: { definition: { buttons: [{ name: "left", text: "Left" }, { name: "right", text: "Right" }] }, value: "left" },
@@ -105,7 +104,7 @@ for (const [name, { definition, value, required }] of Object.entries(FIELDS)) {
   })
 }
 
-for (const [name, item, definition] of [["tree", ".node", FIELDS.tree.definition], ["resultList", ".row", FIELDS.resultList.definition]]) {
+for (const [name, item, definition] of [["tree", ".node", FIELDS.tree.definition]]) {
   describe(`${name} behaves like the other fields`, () => {
     const field = { type: name, name: "f", label: "Label", ...definition }
     const click = async (form: Form, path: string, index: number) => {
