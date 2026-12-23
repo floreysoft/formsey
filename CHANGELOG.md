@@ -115,6 +115,13 @@
 - New field type `progress`: shows the value as a bar, with percent or a count like
   `3 of 10` next to it. Without a value it shows that something is going on. The bar of
   `upload` looks the same.
+- `button` and `label`: the `theme` `warning` or `danger` is for actions with
+  consequences and the text that explains them. New variable
+  `--formsey-warning-color`, `danger` has the color `--formsey-confirm-color`.
+- Text and number fields: `prefix` and `suffix` are fixed texts within the input that
+  are not part of the value.
+- `image` with a `name` shows the image whose address is the value.
+- `checkboxes` and `multipleChoice`: options can have a `description` and an `icon`.
 - `repeatingSection`: `separator` is a text between the entries, e.g. `or`. With
   `disabled` or `readonly` entries cannot be added, removed or moved anymore.
 - Fields that depend on others: `visible` of a field is a rule like

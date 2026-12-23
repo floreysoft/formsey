@@ -1,4 +1,4 @@
-import { CheckboxFieldDefinition, customField, getIcon, getLibrary, LabeledField, translate } from '@formsey/core';
+import { CheckboxFieldDefinition, customField, getIcon, getLibrary, LabeledField, resolveIcon, translate } from '@formsey/core';
 import { html, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -15,7 +15,8 @@ export class CheckboxField extends LabeledField<CheckboxFieldDefinition, boolean
 
   renderField() {
     if (this.definition) {
-      return html`<label class="cfl">${this.renderInput()}<span class="b cm">${getIcon("Checkmark")}</span>${this.definition.controlLabel ? html`<span class="cl">${this.definition.controlLabel}</span>` : undefined}</label>`;
+      const icon = resolveIcon(this.definition.icon)
+      return html`<label class="cfl">${this.renderInput()}<span class="b cm">${getIcon("Checkmark")}</span>${icon ? html`<span class="oi">${icon}</span>` : undefined}${this.definition.controlLabel ? html`<span class="cl">${this.definition.controlLabel}</span>` : undefined}</label>`;
     }
   }
 

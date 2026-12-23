@@ -73,6 +73,8 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
  * `"popup"` in a popup, `"click"` by the button itself, which blinks in red and
  * needs a second click. `confirmationMessage` is the question, in the second case
  * the text of the button until then.
+ *
+ * `theme`: `primary` for the main action, `warning` and `danger` for actions with consequences, e.g. deleting.
  */
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
@@ -80,14 +82,15 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   tooltip?: string
   buttonType?: "button" | "submit" | "reset" | "menu"
   align?: "left" | "center"
-  theme?: "default" | "primary",
+  theme?: "default" | "primary" | "warning" | "danger",
   classes?: string
   confirm?: boolean | "popup" | "click"
   confirmationMessage?: string
 }
 
+/** Displays an image. With a `name` the value of the form is the address, `url` is used as long as there is none. */
 export interface ImageFieldDefinition extends FieldDefinition {
-  url: string
+  url?: string
   alt?: string
   width?: string
   align?: string
@@ -117,11 +120,16 @@ export interface SwitchFieldDefinition extends InputFieldDefinition {
   default?: boolean
 }
 
+/** `icon` is shown before the `controlLabel`. */
 export interface CheckboxFieldDefinition extends SwitchFieldDefinition {
+  icon?: string | TemplateResult
   indeterminate?: boolean
 }
 
+/** `prefix` and `suffix` are texts within the input that are not part of the value, e.g. a unit. */
 export interface NumberFieldDefinition extends InputFieldDefinition {
+  prefix?: string
+  suffix?: string
   min?: number
   max?: number
   step?: number
@@ -130,8 +138,13 @@ export interface NumberFieldDefinition extends InputFieldDefinition {
 export interface NumberUnitFieldDefinition extends NumberFieldDefinition, ToggleFieldDefinition {
 }
 
-/** A single line text field. Also used by the email, phone, url, search and password types. */
+/**
+ * A single line text field. Also used by the email, phone, url, search and password types.
+ * `prefix` and `suffix` are texts within the input that are not part of the value, e.g. the beginning of an address.
+ */
 export interface StringFieldDefinition extends InputFieldDefinition {
+  prefix?: string
+  suffix?: string
   placeholder?: string
   pattern?: string
   minlength?: number
@@ -140,8 +153,9 @@ export interface StringFieldDefinition extends InputFieldDefinition {
   autoselect?: boolean
 }
 
-/** A read only field that displays its value. */
+/** A read only field that displays its value. With the `theme` `warning` or `danger` in a box of that color. */
 export interface LabelFieldDefinition extends FieldDefinition {
+  theme?: "default" | "warning" | "danger"
   locale?: string
   wrap?: "wrap" | "nowrap"
 }
@@ -247,13 +261,14 @@ export interface ScaleFieldDefinition extends InputFieldDefinition {
 
 /**
  * A choice of a list, select, checkboxes or multiple choice field. In `list`, `select` and `combobox`
- * neighbouring options with the same `group` get a common heading.
+ * neighbouring options with the same `group` get a common heading. Checkboxes and multiple choice show the
+ * `description` below the label. `visible` offers an option depending on other fields, see {@link Rule}.
  */
-/** `visible` offers an option depending on other fields, see {@link Rule}. */
 export interface Option {
   label: string
   value: string
   icon?: TemplateResult | string
+  description?: string
   group?: string
   visible?: boolean | Rule
 }

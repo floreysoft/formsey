@@ -275,6 +275,14 @@ export const FORM_STYLES = css`
     color: var(--formsey-accent-contrast, #ffffff);
     text-transform: uppercase;
   }
+  button.danger {
+    background: var(--formsey-confirm-color, #b91c1c);
+    color: #ffffff;
+  }
+  button.warning {
+    background: var(--formsey-warning-color, #b45309);
+    color: #ffffff;
+  }
   button:active:not([disabled])::before {
     opacity: 0.1;
   }
@@ -295,6 +303,29 @@ export const FORM_STYLES = css`
     background: none;
     border: none;
     outline: none;
+  }
+  /* Fixed text before or after the entered one */
+  .ib>.fix {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.7;
+    cursor: text;
+    user-select: none;
+  }
+  .ib>.prefix {
+    padding-inline-start: var(--formsey-space-narrow, 8px);
+  }
+  .ib>.prefix+input {
+    padding-inline-start: 0;
+  }
+  .ib>.suffix {
+    padding-inline-end: var(--formsey-space-narrow, 8px);
+  }
+  .ib:has(>.fix)>input {
+    flex-basis: 40%;
   }
   .input.ib:has(>input:disabled) {
     opacity: 0.5;
@@ -420,6 +451,21 @@ export const FORM_STYLES = css`
 
   formsey-label .l.w span {
     white-space: normal;
+  }
+
+  formsey-label .l:is(.warning, .danger) {
+    --formsey-label-tint: var(--formsey-warning-color, #b45309);
+    padding: var(--formsey-space-narrow, 8px);
+    border-radius: var(--formsey-border-radius, 4px);
+    border: 1px solid color-mix(in srgb, var(--formsey-label-tint) 50%, transparent);
+    border-inline-start: 4px solid var(--formsey-label-tint);
+    background: color-mix(in srgb, var(--formsey-label-tint) 10%, transparent);
+  }
+  formsey-label .l.danger {
+    --formsey-label-tint: var(--formsey-confirm-color, #b91c1c);
+  }
+  formsey-label:has(.l:is(.warning, .danger)) .lfw {
+    flex-grow: 1;
   }
 
   /* Progress field and the bar of uploads */
@@ -650,6 +696,47 @@ export const FORM_STYLES = css`
     display: flex;
     align-items: center;
     line-height: inherit;
+  }
+  /* Icon and description of an option */
+  .oi {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: var(--formsey-space-wide, 16px);
+  }
+  .oi>svg {
+    width: 1.5em;
+    height: 1.5em;
+    fill: currentColor;
+  }
+  .oi~:is(.cl, .rl).cl, .oi~:is(.cl, .rl).rl {
+    margin-left: var(--formsey-space-narrow, 8px);
+  }
+  .rl:has(>.od) {
+    display: flex;
+    flex-direction: column;
+  }
+  .choices label:has(.od) {
+    align-items: flex-start;
+  }
+  label:has(.od)>.oi {
+    height: var(--formsey-checkbox-size, 1.5em);
+  }
+  .rl:has(>.od)>:first-child {
+    line-height: var(--formsey-checkbox-size, 1.5em);
+  }
+  .od, .choices formsey-checkbox .lfht {
+    font: var(--formsey-help-font, inherit);
+    font-size: 0.85em;
+    opacity: var(--formsey-help-text-opacity, 0.8);
+  }
+  .choices formsey-checkbox .lfht {
+    padding: 0;
+    margin-left: calc(var(--formsey-checkbox-size, 1.5em) / 0.85 + var(--formsey-space-wide, 16px));
+  }
+  .choices.horizontal:has(.od, .lfht) {
+    height: auto;
+    align-items: flex-start;
   }
   .choices .other label {
     margin-right: .5em;

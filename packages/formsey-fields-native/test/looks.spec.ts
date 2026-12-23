@@ -1,0 +1,79 @@
+import { expect } from "@open-wc/testing";
+import "../index";
+import { accessible, createForm, find, query, record, settled, type } from "./helpers";
+
+const picture = (color: string) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="${color}"/></svg>`)
+
+describe("fixed texts, descriptions and warnings", () => {
+  it("fixed texts are not part of the value", async () => {
+    const form = await createForm([{ type: "string", name: "s", label: "Address", prefix: "https://example.com/", required: true, helpText: "Short is better" }, { type: "number", name: "n", label: "Weight", suffix: "kg" }], { s: "shop" })
+    const input = query(form, "s", "input")
+    expect(input.value).to.equal("shop")
+    const described = input.getAttribute("aria-describedby")!.split(" ").map(id => find(form, "s").querySelector("#" + id)!.textContent!.trim())
+    expect(described).to.deep.equal(["https://example.com/", "Short is better"])
+    type(input, "store")
+    type(query(form, "n", "input"), "12")
+    expect(form.value).to.deep.equal({ s: "store", n: 12 })
+    query(form, "n", ".suffix").click()
+    expect(find(form, "n").contains((input.getRootNode() as ShadowRoot).activeElement)).to.be.true
+    await accessible(form)
+    type(input, "")
+    form.validate(true)
+    await settled(form)
+    expect(find(form, "s").querySelector(".lfi")).to.exist
+  })
+
+  it("range has no place for fixed texts", async () => {
+    const form = await createForm([{ type: "range", name: "r", label: "Volume", suffix: "%" }], { r: 5 })
+    expect(find(form, "r").querySelector(".ib")).to.be.null
+  })
+
+  it("image shows the value", async () => {
+    const form = await createForm([{ type: "image", name: "i", url: picture("red"), alt: "Background" }, { type: "image", name: "none", alt: "Nothing" }])
+    expect(query<HTMLImageElement>(form, "i", "img").src).to.equal(picture("red"))
+    expect(query<HTMLImageElement>(form, "none", "img").src).to.contain("stroke-linejoin")
+    form.value = { i: picture("blue") }
+    await settled(form)
+    expect(query<HTMLImageElement>(form, "i", "img").src).to.equal(picture("blue"))
+    expect(form.value).to.deep.equal({ i: picture("blue") })
+  })
+
+  it("options have descriptions and icons", async () => {
+    const options = [{ label: "Upload", value: "upload", description: "Stores the document", icon: "Plus" }, { label: "Print", value: "print" }]
+    const form = await createForm([{ type: "checkboxes", name: "c", label: "Actions", options }, { type: "multipleChoice", name: "m", label: "Action", options }], { c: [], m: "print" })
+    for (const name of ["c", "m"]) {
+      const input = query(form, name, "input")
+      expect(find(form, name).querySelectorAll(".oi").length).to.equal(1)
+      expect(find(form, name).querySelector("#" + input.getAttribute("aria-describedby"))!.textContent!.trim()).to.equal("Stores the document")
+    }
+    query(form, "m", ".od").click()
+    query(form, "c", ".oi").click()
+    expect(form.value).to.deep.equal({ c: ["upload"], m: "upload" })
+    await accessible(form)
+  })
+
+  it("buttons and texts warn", async () => {
+    const form = await createForm([{ type: "label", name: "l", default: "This cannot be undone", theme: "danger" }, { type: "label", name: "w", default: "Careful", theme: "warning" },
+      { type: "button", name: "b", text: "Delete", theme: "danger" }, { type: "button", name: "v", text: "Request", theme: "warning" }])
+    expect(query(form, "l", ".l").classList.contains("danger")).to.be.true
+    const clicks = record(form, "click")
+    query(form, "b", "button.danger").click()
+    query(form, "v", "button.warning").click()
+    expect(clicks.map(click => click.name)).to.deep.equal(["b", "v"])
+    await accessible(form)
+  })
+
+  it("a table offers records that can be selected and renamed", async () => {
+    const form = await createForm([{ type: "table", name: "t", addRows: false, sortable: false, selectable: true, multiselect: true, fields: [{ type: "string", name: "name", label: "Attachments", required: true }] }],
+      { t: { data: [{ id: "a", name: "Invoice.pdf" }, { id: "b", name: "Terms.pdf" }] } })
+    const table = find(form, "t")
+    const names = table.querySelectorAll<HTMLInputElement>("formsey-string input")
+    expect(names.length).to.equal(2)
+    type(names[1], "Conditions.pdf")
+    await settled(form)
+    table.querySelector<HTMLElement>("[aria-label='Select row 2']")!.click()
+    await settled(form)
+    expect(form.value.t.data[1]).to.deep.equal({ id: "b", name: "Conditions.pdf" })
+    expect(form.value.t.selections).to.deep.equal(["b"])
+  })
+})

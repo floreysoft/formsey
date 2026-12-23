@@ -8,6 +8,11 @@ export class RangeField extends NumberField {
     return "range"
   }
 
+  /** There is no place for fixed texts. */
+  protected get affixes(): boolean {
+    return false
+  }
+
   protected get inputClassName() {
     return "input range"
   }

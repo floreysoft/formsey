@@ -13,6 +13,11 @@ export class TextField extends InputField<TextFieldDefinition, string> {
     }
   }
 
+  /** There is no place for fixed texts. */
+  protected get affixes(): boolean {
+    return false
+  }
+
   /** Keys that edit the text must not trigger actions of an enclosing dialog or toolbar. */
   private keyDown(e: KeyboardEvent) {
     if (["Enter", "ArrowLeft", "ArrowRight"].includes(e.key)) {

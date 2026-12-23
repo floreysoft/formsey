@@ -181,7 +181,7 @@ Fields for input also have:
 
 | Type | Value | Own properties |
 |------|-------|----------------|
-| `string` | `"text"` | `placeholder`, `pattern` (regular expression for the whole text), `minlength`, `maxlength`, `autoselect` (select the text on focus) |
+| `string` | `"text"` | `placeholder`, `pattern` (regular expression for the whole text), `minlength`, `maxlength`, `autoselect` (select the text on focus), `prefix` and `suffix` (fixed text within the input that is not part of the value, like `https://example.com/`) |
 | `text` | `"text with\nline breaks"` | like `string`, without `pattern` |
 | `email` | `"ada@example.com"` | like `string` |
 | `phone` | `"+49 30 1234"` | like `string`. The format is not checked, use `pattern` |
@@ -272,13 +272,16 @@ instead of `options`, see "Options from a server" below.
 Options of `select`, `list` and `combobox` can have a `group`. Neighbouring options
 with the same group get a common heading: `{ "label": "Berlin", "value": "be", "group": "Germany" }`.
 
+Options of `checkboxes` and `multipleChoice` can have a `description`, shown below the
+label, and an `icon`, the name of a registered icon.
+
 ```json
 {
   "definition": { "type": "form", "fields": [
     { "type": "checkbox", "name": "terms", "controlLabel": "I accept the terms", "required": true },
     { "type": "switch", "name": "reminders", "label": "Reminders", "controlLabel": "Send me reminders" },
     { "type": "multipleChoice", "name": "size", "label": "Size", "layout": "horizontal", "options": [{ "label": "S", "value": "s" }, { "label": "M", "value": "m" }] },
-    { "type": "multipleChoice", "name": "found", "label": "How did you find us?", "other": true, "options": [{ "label": "Search", "value": "search" }, { "label": "Friends", "value": "friends" }] },
+    { "type": "multipleChoice", "name": "found", "label": "How did you find us?", "other": true, "options": [{ "label": "Search", "value": "search", "description": "Google, Bing and others" }, { "label": "Friends", "value": "friends" }] },
     { "type": "checkboxes", "name": "days", "label": "Days", "options": [{ "label": "Monday", "value": "mon" }, { "label": "Tuesday", "value": "tue" }] },
     { "type": "select", "name": "country", "label": "Country", "searchThreshold": 10, "options": [{ "label": "Germany", "value": "de" }, { "label": "France", "value": "fr" }] },
     { "type": "list", "name": "skills", "label": "Skills", "multiselect": true, "options": [{ "label": "Cooking", "value": "cooking" }, { "label": "Singing", "value": "singing" }] },
@@ -406,19 +409,19 @@ types display the value stored under their `name`, or their `default`.
 |------|-------|----------------|
 | `title` | `label` as heading, `helpText` below it | |
 | `markdown` | Formatted text from `default`. Scripts and styles are removed | |
-| `label` | Text | `wrap`: `"wrap"` for long texts |
+| `label` | Text | `wrap`: `"wrap"` for long texts. `theme`: `"warning"` or `"danger"` for a colored box |
 | `numberFormat` | A formatted number | `locale`, `style` (`"decimal"`, `"percent"`), `useGrouping`, `signDisplay` |
 | `currencyFormat` | An amount | `currency` (`"EUR"`), `locale`, `currencyDisplay` |
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
 | `progress` | A bar, e.g. how many files have been copied. Without a value it shows that something is going on | `max`: value of a full bar, default `1`. `format`: text next to it, `"percent"` (default), `"count"` ("3 of 10") or `"none"`. `locale` |
-| `image` | A picture | `url` (required), `alt`, `width`, `align` |
+| `image` | A picture | `url`, `alt`, `width`, `align`. With a `name` the value of the form is the address, `url` is shown as long as there is none |
 | `youtube` | A video | `url` (required), `width`, `align` |
 | `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
 | `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |
 | `button` | A button | see below |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
-for the main action, `icon`, `tooltip`, `disabled`. `confirm` asks before the action:
+for the main action, `"warning"` or `"danger"` for one with consequences, `icon`, `tooltip`, `disabled`. `confirm` asks before the action:
 `"click"` needs a second click on the button, which blinks in red, `true` asks in a
 popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.

@@ -1,5 +1,5 @@
 import { InputFieldDefinition, LabeledField } from '@formsey/core';
-import { html, TemplateResult } from "lit";
+import { html, nothing, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -18,10 +18,36 @@ export class InputField<T extends InputFieldDefinition, V> extends LabeledField<
     return this.renderRoot?.querySelector<HTMLInputElement>("#" + this.controlId) || undefined
   }
 
+  /** The input, within a box together with the fixed texts if there are any. */
   protected renderField(): TemplateResult | undefined {
+    const { prefix, suffix } = this.definition as any
+    if (!this.affixes) {
+      return this.renderInput(this.inputClassName)
+    }
+    const text = (text: string | undefined, id: string, name: string) => text ? html`<span class="fix ${name}" id=${id} @click=${() => this.focus()}>${text}</span>` : nothing
+    return html`<div class="input ib">${text(prefix, this.prefixId, "prefix")}${this.renderInput()}${text(suffix, this.suffixId, "suffix")}</div>`
+  }
+
+  private readonly prefixId = `${this.elementId}-prefix`
+  private readonly suffixId = `${this.elementId}-suffix`
+
+  /** Whether there is a fixed text before or after the input. Overridden by inputs without a place for it. */
+  protected get affixes(): boolean {
+    const { prefix, suffix } = (this.definition || {}) as any
+    return !!prefix || !!suffix
+  }
+
+  /** The fixed texts belong to the description of the input. */
+  protected get describedBy(): string | undefined {
+    const { prefix, suffix } = (this.definition || {}) as any
+    const ids = this.affixes ? [prefix && this.prefixId, suffix && this.suffixId, super.describedBy] : [super.describedBy]
+    return ids.filter(Boolean).join(" ") || undefined
+  }
+
+  protected renderInput(className = ""): TemplateResult {
     const definition = this.definition as any
     // The value comes last: ranges clamp it to the limits set before
-    return html`<input id=${this.controlId} class=${this.inputClassName} type=${this.type} ?autofocus=${definition.autofocus} ?readonly=${definition.readonly} ?disabled=${definition.disabled} ?required=${definition.required} @input=${this.inputted} @change=${this.changed} @blur=${this.blurred} @focus=${this.focusReceived} name=${this.path()} aria-label=${ifDefined(this.accessibleName)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} placeholder=${ifDefined(definition.placeholder)} autocomplete=${ifDefined(definition.autocomplete)} pattern=${ifDefined(definition.pattern)} minlength=${ifDefined(definition.minlength)} maxlength=${ifDefined(definition.maxlength)} min=${ifDefined(definition.min)} max=${ifDefined(definition.max)} step=${ifDefined(definition.step)} .value=${live(this.displayValue())}>`
+    return html`<input id=${this.controlId} class=${className} type=${this.type} ?autofocus=${definition.autofocus} ?readonly=${definition.readonly} ?disabled=${definition.disabled} ?required=${definition.required} @input=${this.inputted} @change=${this.changed} @blur=${this.blurred} @focus=${this.focusReceived} name=${this.path()} aria-label=${ifDefined(this.accessibleName)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-describedby=${ifDefined(this.describedBy)} placeholder=${ifDefined(definition.placeholder)} autocomplete=${ifDefined(definition.autocomplete)} pattern=${ifDefined(definition.pattern)} minlength=${ifDefined(definition.minlength)} maxlength=${ifDefined(definition.maxlength)} min=${ifDefined(definition.min)} max=${ifDefined(definition.max)} step=${ifDefined(definition.step)} .value=${live(this.displayValue())}>`
   }
 
   /** The value as shown in the native control. */

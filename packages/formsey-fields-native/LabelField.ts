@@ -12,7 +12,9 @@ export class LabelField<T extends LabelFieldDefinition> extends LabeledField<T, 
 
   protected renderField() {
     const empty = this.value === undefined || this.value === null || this.value === ""
-    return html`<div class="${classMap({ l: true, w: this.definition?.wrap == "wrap" })}"><span>${empty ? "" : this.format(this.value)}</span></div>`
+    const { theme, wrap } = this.definition || {}
+    const colored = theme == "warning" || theme == "danger"
+    return html`<div class="${classMap({ l: true, w: wrap ? wrap == "wrap" : colored, warning: theme == "warning", danger: theme == "danger" })}"><span>${empty ? "" : this.format(this.value)}</span></div>`
   }
 
   /** Converts the value, which is never empty, to the displayed text. */
