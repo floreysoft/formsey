@@ -133,7 +133,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
     const entries = this.entries
     entries[+index] = { ...entries[+index], [key]: e.detail.value }
     this.value = entries
-    this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, this.value) : new FieldChangeEvent(e.detail.name, this.value));
+    this.passOn(e, this.value)
   }
 }
 

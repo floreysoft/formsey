@@ -1,5 +1,5 @@
 import type { FieldDefinition, FormDefinition, Option } from './FieldDefinitions';
-import { containsPath, getPath, joinPath, splitPath } from './Paths';
+import { containsPath, getPath, joinPath, relativePath, splitPath } from './Paths';
 import { findComponent, Library } from './Registry';
 
 /**
@@ -255,6 +255,8 @@ export class HiddenValues {
   private readonly counts = new Map<string, number>()
   /** Fields that hide themselves and have been reported. */
   private readonly endless = new Set<string>()
+  /** The last value, if entries had to be removed or brought back. */
+  private corrected: { path: string, value: any } | undefined
 
   /** @param hidden - called with the path of each field that has been hidden */
   constructor(private readonly hidden: (path: string) => void = () => { }) { }
@@ -269,6 +271,22 @@ export class HiddenValues {
   }
 
   /**
+   * Containers have a value of their own, which would be outdated until the next
+   * update: a second event right after the first one would undo the correction.
+   *
+   * @param path - path of the container
+   * @param value - its value
+   * @param change - tells the form about the change
+   * @returns the value after the form has applied the rules
+   */
+  correct(path: string, value: any, change: () => void): any {
+    this.corrected = undefined
+    change()
+    const corrected = this.corrected as { path: string, value: any } | undefined
+    return corrected && containsPath(corrected.path, path) ? getPath(corrected.value, relativePath(corrected.path, path)) : value
+  }
+
+  /**
    * @param field - the definition the value belongs to, usually a form
    * @param outer - what the rules can refer to besides the value
    * @param path - path of the value
@@ -279,6 +297,7 @@ export class HiddenValues {
       return value
     }
     this.counts.clear()
+    const before = value
     // A field that has been hidden or shown can change the result of other rules
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       const next = this.applyLevel([field], value, path, library, outer)
@@ -287,6 +306,7 @@ export class HiddenValues {
       }
       value = next
     }
+    this.corrected = value === before ? undefined : { path, value }
     return value
   }
 

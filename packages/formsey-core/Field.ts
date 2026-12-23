@@ -427,7 +427,18 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
       }
       value = this.value
     }
-    this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, value) : new FieldChangeEvent(e.detail.name, value))
+    this.passOn(e, value)
+  }
+
+  /** Containers: tells the form that a nested field has changed. Takes over what the rules have changed in the value. */
+  protected passOn(e: FieldChangeEvent<any> | FieldInputEvent<any>, value: any) {
+    const change = () => { this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, value) : new FieldChangeEvent(e.detail.name, value)) }
+    const hiddenValues = this.context?.hiddenValues
+    if (this.definition?.name && hiddenValues) {
+      this.value = hiddenValues.correct(this.path(), this.value, change)
+    } else {
+      change()
+    }
   }
 
   /** Containers: removes what does not belong to the value anymore after the change of a nested field. */

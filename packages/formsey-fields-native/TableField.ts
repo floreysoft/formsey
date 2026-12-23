@@ -734,7 +734,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     setPath(record, name, e.detail.value)
     this.editedRow = row.id
     this.value = row.index === undefined ? { ...this.value, changes: { ...this.value?.changes, [row.key]: record } } : { ...this.value, data: data.map((other, i) => i == row.index ? record : other) }
-    this.dispatchEvent(e.type == "input" ? new FieldInputEvent(e.detail.name, this.value) : new FieldChangeEvent(e.detail.name, this.value))
+    this.passOn(e, this.value)
   }
 
   private selectRows(rows: Row[], select: boolean) {

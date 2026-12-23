@@ -118,6 +118,25 @@ describe("rules", () => {
       expect(query(form, "body", "input").value).to.equal("text")
     })
 
+    for (const [container, wrap] of [
+      ["a section", (value: any) => value],
+      ["the rows of a section", (value: any) => [value]],
+      ["the rows of a table", (value: any) => ({ data: [value] })]] as [string, (value: any) => any][]) {
+      it(`brings the value back within ${container}, also if input and change follow each other`, async () => {
+        const fields = [{ type: "string", name: "method" }, { type: "string", name: "body", visible: { field: "method", is: "POST" } }]
+        const value = wrap({ method: "POST", body: "text" })
+        const type_ = Array.isArray(value) ? "repeatingSection" : value.data ? "table" : "form"
+        const path = Array.isArray(value) ? "x[0].method" : value.data ? "x.data[0].method" : "x.method"
+        const form = await createForm([{ type: type_, name: "x", fields } as any], { x: value })
+        type(query(form, path, "input"), "GET")
+        await settled(form)
+        expect(JSON.stringify(form.value)).not.to.contain("text")
+        type(query(form, path, "input"), "POST")
+        await settled(form)
+        expect(JSON.stringify(form.value)).to.contain("text")
+      })
+    }
+
     it("removes values the application has set, but remembers them", async () => {
       const form = await createForm(FIELDS, { method: "GET", body: "text" })
       expect(form.value).to.deep.equal({ method: "GET" })

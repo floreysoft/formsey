@@ -380,6 +380,72 @@ describe("pages", () => {
     await settled(form)
     expect(pages.selectedIndex).to.equal(0)
   })
+
+  for (const name of ["wizard", undefined]) {
+    describe(`with rules, ${name ? "with" : "without"} a name`, () => {
+      const path = (field: string) => name ? `${name}.${field}` : field
+      const result = (value: any) => name ? { [name]: value } : value
+      const only = (page: any, is: string) => ({ ...page, name: page.value, visible: { field: "start.kind", is } })
+      const create = (value?: any, rest: any = {}) => createForm([{ type: "pages", name, pages: [{ ...page("kind"), name: "start" }, only(page("mail", true), "mail"), only(page("print"), "print"), page("last")], ...rest } as any], value && result(value))
+      const pagesOf = (form: Form) => form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<PagesField>("formsey-pages")!
+      const dots = (form: Form) => pagesOf(form).querySelectorAll(".steps li").length
+
+      it("skips hidden pages", async () => {
+        const form = await create()
+        expect(dots(form)).to.equal(2)
+        type(query(form, path("start.kind"), "input"), "mail")
+        await settled(form)
+        expect(dots(form)).to.equal(3)
+        await accessible(form)
+        await click(form, path("next"))
+        expect(form.findField(path("mail.mail"))).to.exist
+        await click(form, path("next"))
+        expect(pagesOf(form).selectedIndex, "the page is checked").to.equal(1)
+        type(query(form, path("mail.mail"), "input"), "x")
+        await click(form, path("next"))
+        expect(form.findField(path("next"))).to.be.undefined
+        expect(form.value).to.deep.equal(result({ start: { kind: "mail" }, mail: { mail: "x" } }))
+      })
+
+      it("leaves out the values and errors of hidden pages and brings the values back", async () => {
+        const form = await create({ start: { kind: "mail" }, mail: { mail: "x" } })
+        type(query(form, path("start.kind"), "input"), "print")
+        await settled(form)
+        expect(form.value).to.deep.equal(result({ start: { kind: "print" } }))
+        expect(form.reportValidity()).to.be.true
+        type(query(form, path("start.kind"), "input"), "mail")
+        await settled(form)
+        expect(form.value).to.deep.equal(result({ start: { kind: "mail" }, mail: { mail: "x" } }))
+      })
+
+      it("keeps the current page and its elements", async () => {
+        const form = await create({ start: { kind: "" } })
+        await pagesOf(form).show(1)
+        const input = query(form, path("last"), "input")
+        form.setValue(path("start.kind"), "print")
+        await settled(form)
+        expect(pagesOf(form).selectedIndex).to.equal(2)
+        expect(query(form, path("last"), "input")).to.equal(input)
+        form.setValue(path("start.kind"), "")
+        await settled(form)
+        expect(pagesOf(form).selectedIndex).to.equal(1)
+      })
+
+      it("Enter goes to a page that has just been added", async () => {
+        const form = await create(undefined, { pages: [{ ...page("kind"), name: "start" }, only(page("mail"), "mail")] })
+        const clicks = record(form, "click")
+        const input = query(form, path("start.kind"), "input")
+        input.focus()
+        input.value = "mail"
+        input.dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+        press(input, "Enter")
+        await new Promise(resolve => setTimeout(resolve, 20))
+        await settled(form)
+        expect(clicks.map(click => click.name)).to.deep.equal([path("next")])
+        expect(pagesOf(form).selectedIndex).to.equal(1)
+      })
+    })
+  }
 })
 
 describe("paths", () => {

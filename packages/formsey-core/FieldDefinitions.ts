@@ -480,7 +480,8 @@ export interface Page extends FormDefinition {
  * Shows forms one after the other, like a wizard. The user can go on once the
  * page is valid.
  *
- * - `pages`: a form for each page. `label` is shown above the fields, `helpText` below
+ * - `pages`: a form for each page. `label` is shown above the fields, `helpText` below.
+ *   Pages whose `visible` is `false` or a rule that is not true are skipped
  * - `progress`: shows the current page as dots (default) or as a list of the labels
  * - `back`, `next`, `done`: change the buttons, e.g. their `text`. `disabled`
  *   locks a button. `done: false` hides the button of the last page,

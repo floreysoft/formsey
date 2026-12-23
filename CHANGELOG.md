@@ -111,7 +111,8 @@
   the dialog anymore.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
-  be valid before the user can go on.
+  be valid before the user can go on. Pages with a rule in `visible` are skipped
+  depending on the answers.
 - New field type `progress`: shows the value as a bar, with percent or a count like
   `3 of 10` next to it. Without a value it shows that something is going on. The bar of
   `upload` looks the same.
@@ -127,7 +128,8 @@
 - Fields that depend on others: `visible` of a field is a rule like
   `{ "field": "method", "is": ["POST", "PUT"] }`. `required`, `disabled` and `readonly`
   can be rules as well, and options have `visible`. The value of a hidden field is not
-  part of the value of the form and comes back if the field is shown again. Rules are
+  part of the value of the form and comes back if the field is shown again, also within
+  sections and rows. Rules are
   data, not code. See "Fields that depend on others" in the guide.
 - Date and time fields: the icon and the selected part have the colors of the
   theme, and the picker of the browser is dark if the form is dark.

@@ -1,8 +1,9 @@
-import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, joinPath, LayoutController, Page, PagesFieldDefinition, resolveIcon, translate } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, hasRules, isVisible, joinPath, LayoutController, Page, PagesFieldDefinition, resolveIcon, translate, withScope } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { repeat } from 'lit/directives/repeat.js';
 import './ButtonField';
 import { appear, boxStyles, resize } from './helpers';
 import { Waiting } from './Waiting';
@@ -15,19 +16,23 @@ import { Waiting } from './Waiting';
  * Fires click events with the path of the field and `back`, `next` or `done`. If
  * a listener of `next` needs time, see `FieldClickEvent.waitUntil`, the next page
  * is shown when it is done. If it fails the page stays and shows the error.
- * The definition may get other pages at any time, e.g. depending on the
- * answers: the current page stays visible.
+ * Pages can depend on the answers with a rule in `visible`. Hidden pages are
+ * skipped. The definition may also get other pages at any time. In both cases
+ * the current page stays visible.
  */
 @customField("formsey-pages")
 export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any }> {
   static container = true
 
+  /** The current one of the pages that are not hidden. */
   @property({ type: Number })
   selectedIndex: number = 0
 
   protected readonly elementId = getUniqueElementId()
   protected layoutController = new LayoutController(this)
   private readonly waiting = new Waiting(this)
+  /** The pages that are not hidden, as of the last update. */
+  private shown: Page[] = []
 
   constructor() {
     super()
@@ -40,8 +45,9 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
-    const pages = this.definition?.pages || []
-    const previous = (changedProperties.get("definition") as PagesFieldDefinition | undefined)?.pages?.[this.selectedIndex]
+    const previous = this.shown[this.selectedIndex]
+    const scopes = this.innerContext().scopes
+    const pages = this.shown = (this.definition?.pages || []).filter(page => isVisible(page.visible, scopes))
     if (previous && !changedProperties.has("selectedIndex")) {
       // Pages before the current one may have been added or removed
       const index = pages.findIndex(page => pageKey(page) === pageKey(previous))
@@ -52,13 +58,15 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   render() {
     if (this.definition) {
-      const { pages = [], progress, back, next, done } = this.definition
+      const { progress, back, next, done } = this.definition
+      const pages = this.shown
+      const context = this.innerContext()
       const last = this.selectedIndex >= pages.length - 1
-      const contents = pages.map((page, index) => {
+      const contents = repeat(pages, page => this.definition!.pages.indexOf(page), (page, index) => {
         this.layoutController.updateLayout(page.layout)
         const { inner, background } = boxStyles(this.layoutController)
         const { label, helpText, helpTextFormat, fields = [], layout, name } = page
-        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style="${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
+        return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style="${inner};${background}">${createField({ library: this.library, context, settings: this.settings, definition: { type: "form", label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`
       })
       const steps = this.steps()
       return html`<div class="container" aria-busy=${ifDefined(this.waiting.active || undefined)} @keydown=${this.keyDown}>${progress == "labels" ? steps : undefined}${contents}
@@ -70,6 +78,11 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
         </div>
       </div>`
     }
+  }
+
+  /** Rules can also refer to the values of the pages. */
+  private innerContext(): any {
+    return withScope(this.context, this.definition ? pageForms(this.definition) : [], this.value)
   }
 
   /** Shows a page without validating the current one, e.g. after the server has answered. */
@@ -108,7 +121,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   /** The text for screen readers, e.g. "Page 2 of 4: Address". */
   private position(index: number): string {
-    const { pages = [] } = this.definition || {}
+    const pages = this.shown
     const text = translate("formsey.pages.position", { number: index + 1, total: pages.length })
     const label = pages[index]?.label
     return typeof label == "string" && label ? `${text}: ${label}` : text
@@ -116,7 +129,8 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   /** Shows which page is the current one. Pages with errors are marked. */
   private steps(): TemplateResult | undefined {
-    const { pages = [], progress } = this.definition!
+    const { progress } = this.definition!
+    const pages = this.shown
     if (progress == "none" || pages.length < 2) {
       return undefined
     }
@@ -175,21 +189,30 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
     }
   }
 
-  private keyDown(e: KeyboardEvent) {
+  private async keyDown(e: KeyboardEvent) {
     const target = e.composedPath()[0]
     if (e.key == "Enter" && !e.defaultPrevented && !e.isComposing && target instanceof HTMLInputElement && target.type != "file") {
-      const button = this.renderRoot.querySelector<HTMLElement>(":scope>.container>.actions>.end button")
-      if (button) {
+      const button = () => this.renderRoot.querySelector<HTMLElement>(":scope>.container>.actions>.end button")
+      if (button()) {
         // Must not submit the enclosing form before the last page
         e.preventDefault()
         e.stopPropagation()
         // Text that has just been entered is committed first
         target.blur()
         target.focus()
-        button.click()
+        if (hasRules(this.definition)) {
+          // The text can add or remove the pages after this one
+          await new Promise(resolve => setTimeout(resolve))
+        }
+        button()?.click()
       }
     }
   }
+}
+
+/** The pages as fields of the type `form`. */
+function pageForms(definition: PagesFieldDefinition): FormDefinition[] {
+  return (definition.pages || []).map(page => ({ ...page, type: "form" }))
 }
 
 /** Identifies a page after the definition has changed. */
@@ -198,5 +221,5 @@ function pageKey(page: Page) {
 }
 
 getLibrary("native").registerField("pages", "formsey-pages", "@formsey/fields-native/PagesField", {
-  nestedFields: (definition: PagesFieldDefinition) => (definition.pages || []).map(page => ({ ...page, type: "form", visible: undefined }))
+  nestedFields: pageForms
 })

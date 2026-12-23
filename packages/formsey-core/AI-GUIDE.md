@@ -173,8 +173,11 @@ Fields for input also have:
   around it are searched. `address.city` is a field of a section.
 - A hidden field is not validated and its answer is not part of `form.value`. It comes back
   if the field is shown again. A hidden option that was selected is no longer selected.
-- Rules cannot calculate or compare two fields. Tabs, pages and the selections of a
+- Rules cannot calculate or compare two fields. Tabs and the selections of a
   `selectableSection` have no `visible`, but the fields within them do.
+- The entries of `pages` can have `visible`. A hidden page is skipped, e.g. a page
+  `address` with `"visible": { "field": "start.delivery", "is": "post" }` if the page
+  `start` has the field `delivery`. The first page should always be visible.
 - In a `table` a rule applies to the cell, the column stays.
 
 ## Reference: input
@@ -465,7 +468,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected unless `preselect` is `false`. `keepValues` keeps what was entered for the other selections |
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false`. `separator` is a text between the entries, e.g. `"or"`. `disabled` and `readonly` only lock the number and order of the entries |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
-| `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
+| `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid. Pages can have a rule in `visible` |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
 | `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `addRows`, `min`, `max`, `search`, `rowActions`, `pageLength`, `selectable`, `key`. Needs a name |
