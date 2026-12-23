@@ -24,6 +24,7 @@ export class MultipleChoiceField extends LabeledField<CheckboxesFieldDefinition,
   private emitted: string | undefined
 
   protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
     if (changedProperties.has("value") && this.value !== this.emitted) {
       this.other = false
     }

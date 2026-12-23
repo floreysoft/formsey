@@ -1,5 +1,6 @@
 import { TemplateResult } from "lit";
 import { ResponsiveLayout } from "./Layouts";
+import type { Rule } from "./Rules";
 
 /**
  * Field definitions are plain JSON objects that describe a form. `type` selects
@@ -17,6 +18,8 @@ export interface Definition {
  *   everything else is removed
  * - `ariaLabel`: name for assistive technology if there is no visible label
  * - `default`: initial value
+ * - `visible`: a {@link Rule} that shows the field depending on other fields. The value of a hidden field is not
+ *   part of the value of the form, it comes back together with the field
  */
 export interface FieldDefinition extends Definition {
   name?: string
@@ -25,6 +28,7 @@ export interface FieldDefinition extends Definition {
   helpTextFormat?: "text" | "html"
   ariaLabel?: string
   default?: any
+  visible?: boolean | Rule
 }
 
 /** A field that arranges nested fields. */
@@ -48,17 +52,17 @@ export interface FormDefinition extends LayoutFieldDefinition {
   deferLayout?: boolean
 }
 
-/** A field the user can interact with. */
+/** A field the user can interact with. `required` and `disabled` can depend on other fields, see {@link Rule}. */
 export interface InteractiveFieldDefinition extends FieldDefinition {
   autofocus?: boolean
-  required?: boolean
-  disabled?: boolean
+  required?: boolean | Rule
+  disabled?: boolean | Rule
 }
 
 /** A field with a value that can be validated. `customValidity` replaces the validation message of the browser. */
 export interface InputFieldDefinition extends InteractiveFieldDefinition {
   customValidity?: string
-  readonly?: boolean
+  readonly?: boolean | Rule
   autocomplete?: "on" | "off" | "additional-name" | "address-level1" | "address-level2" | "address-level3" | "address-level4" | "address-line1" | "address-line2" | "address-line3" | "bday" | "bday-year" | "bday-day" | "bday-month" | "billing" | "cc-additional-name" | "cc-csc" | "cc-exp" | "cc-exp-month" | "cc-exp-year" | "cc-family-name" | "cc-given-name" | "cc-name" | "cc-number" | "cc-type" | "country" | "country-name" | "current-password" | "email" | "family-name" | "fax" | "given-name" | "home" | "honorific-prefix" | "honorific-suffix" | "impp" | "language" | "mobile" | "name" | "new-password" | "nickname" | "organization" | "organization-title" | "pager" | "photo" | "postal-code" | "sex" | "shipping" | "street-address" | "tel-area-code" | "tel" | "tel-country-code" | "tel-extension" | "tel-local" | "tel-local-prefix" | "tel-local-suffix" | "tel-national" | "transaction-amount" | "transaction-currency" | "url" | "username" | "work"
 }
 
@@ -234,11 +238,13 @@ export interface ScaleFieldDefinition extends InputFieldDefinition {
  * A choice of a list, select, checkboxes or multiple choice field. In `list`, `select` and `combobox`
  * neighbouring options with the same `group` get a common heading.
  */
+/** `visible` offers an option depending on other fields, see {@link Rule}. */
 export interface Option {
   label: string
   value: string
   icon?: TemplateResult | string
   group?: string
+  visible?: boolean | Rule
 }
 
 export interface Image {

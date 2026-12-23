@@ -20,6 +20,7 @@ export class DurationField extends LabeledField<DurationFieldDefinition, string>
   private emitted: string | undefined
 
   protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
     if (changedProperties.has("value") && this.value !== this.emitted) {
       this.parts = parseDuration(this.value)
       this.emitted = undefined

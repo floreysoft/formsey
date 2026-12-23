@@ -6,7 +6,8 @@ import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
 import { isFormDefinition, removeDeletedFields } from './FormField';
 import { InvalidErrors, InvalidEvent } from './InvalidEvent';
 import { clone, getPath, setPath, splitPath } from './Paths';
-import { customField, findComponent, getLibrary } from "./Registry";
+import { customField, findComponent, getDefaultLibrary, getLibrary } from "./Registry";
+import { HiddenValues } from "./Rules";
 
 /** Reads a value from nested data using a path like `"a.b[0].c"`. */
 export const get = getPath
@@ -109,6 +110,8 @@ export class Form extends Field<FieldDefinition, any> {
   private _invalidPending = false
   private _initialValue: any
   private _ownValue: any
+  private _hiddenValues = new HiddenValues(path => this.dropErrors(path, true))
+  private _fieldContext: any
 
   constructor() {
     super()
@@ -147,7 +150,16 @@ export class Form extends Field<FieldDefinition, any> {
       // The application has set a new value: start over
       this._ownValue = this.value
       this._initialValue = clone(this.value)
+      this._hiddenValues.forget()
       this.untouch()
+    }
+    if (this.root) {
+      if (changedProperties.has("value") || changedProperties.has("definition")) {
+        this.value = this._ownValue = this.withoutHidden(this.value)
+      }
+      if (changedProperties.has("context") || !this._fieldContext) {
+        this._fieldContext = { ...this.context, hiddenValues: this._hiddenValues }
+      }
     }
     this.errors = this.errors || new InvalidErrors()
   }
@@ -163,7 +175,7 @@ export class Form extends Field<FieldDefinition, any> {
       }
     }
     const value = this.definition.name && !this.anonymous ? this.value?.[this.definition.name] : this.value
-    return findComponent("styledForm", this.library)?.template({ library: this.library, context: this.context, settings: this.settings, definition, value, parentPath: this.parentPath, errors: this.errors, clickHandler: this.clicked, changeHandler: this.changed, inputHandler: this.inputted, invalidHandler: this.invalid })
+    return findComponent("styledForm", this.library)?.template({ library: this.library, context: this._fieldContext, settings: this.settings, definition, value, parentPath: this.parentPath, errors: this.errors, clickHandler: this.clicked, changeHandler: this.changed, inputHandler: this.inputted, invalidHandler: this.invalid })
   }
 
   updated(changedProperties: PropertyValues) {
@@ -212,6 +224,7 @@ export class Form extends Field<FieldDefinition, any> {
   /** Restores the value last set by the application and removes all errors. */
   public reset() {
     this.errors?.clear()
+    this._hiddenValues.forget()
     this.setOwnValue(clone(this._initialValue))
     this.untouch()
     this.clearErrors(this)
@@ -285,8 +298,13 @@ export class Form extends Field<FieldDefinition, any> {
   }
 
   private setOwnValue(value: any) {
-    this._ownValue = value
-    this.value = value
+    this.value = this._ownValue = this.root ? this.withoutHidden(value) : value
+  }
+
+  /** The value without the entries of fields that are hidden by a rule. */
+  private withoutHidden(value: any): any {
+    const definition = this.anonymous && this.definition?.name ? { ...this.definition, name: undefined } : this.definition
+    return definition ? this._hiddenValues.apply(definition, value, this.library || getDefaultLibrary(), this.context?.scopes, this.parentPath) : value
   }
 
   /** Collects the invalid events of all fields of one validation run into a single event. */

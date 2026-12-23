@@ -95,6 +95,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
     this.keys.splice(index, 1)
     // The entries behind it get other paths
     this.dropErrors(this.path())
+    this.dropHidden(this.path())
     this.commit(this.entries.filter((entry, i) => i != index))
     await this.updateComplete
     const buttons = this.renderRoot.querySelectorAll<HTMLElement>(":scope>section>.lfw>div>.form>.fs-remove-wrapper>button");
@@ -115,6 +116,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
       entries.splice(to, 0, ...entries.splice(from, 1))
       this.keys.splice(to, 0, ...this.keys.splice(from, 1))
       this.dropErrors(this.path())
+      this.dropHidden(this.path())
       this.commit(entries)
     }
   }

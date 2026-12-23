@@ -68,8 +68,9 @@ In a page:
    load existing answers. Do not use both for the same field.
 9. End a form with a button of `"buttonType": "submit"`. Other buttons only fire
    `click` events.
-10. There are no conditions or calculated values. Use `optionalSection` (yes/no) or
-    `selectableSection` (one of several) to show fields depending on an answer.
+10. To show fields depending on an answer use `optionalSection` (yes/no) or
+    `selectableSection` (one of several) if they are right below the choice, and
+    `visible` otherwise, see "Fields that depend on others". There are no calculated values.
 11. Do not ask for card numbers or security codes. Use the form of a payment provider.
 12. Definitions are plain JSON. Do not put HTML into labels or texts, it is shown as
     text. Use a `markdown` field for formatted text.
@@ -101,6 +102,7 @@ In a page:
 | Name of a person, postal address | `name`, `address` |
 | Fields only if a box is checked | `optionalSection` |
 | Different fields depending on a choice | `selectableSection` |
+| A field that depends on an answer elsewhere in the form | `visible` of the field |
 | The same fields several times | `repeatingSection` |
 | Entering or editing records in rows and columns | `table` |
 | Selecting from records of a server, or a list with buttons in each row | `table` with `"mode": "readonly"` |
@@ -121,6 +123,7 @@ In a page:
 | `helpTextFormat` | `"html"` shows links and simple formatting (`<a>`, `<b>`, `<i>`, `<br>`, lists) in `helpText`, everything else is removed. Without it `helpText` is plain text |
 | `ariaLabel` | Name for screen readers if there is no `label` |
 | `default` | Initial value, in the format of the value of the field |
+| `visible` | A rule that shows the field depending on others, see below |
 
 Fields for input also have:
 
@@ -132,6 +135,47 @@ Fields for input also have:
 | `customValidity` | Replaces the error message |
 | `autofocus` | Gets the focus when the form appears |
 | `autocomplete` | HTML token for autofill: `given-name`, `email`, `tel`, `postal-code`, `off`, ... |
+
+### Fields that depend on others
+
+`visible` of every field and of every entry of `options` can be a rule. `required`,
+`disabled` and `readonly` are `true`, `false` or a rule. Rules are JSON, never code:
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "select", "name": "method", "label": "Method", "options": [{ "label": "GET", "value": "GET" }, { "label": "POST", "value": "POST" }, { "label": "PUT", "value": "PUT" }] },
+    { "type": "text", "name": "body", "label": "Body",
+      "visible": { "field": "method", "is": ["POST", "PUT"] },
+      "required": { "field": "method", "is": "POST" } },
+    { "type": "select", "name": "format", "label": "Format", "options": [
+      { "label": "Text", "value": "text" },
+      { "label": "JSON", "value": "json", "visible": { "field": "method", "isNot": "GET" } }
+    ] },
+    { "type": "number", "name": "attempts", "label": "Attempts" },
+    { "type": "email", "name": "report", "label": "Report failures to",
+      "visible": { "all": [{ "field": "attempts", "atLeast": 2 }, { "any": [{ "field": "method", "is": "PUT" }, { "field": "body", "empty": false }] }] } }
+  ] },
+  "value": { "method": "POST", "body": "{}", "format": "json", "attempts": 3, "report": "admin@example.com" }
+}
+```
+
+| Condition | True if the value of `field` |
+|-----------|------------------------------|
+| `is`, `isNot` | is (not) this value, or one of a list. `false` also stands for a checkbox nobody has clicked |
+| `contains` | is a text with this part, or a selection of several with this value |
+| `startsWith`, `endsWith` | is a text that begins or ends like this |
+| `above`, `atLeast`, `below`, `atMost` | is a greater or smaller number, date or time. Not true if it is empty |
+| `empty` | `true`: nothing has been entered, `false`: something has |
+
+- Several conditions in one rule all have to be true. `all` and `any` combine rules.
+- `field` is the name of a field in the same form, section or row. If there is none, those
+  around it are searched. `address.city` is a field of a section.
+- A hidden field is not validated and its answer is not part of `form.value`. It comes back
+  if the field is shown again. A hidden option that was selected is no longer selected.
+- Rules cannot calculate or compare two fields. Tabs, pages and the selections of a
+  `selectableSection` have no `visible`, but the fields within them do.
+- In a `table` a rule applies to the cell, the column stays.
 
 ## Reference: input
 
@@ -698,6 +742,7 @@ not notice changes inside of an object that is already set.
 | `pages` with `fields` or `selections` | `pages`, each with its own `fields` |
 | A button without `buttonType` to send the form | `"buttonType": "submit"` |
 | A layout with `m` but without `xs` | Define `xs` as well |
+| `"visible": "method == 'POST'"`, `"if"`, `"showIf"` | `"visible": { "field": "method", "is": "POST" }` |
 
 ## Check before you finish
 

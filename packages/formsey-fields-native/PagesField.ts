@@ -198,5 +198,5 @@ function pageKey(page: Page) {
 }
 
 getLibrary("native").registerField("pages", "formsey-pages", "@formsey/fields-native/PagesField", {
-  nestedFields: (definition: PagesFieldDefinition) => (definition.pages || []).map(page => ({ ...page, type: "form" }))
+  nestedFields: (definition: PagesFieldDefinition) => (definition.pages || []).map(page => ({ ...page, type: "form", visible: undefined }))
 })

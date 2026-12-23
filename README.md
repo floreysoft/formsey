@@ -150,6 +150,24 @@ Field types of the native library:
 - Extended: `markdown`, `sourceCode`, `templateText`, `signature`
 - Compound: `name`, `address`
 
+### Fields that depend on others
+
+`visible` shows a field depending on what the user has entered elsewhere.
+`required`, `disabled` and `readonly` can depend on it as well, and so can the
+options of a field:
+
+```json
+{ "type": "text", "name": "body", "visible": { "field": "method", "is": ["POST", "PUT"] } }
+```
+
+Rules are data, never code. The value
+of a hidden field is not part of the value of the form, but comes back together
+with the field. All conditions are described in the
+[guide](packages/formsey-core/AI-GUIDE.md#fields-that-depend-on-others) and in
+[Rules.ts](packages/formsey-core/Rules.ts).
+
+### Saved definitions
+
 `migrateDefinition(definition)` upgrades a definition that has been saved with
 an older version of Formsey. It returns a copy.
 

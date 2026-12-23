@@ -5,6 +5,7 @@ import type { FieldDefinition, FormDefinition, InputFieldDefinition } from './Fi
 import { InvalidError, InvalidErrors, InvalidEvent } from './InvalidEvent';
 import { clone, containsPath, joinPath, relativePath, splitPath } from './Paths';
 import { findComponent, getDefaultLibrary, Library, Resources, Settings } from './Registry';
+import { resolveRules } from './Rules';
 
 /**
  * Creates the template for a field definition.
@@ -13,18 +14,24 @@ import { findComponent, getDefaultLibrary, Library, Resources, Settings } from '
  * `resources.library` and falls back to all other registered libraries, so a
  * library only needs to provide the types it wants to override.
  *
- * @returns the template, or `undefined` if no library knows the type
+ * Rules of the definition are replaced by their results.
+ *
+ * @returns the template, or `undefined` if the field is hidden or no library knows the type
  * @throws if the definition has no type
  */
 export const createField = (resources: Resources<FieldDefinition, any>): TemplateResult | undefined => {
   if (!resources.definition?.type) {
     throw Error("Cannot create field as type is undefined")
   }
+  const definition = resolveRules(resources.definition, resources.context?.scopes)
+  if (!definition) {
+    return undefined
+  }
   const component = findComponent(resources.definition.type, resources.library)
   if (!component) {
     console.error(`Your form is using a field of type=${resources.definition.type} but no matching component has been registered in any library!`);
   }
-  return component?.template(resources)
+  return component?.template(definition === resources.definition ? resources : { ...resources, definition })
 }
 
 const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
@@ -226,12 +233,17 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   }
 
   /** Forgets the errors of nested fields that have been removed. */
-  protected dropErrors(path: string) {
+  protected dropErrors(path: string, all = false) {
     for (const key of [...this.errors?.keys() || []]) {
-      if (key !== this.path() && containsPath(path, key)) {
+      if ((all || key !== this.path()) && containsPath(path, key)) {
         this.errors!.delete(key)
       }
     }
+  }
+
+  /** Forgets the entries of hidden fields below a path, because it belongs to something else now. */
+  protected dropHidden(path: string) {
+    this.context?.hiddenValues?.forget(path)
   }
 
   /** Resolves once all nested fields have been rendered as well. */

@@ -1,4 +1,4 @@
-import { html, PropertyValues, TemplateResult } from "lit";
+import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { ColumnDividers } from './ColumnDividers';
 import type { FieldChangeEvent, FieldInputEvent } from './Events';
@@ -6,8 +6,9 @@ import { createField } from './Field';
 import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
 import { LabeledField } from "./LabeledField";
 import { LayoutController } from "./LayoutController";
-import type { Layout } from "./Layouts";
-import { Components, customField, fieldTemplate, findComponent, getFormatter, getLibrary, Library, Resources } from './Registry';
+import type { AreasLayout, Layout } from "./Layouts";
+import { area, Components, customField, fieldTemplate, findComponent, getFormatter, getLibrary, Library, Resources } from './Registry';
+import { isVisible, withScope } from './Rules';
 
 export { DEFAULT_BREAKPOINTS, SUPPORTED_BREAKPOINTS } from './Layouts';
 
@@ -60,6 +61,18 @@ function addMemberValueIfPresent(name: string, newValue: { [key: string]: any },
   }
 }
 
+/** The layout without the rows that only consist of hidden fields, which would leave a gap. */
+function withoutHidden(layout: Layout | undefined, hidden: string[]): Layout | undefined {
+  if (layout?.formatter != "areas" || !hidden.length) {
+    return layout
+  }
+  const areas = (<AreasLayout>layout).areas?.filter(row => {
+    const names = row.split(/\s+/).filter(name => name && name != ".")
+    return !names.length || names.some(name => !hidden.includes(name))
+  })
+  return { ...layout, areas } as AreasLayout
+}
+
 /**
  * `<formsey-form-field>`: a container that renders a list of fields using a
  * responsive layout. Its value is an object with one entry per named field.
@@ -93,24 +106,32 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
   }
 
   renderField(): TemplateResult | undefined {
-    const templates: TemplateResult[] = []
+    const templates: (TemplateResult | typeof nothing)[] = []
     const hidden: TemplateResult[] = []
+    const invisible: string[] = []
     this.layoutController.updateLayout(this.definition?.layout)
     const layout = this.dividers.apply(this.layoutController.layout)
     const formatter = layout?.formatter ? getFormatter(layout.formatter) : undefined
-    this.definition?.fields?.forEach((field, index) => {
+    const fields = this.definition?.fields || []
+    fields.forEach((field, index) => {
+      if (!isVisible(field.visible, this.context?.scopes)) {
+        // The other fields keep their elements
+        templates.push(nothing)
+        invisible.push(area(field, fields))
+        return
+      }
       const value = field.name ? this.value?.[field.name] : isContainer(field, this.library) ? this.value : undefined
       const fieldTemplate = createField({ library: this.library, context: this.context, settings: this.settings, definition: field, value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.changed, clickHandler: this.clicked, invalidHandler: this.invalid })
       if (fieldTemplate) {
         if (field.type == "hidden") {
           hidden.push(fieldTemplate)
         } else {
-          templates.push(html`<div class='fff' style="${ifDefined(formatter?.fieldStyle?.(layout, field, this.definition.fields, index))}">${fieldTemplate}</div>`)
+          templates.push(html`<div class='fff' style="${ifDefined(formatter?.fieldStyle?.(layout, field, fields, index - invisible.length))}">${fieldTemplate}</div>`)
         }
       }
     })
     const boxStyle = !this.definition?.deferLayout ? `${formatter?.outerBoxStyle?.(layout) || ""};${formatter?.innerBoxStyle?.(layout) || ""};${formatter?.backgroundStyle?.(layout) || ""};` : ""
-    const style = `${boxStyle}${formatter?.containerStyle?.(layout, this.definition) || ""}`
+    const style = `${boxStyle}${formatter?.containerStyle?.(withoutHidden(layout, invisible), this.definition) || ""}`
     return html`<section role=${ifDefined(this.labelledBy ? "group" : undefined)} aria-labelledby=${ifDefined(this.labelledBy)} aria-describedby=${ifDefined(this.labelledBy ? this.describedBy : undefined)}>
       <div class="ffg" style="${style}">${!this.definition?.deferLayout && formatter?.backgroundStyle ? html`<div class="fbg" style=${formatter?.elevationStyle?.(layout) || ""}></div>` : undefined}${templates}${this.dividers.render(this.layoutController.layout)}</div>${hidden}
     </section>`
@@ -137,6 +158,6 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
 const template = fieldTemplate("formsey-form-field")
 getLibrary("native").registerComponent("form", {
   importPath: "@formsey/core/FormField",
-  template: (resources: Resources<any, any>) => template({ ...resources, context: { ...resources.context, enclosingForm: resources.value } }),
+  template: (resources: Resources<any, any>) => template({ ...resources, context: { ...withScope(resources.context, resources.definition?.fields, resources.value), enclosingForm: resources.value } }),
   nestedFields: (definition: FieldDefinition) => (<FormDefinition>definition).fields
 })

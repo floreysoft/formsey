@@ -5,6 +5,7 @@ import type { FieldDefinition, InputFieldDefinition, TableFieldDefinition } from
 import { InvalidErrors } from "./InvalidEvent";
 import { joinPath } from "./Paths";
 import { Components, customField, findComponent, translate } from "./Registry";
+import { resolveRules, RuleScope } from "./Rules";
 
 interface FieldInfo {
   definition: FieldDefinition
@@ -164,7 +165,11 @@ export class FormNavigator extends LitElement {
   }
 
   /** Collects the fields of a definition. `value` is the value of the enclosing form. */
-  private collect(definition: FieldDefinition, parentValue: any, parentPath: string): Entry[] {
+  private collect(field: FieldDefinition, parentValue: any, parentPath: string, scopes: RuleScope[] = []): Entry[] {
+    const definition = resolveRules(field, scopes)
+    if (!definition) {
+      return []
+    }
     const component = definition.type ? this.components?.[definition.type] || findComponent(definition.type) : undefined
     const path = joinPath(parentPath, definition.name)
     const value = definition.name ? parentValue?.[definition.name] : parentValue
@@ -175,7 +180,7 @@ export class FormNavigator extends LitElement {
     if (!component?.nestedFields) {
       return definition.name && component?.focusable !== false ? [info] : []
     }
-    const nested = (nestedValue: any, nestedPath: string) => component.nestedFields!(definition, nestedValue)?.map(field => this.collect(field, nestedValue, nestedPath)).filter(entries => entries.length > 0).map(entries => entries.length == 1 ? entries[0] : entries) || []
+    const nested = (nestedValue: any, nestedPath: string) => component.nestedFields!(definition, nestedValue)?.map((field, i, fields) => this.collect(field, nestedValue, nestedPath, [{ fields, value: nestedValue }, ...scopes])).filter(entries => entries.length > 0).map(entries => entries.length == 1 ? entries[0] : entries) || []
     switch (definition.type) {
       case "table":
         // Selecting is a single task, the rows are not counted

@@ -39,6 +39,7 @@ export class TimerField extends LabeledField<TimerFieldDefinition, TimerValue> {
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
     if (changedProperties.has("value") && JSON.stringify(this.value) !== this.emitted) {
       this.halt()
       this.measured = toSeconds(this.value?.duration)

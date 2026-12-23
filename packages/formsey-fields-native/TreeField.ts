@@ -94,6 +94,7 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
     if (!this.definition) {
       return
     }

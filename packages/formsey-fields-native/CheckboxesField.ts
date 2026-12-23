@@ -24,6 +24,7 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
     if (changedProperties.has("value") && JSON.stringify(this.value) !== this.emitted) {
       this.other = false
     }

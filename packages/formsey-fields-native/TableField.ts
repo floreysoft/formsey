@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate } from '@formsey/core';
+import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, isVisible, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate, withScope } from '@formsey/core';
 import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -375,7 +375,15 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     return html`<div class=${classMap({ row: true, selected, selectable })} role="row" tabindex=${current ? "0" : "-1"} data-key=${row.key} aria-selected=${ifDefined(selectable ? (selected ? "true" : "false") : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} @focusin=${() => this.current = row.id} @click=${(e: Event) => this.rowClicked(e, row)} @dblclick=${(e: Event) => this.rowDoubleClicked(e, row)}>${line(mark, cells, last)}</div>`
   }
 
+  /** Rules refer to the other values of the row. */
+  private rowContext(row: Row): any {
+    return withScope(this.context, this.fields, row.record)
+  }
+
   private renderCell({ column, field }: FieldColumn, row: Row, editing: boolean): unknown {
+    if (!isVisible(field.visible, this.rowContext(row).scopes)) {
+      return undefined
+    }
     const content = editing ? this.renderInput(field, row) : this.renderValue(field.name, row)
     if (editing && !column.icon && !column.badge && !column.description) {
       return content
@@ -396,7 +404,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const changed = (e: FieldChangeEvent<any> | FieldInputEvent<any>) => this.cellChanged(e, row, field.name!)
     // Records that already exist are not changed by displaying them
     const definition = this.cellDefinition(field, row.index === undefined ? { default: undefined } : {})
-    return createField({ library: this.library, context: this.context, settings: this.settings, definition, value: getPath(row.record, field.name!), parentPath: `${this.path()}.${row.path}`, errors: this.errors, clickHandler: this.clicked, inputHandler: changed, changeHandler: changed, invalidHandler: this.invalid })
+    return createField({ library: this.library, context: this.rowContext(row), settings: this.settings, definition, value: getPath(row.record, field.name!), parentPath: `${this.path()}.${row.path}`, errors: this.errors, clickHandler: this.clicked, inputHandler: changed, changeHandler: changed, invalidHandler: this.invalid })
   }
 
   /** The value of the record as it is read, not as an input. Fields for display are used as they are. */
@@ -404,7 +412,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const value = name ? getPath(row.record, name) : undefined
     const field = this.fields.find(field => field.name == name) as (FieldDefinition & { options?: Option[], buttons?: ButtonFieldDefinition[] }) | undefined
     const type = field?.type || "label"
-    const display = (definition: FieldDefinition) => createField({ library: this.library, context: this.context, settings: this.settings, definition: this.cellDefinition(definition), value, parentPath: `${this.path()}.${row.path}`, changeHandler: stop, inputHandler: stop, clickHandler: this.clicked })
+    const display = (definition: FieldDefinition) => createField({ library: this.library, context: this.rowContext(row), settings: this.settings, definition: this.cellDefinition(definition), value, parentPath: `${this.path()}.${row.path}`, changeHandler: stop, inputHandler: stop, clickHandler: this.clicked })
     if (field && type != "label" && (findComponent(type, this.library)?.focusable === false || type == "button")) {
       return display(field)
     }
@@ -713,6 +721,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     this.ids = order.map(index => this.ids[index])
     // The errors belong to the previous positions
     this.dropErrors(joinPath(this.path(), "data"))
+    this.dropHidden(joinPath(this.path(), "data"))
     return value
   }
 

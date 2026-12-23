@@ -1,4 +1,4 @@
-import { html, TemplateResult } from "lit";
+import { html, PropertyValues, TemplateResult } from "lit";
 import { classMap } from 'lit/directives/class-map.js';
 import { Field } from './Field';
 import { renderHelpText } from './HelpText';
@@ -64,6 +64,15 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   /** True if the user must not change the value. For controls without a native readonly state. */
   protected get locked(): boolean {
     return this.disabled || !!(<InputFieldDefinition>this.definition)?.readonly
+  }
+
+  protected willUpdate(changedProperties: PropertyValues) {
+    super.willUpdate(changedProperties)
+    const previous = changedProperties.get("definition") as InputFieldDefinition | undefined
+    if (previous?.required && !this.required && this.error?.validityState?.valueMissing) {
+      // A rule does not demand a value anymore
+      this.revalidate()
+    }
   }
 
   protected render(): TemplateResult | undefined {

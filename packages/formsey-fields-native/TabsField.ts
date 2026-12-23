@@ -106,5 +106,5 @@ export class TabsField extends Field<TabsFieldDefinition, { [key: string]: any }
 }
 
 getLibrary("native").registerField("tabs", "formsey-tabs", "@formsey/fields-native/TabsField", {
-  nestedFields: (definition: TabsFieldDefinition) => (definition.selections || []).map(selection => ({ ...selection, type: "form" }))
+  nestedFields: (definition: TabsFieldDefinition) => (definition.selections || []).map(selection => ({ ...selection, type: "form", visible: undefined }))
 })
