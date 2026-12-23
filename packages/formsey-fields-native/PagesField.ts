@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, joinPath, LayoutController, PagesFieldDefinition, resolveIcon, Selection, translate } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, joinPath, LayoutController, Page, PagesFieldDefinition, resolveIcon, translate } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -36,8 +36,8 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
-    const pages = this.definition?.selections || []
-    const previous = (changedProperties.get("definition") as PagesFieldDefinition | undefined)?.selections?.[this.selectedIndex]
+    const pages = this.definition?.pages || []
+    const previous = (changedProperties.get("definition") as PagesFieldDefinition | undefined)?.pages?.[this.selectedIndex]
     if (previous && !changedProperties.has("selectedIndex")) {
       // Pages before the current one may have been added or removed
       const index = pages.findIndex(page => pageKey(page) === pageKey(previous))
@@ -48,9 +48,9 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   render() {
     if (this.definition) {
-      const { selections = [], progress, back, next, done } = this.definition
-      const last = this.selectedIndex >= selections.length - 1
-      const contents = selections.map((page, index) => {
+      const { pages = [], progress, back, next, done } = this.definition
+      const last = this.selectedIndex >= pages.length - 1
+      const contents = pages.map((page, index) => {
         this.layoutController.updateLayout(page.layout)
         const { inner, background } = boxStyles(this.layoutController)
         const { label, helpText, fields = [], layout, name } = page
@@ -103,21 +103,21 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   /** The text for screen readers, e.g. "Page 2 of 4: Address". */
   private position(index: number): string {
-    const { selections = [] } = this.definition || {}
-    const text = translate("formsey.pages.position", { number: index + 1, total: selections.length })
-    const label = selections[index]?.label
+    const { pages = [] } = this.definition || {}
+    const text = translate("formsey.pages.position", { number: index + 1, total: pages.length })
+    const label = pages[index]?.label
     return typeof label == "string" && label ? `${text}: ${label}` : text
   }
 
   /** Shows which page is the current one. Pages with errors are marked. */
   private steps(): TemplateResult | undefined {
-    const { selections = [], progress } = this.definition!
-    if (progress == "none" || selections.length < 2) {
+    const { pages = [], progress } = this.definition!
+    if (progress == "none" || pages.length < 2) {
       return undefined
     }
     const forms = this.pages
     const errors = [...this.errors?.keys() || []]
-    const items = selections.map((page, index) => {
+    const items = pages.map((page, index) => {
       const current = index == this.selectedIndex
       const invalid = errors.some(path => forms[index]?.findField(path)?.valid === false)
       const error = invalid ? translate("formsey.tabs.invalid") : ""
@@ -186,10 +186,10 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 }
 
 /** Identifies a page after the definition has changed. */
-function pageKey(page: Selection) {
+function pageKey(page: Page) {
   return page.name ?? page.value ?? page.label
 }
 
 getLibrary("native").registerField("pages", "formsey-pages", "@formsey/fields-native/PagesField", {
-  nestedFields: (definition: PagesFieldDefinition) => (definition.selections || []).map(selection => ({ ...selection, type: "form" }))
+  nestedFields: (definition: PagesFieldDefinition) => (definition.pages || []).map(page => ({ ...page, type: "form" }))
 })

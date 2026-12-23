@@ -380,7 +380,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected |
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false` |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
-| `pages` | with a name `{ ... }` | `selections` (the pages), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
+| `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
 | `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `addRows`, `min`, `max`, `search`, `rowActions`, `pageLength`, `selectable`, `key`. Needs a name |
@@ -411,7 +411,7 @@ A **selection** is a form with `label` and `value`:
       { "label": "Food", "value": "food", "fields": [{ "type": "string", "name": "dish", "label": "Favourite dish" }] },
       { "label": "Drinks", "value": "drinks", "fields": [{ "type": "string", "name": "drink", "label": "Favourite drink" }] }
     ] },
-    { "type": "pages", "name": "order", "done": { "text": "Order now" }, "selections": [
+    { "type": "pages", "name": "order", "done": { "text": "Order now" }, "pages": [
       { "label": "Size", "value": "size", "fields": [{ "type": "number", "name": "size", "label": "Size", "required": true }] },
       { "label": "Delivery", "value": "delivery", "fields": [{ "type": "date", "name": "day", "label": "Day" }] }
     ] },
@@ -638,7 +638,8 @@ not notice changes inside of an object that is already set.
 | `"minLength"`, `"maxLength"` | `minlength`, `maxlength` |
 | `label` for the text next to a checkbox | `controlLabel` |
 | Prices with `number` but without `step` | `"step": 0.01` |
-| `tabs` or `pages` with `fields` | `selections`, each with its own `fields` |
+| `tabs` with `fields` | `selections`, each with its own `fields` |
+| `pages` with `fields` or `selections` | `pages`, each with its own `fields` |
 | A button without `buttonType` to send the form | `"buttonType": "submit"` |
 | A layout with `m` but without `xs` | Define `xs` as well |
 

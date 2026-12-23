@@ -15,7 +15,7 @@ const CONTAINERS: { [name: string]: { definition: any, path: string, value?: any
   selectableSection: { definition: { type: "selectableSection", name: "x", label: "Selectable", selections: [{ label: "One", value: "1", fields: REQUIRED }, { label: "Two", value: "2" }] }, path: "x.a" },
   repeatingSection: { definition: { type: "repeatingSection", name: "x", label: "Repeating", min: 1, fields: REQUIRED }, path: "x[0].a" },
   tabs: { definition: { type: "tabs", name: "x", selections: [{ label: "One", value: "1", fields: [{ type: "string", name: "b", label: "B" }] }, { label: "Two", value: "2", fields: REQUIRED }] }, path: "x.a" },
-  pages: { definition: { type: "pages", name: "x", progress: "labels", selections: [{ label: "One", value: "1", fields: [{ type: "string", name: "b", label: "B" }] }, { label: "Two", value: "2", fields: REQUIRED }] }, path: "x.a" },
+  pages: { definition: { type: "pages", name: "x", progress: "labels", pages: [{ label: "One", value: "1", fields: [{ type: "string", name: "b", label: "B" }] }, { label: "Two", value: "2", fields: REQUIRED }] }, path: "x.a" },
   table: { definition: { type: "table", name: "x", label: "Table", layout: { xs: { formatter: "table", columns: [{ field: "a", visible: true }] } }, fields: REQUIRED }, path: "x.data[0].a", value: { x: { data: [{}] } } },
   responsivePanel: { definition: { type: "responsivePanel", name: "x", first: { type: "form", fields: REQUIRED }, second: { type: "form", fields: [] } }, path: "x.a" }
 }
@@ -234,7 +234,7 @@ describe("pages", () => {
   }
 
   it("goes on once the page is valid and back without checks", async () => {
-    const form = await createForm([{ type: "pages", name: "x", selections: [page("a", true), page("b", true), page("c")] }])
+    const form = await createForm([{ type: "pages", name: "x", pages: [page("a", true), page("b", true), page("c")] }])
     const pages = find<PagesField>(form, "x")
     const clicks = record(form, "click")
     expect(form.findField("x.back"), "no way back from the first page").to.be.undefined
@@ -260,7 +260,7 @@ describe("pages", () => {
   })
 
   it("done shows the page with an error", async () => {
-    const form = await createForm([{ type: "pages", selections: [page("a", true), page("b")] }])
+    const form = await createForm([{ type: "pages", pages: [page("a", true), page("b")] }])
     const pages = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<PagesField>("formsey-pages")!
     const clicks = record(form, "click")
     await pages.show(1)
@@ -270,7 +270,7 @@ describe("pages", () => {
   })
 
   it("Enter goes on and submits the form on the last page only", async () => {
-    const form = await createForm([{ type: "pages", done: { text: "Send", buttonType: "submit" }, selections: [page("a", true), page("b", true)] }], { a: "1" })
+    const form = await createForm([{ type: "pages", done: { text: "Send", buttonType: "submit" }, pages: [page("a", true), page("b", true)] }], { a: "1" })
     const submits: any[] = []
     form.addEventListener("submit", e => { e.preventDefault(); submits.push(form.value) })
     press(query(form, "a", "input"), "Enter")
@@ -286,7 +286,7 @@ describe("pages", () => {
   })
 
   it("keeps the current page if other pages are added or removed", async () => {
-    const definition = (...names: string[]) => ({ type: "form", fields: [{ type: "pages", name: "x", done: false, selections: names.map(name => page(name)) } as any] }) as FormDefinition
+    const definition = (...names: string[]) => ({ type: "form", fields: [{ type: "pages", name: "x", done: false, pages: names.map(name => page(name)) } as any] }) as FormDefinition
     const form = await createForm(definition("a", "c").fields)
     const pages = find<PagesField>(form, "x")
     await pages.show(1)

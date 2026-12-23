@@ -158,7 +158,7 @@ export const EXAMPLES: Example[] = [
         },
         {
           type: "pages", name: "pages",
-          selections: [
+          pages: [
             { label: "Your name", value: "name", layout: ONE_COLUMN, fields: [{ type: "string", name: "name", label: "Name", required: true }] },
             { label: "Your address", value: "address", helpText: "Only used for the delivery", layout: ONE_COLUMN, fields: [{ type: "address", name: "address", label: "Address" }] },
             { label: "Anything else?", value: "more", layout: ONE_COLUMN, fields: [{ type: "text", name: "note", label: "Note" }] }

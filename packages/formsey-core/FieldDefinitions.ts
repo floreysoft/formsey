@@ -401,18 +401,25 @@ export interface TabsFieldDefinition extends InputFieldDefinition {
   location?: "top" | "bottom"
   expand?: boolean
 }
+/** One of the forms of `pages`. Pages without a name are told apart by their `value` or `label`. */
+export interface Page extends FormDefinition {
+  label?: string
+  value?: string
+  icon?: string | TemplateResult
+}
+
 /**
  * Shows forms one after the other, like a wizard. The user can go on once the
  * page is valid.
  *
- * - `selections`: the pages. `label` is shown above the fields, `helpText` below
+ * - `pages`: a form for each page. `label` is shown above the fields, `helpText` below
  * - `progress`: shows the current page as dots (default) or as a list of the labels
  * - `back`, `next`, `done`: change the buttons, e.g. their `text`. `disabled`
  *   locks a button. `done: false` hides the button of the last page,
  *   `buttonType: "submit"` lets it submit the form
  */
 export interface PagesFieldDefinition extends InputFieldDefinition {
-  selections: Selection[]
+  pages: Page[]
   progress?: "dots" | "labels" | "none"
   back?: Partial<ButtonFieldDefinition>
   next?: Partial<ButtonFieldDefinition>

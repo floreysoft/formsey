@@ -64,8 +64,10 @@ function migrateField(definition: any, from: number, library?: Library): any {
   if (Array.isArray(migrated.fields)) {
     migrated.fields = migrated.fields.map((field: any) => migrateField(field, from, library))
   }
-  if (Array.isArray(migrated.selections)) {
-    migrated.selections = migrated.selections.map((selection: any) => migrateField(selection, from, library))
+  for (const key of ["selections", "pages"]) {
+    if (Array.isArray(migrated[key])) {
+      migrated[key] = migrated[key].map((selection: any) => migrateField(selection, from, library))
+    }
   }
   for (const key of ["first", "second"]) {
     if (migrated[key] && typeof migrated[key] === "object") {
