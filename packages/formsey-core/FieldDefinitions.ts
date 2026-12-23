@@ -258,6 +258,8 @@ export interface DataQuery {
   search?: string
   /** The `parameters` of the definition, e.g. the selected folder. */
   parameters?: { [key: string]: any }
+  /** The opened item of a `tree`, undefined for the first level. */
+  parent?: any
   /** The cursor returned with the previous page, undefined for the first page. */
   cursor?: string
   /** Number of records that have been returned before. */
@@ -332,6 +334,47 @@ export interface ResultListFieldDefinition extends InputFieldDefinition {
   preselect?: boolean
   search?: boolean
   query?: string
+  pageLength?: number
+  height?: string
+  emptyText?: string
+}
+
+/**
+ * An item of a `tree`.
+ *
+ * - `hasChildren`: the children are loaded from the source when the item is opened
+ * - `open`: shows the children from the beginning
+ * - `selectable`: `false` for items that only group others
+ * - `color`: color of the icon
+ */
+export interface TreeItem {
+  [key: string]: any
+  id: string
+  label: string
+  icon?: string | TemplateResult
+  color?: string
+  badge?: string
+  children?: TreeItem[]
+  hasChildren?: boolean
+  open?: boolean
+  selectable?: boolean
+}
+
+/**
+ * Nested items, e.g. folders, of which one can be selected. The value is the
+ * `id` of the item.
+ *
+ * - `items`: the first level. Without it the source is asked for it as well
+ * - `source`: name of a source registered with `registerDataSource`. It gets the opened item as `parent`
+ * - `parameters`: handed over to the source. The items are loaded again if they change
+ * - `preselect`: selects the first item
+ * - `height`: the tree scrolls in a box of this height, otherwise with the page
+ */
+export interface TreeFieldDefinition extends InputFieldDefinition {
+  items?: TreeItem[]
+  source?: string | DataSource<TreeItem>
+  parameters?: { [key: string]: any }
+  preselect?: boolean
   pageLength?: number
   height?: string
   emptyText?: string

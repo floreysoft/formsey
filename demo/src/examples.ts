@@ -223,6 +223,14 @@ export const EXAMPLES: Example[] = [
           ]
         },
         {
+          type: "tree", name: "folder", label: "Folders", source: "folders", height: "260px", preselect: true, pageLength: 40, items: [
+            { id: "drive", label: "My Drive", icon: "Start", hasChildren: true, open: true },
+            { id: "shared", label: "Shared drives", icon: "Start", selectable: false, children: [{ id: "sales", label: "Sales", icon: "Copy", color: "#16a34a", hasChildren: true }, { id: "archive", label: "Archive", icon: "Copy", color: "#dc2626", badge: "250", hasChildren: true }] },
+            { id: "broken", label: "Not available", icon: "Start", hasChildren: true },
+            { id: "trash", label: "Trash", icon: "Cancel" }
+          ]
+        },
+        {
           type: "resultList", name: "timers", label: "Buttons in each row", selectable: false, group: "state",
           columns: [{ field: "icon", type: "icon" }, { field: "title", badge: "plan", description: "text" }],
           actions: [{ type: "button", name: "run", text: "Run now" }, { type: "button", name: "remove", icon: "Cancel", tooltip: "Remove", confirm: true }],

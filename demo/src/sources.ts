@@ -18,6 +18,18 @@ registerDataSource("files", async ({ search = "", cursor, length }) => {
   return { items: matches.slice(start, end), cursor: end < matches.length ? String(end) : undefined }
 })
 
+/** Folders with subfolders. The archive has many of them, one can never be opened. */
+registerDataSource("folders", async ({ parent, cursor, length }) => {
+  await new Promise(resolve => setTimeout(resolve, 600))
+  if (parent?.id == "broken") {
+    throw new Error("This folder always fails")
+  }
+  const count = parent?.id == "archive" ? 250 : 4
+  const start = Number(cursor || 0), end = Math.min(count, start + length)
+  const items = Array.from({ length: end - start }, (_, i) => ({ id: `${parent?.id}-${start + i}`, label: `${parent?.id == "archive" ? "Year" : "Folder"} ${start + i + 1}`, icon: "Copy", hasChildren: i % 2 == 0 }))
+  return { items, cursor: end < count ? String(end) : undefined }
+})
+
 /** Shows what happens if the server cannot be reached. */
 registerDataSource("offline", async () => {
   await new Promise(resolve => setTimeout(resolve, 600))

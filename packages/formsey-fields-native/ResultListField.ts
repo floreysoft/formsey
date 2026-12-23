@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, createField, customField, DataSource, FieldChangeEvent, FieldClickEvent, FieldInputEvent, getDataSource, getIcon, getLibrary, getPath, joinPath, LabeledField, resolveIcon, ResultColumn, ResultItem, ResultListFieldDefinition, StringFieldDefinition, translate } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, DataSource, FieldChangeEvent, FieldClickEvent, FieldInputEvent, getIcon, getLibrary, getPath, joinPath, LabeledField, resolveIcon, ResultColumn, ResultItem, ResultListFieldDefinition, StringFieldDefinition, translate } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -7,6 +7,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import './ButtonField';
 import { cssSize } from './helpers';
+import { PageLoader } from './PageLoader';
 import './SearchField';
 
 /** Waits for the user to finish typing before the source is asked. */
@@ -36,12 +37,6 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   @state()
   private rows: Row[] = []
 
-  @state()
-  private loading = false
-
-  @state()
-  private failed = false
-
   /** The text entered into the search box. */
   @state()
   private query: string | undefined
@@ -58,13 +53,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   private known = new Map<string, ResultItem>()
   /** Identifies what the rows have been loaded for. */
   private request: { source: string | DataSource | undefined, parameters: string, query: string } | undefined
-  private cursor: string | undefined
-  /** Number of records received, including duplicates. */
-  private received = 0
-  private more = false
-  /** The next page replaces the rows. */
-  private replacing = false
-  private abort: AbortController | undefined
+  private loader = new PageLoader(this)
   private searchTimer: ReturnType<typeof setTimeout> | undefined
   private endObserver: IntersectionObserver | undefined
   private resizeObserver: ResizeObserver | undefined
@@ -95,7 +84,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   connectedCallback() {
     super.connectedCallback()
     this.endObserver = new IntersectionObserver(entries => {
-      if (entries[entries.length - 1].isIntersecting && this.more && !this.loading && !this.failed) {
+      if (entries[entries.length - 1].isIntersecting && this.loader.ready) {
         this.load()
       }
       // The second margin is for lists that scroll in a box of their own
@@ -103,9 +92,8 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
     this.resizeObserver = new ResizeObserver(entries => this.width = Math.round(entries[entries.length - 1].contentRect.width))
     if (this.hasUpdated) {
       this.observe()
-      if (this.replacing || this.loading) {
+      if (this.loader.loading) {
         // Has been interrupted when the field was removed
-        this.loading = false
         this.load()
       }
     }
@@ -114,8 +102,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   disconnectedCallback() {
     super.disconnectedCallback()
     clearTimeout(this.searchTimer)
-    this.abort?.abort()
-    this.abort = undefined
+    this.loader.stop()
     this.endObserver?.disconnect()
     this.resizeObserver?.disconnect()
   }
@@ -131,6 +118,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
     if (!source) {
       if (!this.request || changedProperties.has("definition") || changedProperties.has("query")) {
         this.request = { source, parameters: "", query: "" }
+        this.loader.reset()
         this.showItems(items || [])
       }
       return
@@ -144,7 +132,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
         // The user must not go on with a record that is not visible anymore
         this.updateComplete.then(() => this.commit(undefined))
       }
-      this.replacing = true
+      this.loader.replacing = true
       this.load()
     }
   }
@@ -154,6 +142,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
       return
     }
     const { search, multiselect, height, emptyText, actions, group } = this.definition
+    const { loading, failed, more, replacing } = this.loader
     const columns = this.columns
     const selectable = this.definition.selectable !== false
     const selected = this.selected
@@ -162,11 +151,11 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
     const current = [this.current, ...selected].find(key => key !== undefined && keys.includes(key)) ?? keys[0]
     const headers = columns.some(column => column.label)
     const tracks = [...selectable && multiselect ? ["max-content"] : [], ...columns.map(column => column.width ? cssSize(column.width) : column.type == "image" || column.type == "icon" ? "max-content" : "minmax(0, 1fr)"), ...actions?.length ? ["max-content"] : []]
-    const pending = this.loading && (this.rows.length == 0 || !this.replacing)
+    const pending = loading && (this.rows.length == 0 || !replacing)
     let previousGroup: unknown
     return html`${search ? html`<div class="search" @keydown=${this.searchKeyDown}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off", disabled: this.disabled } as StringFieldDefinition, value: this.query ?? this.definition.query, parentPath: this.path(), inputHandler: this.searched, changeHandler: this.searched })}</div>` : undefined}
-      <div class=${classMap({ results: true, scroll: !!height, busy: this.loading && this.replacing })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
-        ${this.rows.length ? html`<div class="rows" role="grid" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-multiselectable=${ifDefined(selectable && multiselect ? "true" : undefined)} aria-busy=${this.loading ? "true" : "false"} aria-rowcount=${ifDefined(this.more ? "-1" : undefined)} style="grid-template-columns:${tracks.join(" ")}" @keydown=${this.keyDown}>
+      <div class=${classMap({ results: true, scroll: !!height, busy: loading && replacing })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
+        ${this.rows.length ? html`<div class="rows" role="grid" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-multiselectable=${ifDefined(selectable && multiselect ? "true" : undefined)} aria-busy=${loading ? "true" : "false"} aria-rowcount=${ifDefined(more ? "-1" : undefined)} style="grid-template-columns:${tracks.join(" ")}" @keydown=${this.keyDown}>
           ${headers ? html`<div class="head" role="row">${selectable && multiselect ? html`<div class="cell" role="gridcell"></div>` : undefined}${columns.map(column => column.label ? html`<div class="cell" role="columnheader">${column.label}</div>` : html`<div class="cell" role="gridcell"></div>`)}${actions?.length ? html`<div class="cell" role="gridcell"></div>` : undefined}</div>` : undefined}
           ${repeat(this.rows, row => row.key, row => {
             const name = group ? getPath(row.item, group) : undefined
@@ -177,8 +166,8 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
             return html`${heading}${guard([row.item, this.definition, columns.length, isSelected, isCurrent], () => this.renderRow(row, columns, selectable, isSelected, isCurrent))}`
           })}
         </div>` : undefined}
-        <div class="state" role="status">${pending ? html`<span class="spinner"></span>${translate("formsey.resultList.loading")}` : !this.loading && !this.failed && this.rows.length == 0 ? this.request?.query ? translate("formsey.noResults") : emptyText || translate("formsey.resultList.empty") : undefined}</div>
-        ${this.failed ? html`<div class="failure" role="alert">${translate("formsey.resultList.failed")}<button type="button" @click=${this.retry}>${translate("formsey.resultList.retry")}</button></div>` : undefined}
+        <div class="state" role="status">${pending ? html`<span class="spinner"></span>${translate("formsey.records.loading")}` : !loading && !failed && this.rows.length == 0 ? this.request?.query ? translate("formsey.noResults") : emptyText || translate("formsey.records.empty") : undefined}</div>
+        ${failed ? html`<div class="failure" role="alert">${translate("formsey.records.failed")}<button type="button" @click=${this.retry}>${translate("formsey.records.retry")}</button></div>` : undefined}
         <div class="end"></div>
       </div>`
   }
@@ -235,7 +224,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
     if (end) {
       // Observing it again tells whether the end is still visible after a page has been added
       this.endObserver?.unobserve(end)
-      if (this.more && !this.loading && !this.failed) {
+      if (this.loader.ready) {
         this.endObserver?.observe(end)
       }
     }
@@ -244,57 +233,22 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   /** Asks the source again, e.g. after a record has been changed. Keeps the selection. */
   public async reload(): Promise<void> {
     if (this.definition?.source) {
-      this.replacing = true
+      this.loader.replacing = true
       await this.load()
     }
   }
 
   /** Loads the next page or, after the query has changed, the first one. */
   private async load(): Promise<void> {
-    this.abort?.abort()
-    const abort = this.abort = new AbortController()
-    const first = this.replacing
-    if (first) {
-      this.cursor = undefined
-      this.received = 0
-    }
-    this.loading = true
-    this.failed = false
     const { source, parameters, pageLength = 50 } = this.definition!
-    try {
-      const load = typeof source == "string" ? getDataSource(source) : source
-      if (!load) {
-        throw new Error(`No data source has been registered for "${source}"`)
-      }
-      const page = await load({ search: this.request?.query || undefined, parameters, cursor: this.cursor, start: this.received, length: pageLength, signal: abort.signal })
-      if (this.abort !== abort) {
-        // Something else has been requested in the meantime
-        return
-      }
-      const items = page?.items || []
-      const cursor = page?.cursor ?? undefined
+    const first = this.loader.replacing
+    const loaded = await this.loader.load(source, { search: this.request?.query || undefined, parameters, length: pageLength }, (items, start) => {
       const count = first ? 0 : this.rows.length
-      this.addRows(items, first)
-      // Sources that do not get any further must not be asked forever
-      const progress = this.rows.length > count || (cursor !== undefined && cursor !== this.cursor)
-      this.more = progress && (page?.more ?? cursor !== undefined)
-      this.cursor = cursor
-      this.received += items.length
-      this.replacing = false
-      this.loading = false
-      if (first) {
-        this.preselect()
-      }
-    } catch (error) {
-      if (this.abort === abort) {
-        console.error(error)
-        this.loading = false
-        this.failed = true
-        if (first) {
-          this.rows = []
-          this.more = false
-        }
-      }
+      this.addRows(items, start, first)
+      return this.rows.length - count
+    })
+    if (loaded && first) {
+      this.preselect()
     }
   }
 
@@ -306,17 +260,17 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
     const started = this.known.size > 0
     items.forEach((item, index) => this.known.set(this.keyOf(item, index), item))
     this.rows = []
-    this.addRows(items, true, item => !query || fields.some(field => field && String(getPath(item, field) ?? "").toLowerCase().includes(query)))
+    this.addRows(items, 0, true, item => !query || fields.some(field => field && String(getPath(item, field) ?? "").toLowerCase().includes(query)))
     if (!started || query) {
       this.updateComplete.then(() => this.preselect())
     }
   }
 
-  private addRows(items: ResultItem[], replace: boolean, filter: (item: ResultItem) => boolean = () => true) {
+  private addRows(items: ResultItem[], start: number, replace: boolean, filter: (item: ResultItem) => boolean = () => true) {
     const rows = replace ? [] : [...this.rows]
     const keys = new Set(rows.map(row => row.key))
     items.forEach((item, index) => {
-      const key = this.keyOf(item, (replace ? 0 : this.received) + index)
+      const key = this.keyOf(item, start + index)
       if (!keys.has(key) && filter(item)) {
         // Records may move to the next page while the user is scrolling
         keys.add(key)
@@ -362,7 +316,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
 
   private select(key: string) {
     this.current = key
-    if (this.definition?.selectable === false || this.locked || this.replacing) {
+    if (this.definition?.selectable === false || this.locked || this.loader.replacing) {
       return
     }
     if (this.definition?.multiselect) {
@@ -373,7 +327,7 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
   }
 
   private accept(item: ResultItem) {
-    if (!this.disabled && !this.replacing) {
+    if (!this.disabled && !this.loader.replacing) {
       this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "accept"), item))
     }
   }
@@ -465,7 +419,6 @@ export class ResultListField extends LabeledField<ResultListFieldDefinition, str
 
   private retry(e: Event) {
     e.stopPropagation()
-    this.replacing = this.replacing || this.rows.length == 0
     this.load()
   }
 }

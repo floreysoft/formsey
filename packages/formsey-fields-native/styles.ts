@@ -1262,7 +1262,7 @@ export const FORM_STYLES = css`
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  formsey-result-list .badge {
+  :is(formsey-result-list, formsey-tree) .badge {
     flex-shrink: 0;
     padding: 0 0.5em;
     border: 1px solid var(--formsey-border, #80808099);
@@ -1282,7 +1282,7 @@ export const FORM_STYLES = css`
     justify-content: flex-end;
     gap: var(--formsey-space-narrow, 8px);
   }
-  formsey-result-list .state, formsey-result-list .failure {
+  :is(formsey-result-list, formsey-tree) :is(.state, .failure) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1290,13 +1290,14 @@ export const FORM_STYLES = css`
     gap: var(--formsey-space-narrow, 8px);
     padding: var(--formsey-space-wide, 16px);
   }
-  formsey-result-list .state:empty {
+  :is(formsey-result-list, formsey-tree) .state:empty {
     display: none;
   }
-  formsey-result-list .failure {
+  :is(formsey-result-list, formsey-tree) .failure {
     color: var(--formsey-error-text-color, #b91c1c);
   }
-  formsey-result-list .spinner {
+  :is(formsey-result-list, formsey-tree) .spinner {
+    flex-shrink: 0;
     box-sizing: border-box;
     width: 1.25em;
     height: 1.25em;
@@ -1314,6 +1315,87 @@ export const FORM_STYLES = css`
   formsey-result-list .end {
     height: 1px;
     margin-top: -1px;
+  }
+
+  /* Tree */
+  formsey-tree {
+    display: block;
+    flex-grow: 1;
+    min-width: 0;
+  }
+  formsey-tree>.lfw>.tree {
+    box-sizing: border-box;
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+    overflow: hidden;
+  }
+  formsey-tree>.lfw>.tree.scroll {
+    overflow-y: auto;
+  }
+  formsey-tree>.lfw.lfi>.tree {
+    border-color: var(--formsey-error-text-color, #b91c1c);
+  }
+  formsey-tree .node {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    padding: calc(var(--formsey-space-narrow, 8px) / 2) var(--formsey-space-narrow, 8px);
+    padding-left: calc(var(--formsey-level) * var(--formsey-tree-indent, 1.25em));
+    outline: none;
+    user-select: none;
+    transition: background-color 0.15s ease-out;
+  }
+  formsey-tree .node:not([aria-disabled]) {
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    formsey-tree .node:hover:not([aria-disabled]) {
+      background-color: color-mix(in srgb, currentColor 5%, transparent);
+    }
+  }
+  formsey-tree .node.selected.selected {
+    background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent);
+  }
+  formsey-tree .node:focus {
+    box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+  }
+  formsey-tree .node[aria-disabled]:not(.pending) {
+    opacity: 0.5;
+  }
+  formsey-tree .node.failed {
+    color: var(--formsey-error-text-color, #b91c1c);
+  }
+  /* Larger than the arrow, so that it is easy to hit */
+  formsey-tree .toggle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2em;
+    height: 1.75em;
+    margin-right: calc(-1 * var(--formsey-space-narrow, 8px));
+  }
+  formsey-tree .toggle>.chevron {
+    margin: 0;
+    transform: rotate(-90deg);
+  }
+  formsey-tree [aria-expanded="true"]>.toggle>.chevron {
+    transform: none;
+  }
+  formsey-tree .icon {
+    flex-shrink: 0;
+    display: flex;
+  }
+  formsey-tree .text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  @media (pointer: coarse) {
+    formsey-tree .toggle {
+      width: 2.75em;
+      height: 2.75em;
+    }
   }
 
   /* Sourcecode field */

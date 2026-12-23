@@ -1,4 +1,5 @@
 import { expect } from "@open-wc/testing";
+import { Form, InvalidError, InvalidErrors } from "@formsey/core";
 import "../index";
 import { accessible, createForm, find, OPTIONS, query, record, settled, type } from "./helpers";
 
@@ -34,6 +35,8 @@ const FIELDS: { [type: string]: { definition?: any, value: any, required?: false
   multipleChoice: { definition: { options: OPTIONS, other: true }, value: "red" },
   select: { definition: { options: OPTIONS }, value: "red" },
   list: { definition: { options: OPTIONS, searchThreshold: 2 }, value: "red" },
+  resultList: { definition: { items: OPTIONS, key: "value", search: true }, value: "red" },
+  tree: { definition: { items: OPTIONS.map(({ label, value }) => ({ label, id: value })) }, value: "red" },
   combobox: { definition: { options: OPTIONS }, value: "red" },
   toggle: { definition: { buttons: [{ name: "left", text: "Left" }, { name: "right", text: "Right" }] }, value: "left" },
   images: { definition: { images: [{ src: IMAGE, label: "One", value: "1" }, { src: IMAGE, label: "Two", value: "2" }] }, value: "1" },
@@ -67,9 +70,9 @@ for (const [name, { definition, value, required }] of Object.entries(FIELDS)) {
 
     it("can be disabled", async () => {
       const form = await create({ disabled: true, required: true })
-      const controls = [...find(form, "field").querySelectorAll<HTMLInputElement>("input,textarea,button,select")]
+      const controls = [...find(form, "field").querySelectorAll<HTMLInputElement>("input,textarea,button,select,[role=treeitem],[role=row]")]
       expect(controls.length).to.be.greaterThan(0)
-      expect(controls.filter(control => !control.disabled).map(control => control.outerHTML)).to.deep.equal([])
+      expect(controls.filter(control => !control.disabled && control.ariaDisabled != "true").map(control => control.outerHTML)).to.deep.equal([])
       expect(form.checkValidity(), "disabled fields are not validated").to.be.true
     })
 
@@ -99,6 +102,68 @@ for (const [name, { definition, value, required }] of Object.entries(FIELDS)) {
         expect(find(form, "field").textContent).to.contain("Mine")
       })
     }
+  })
+}
+
+for (const [name, item, definition] of [["tree", ".node", FIELDS.tree.definition], ["resultList", ".row", FIELDS.resultList.definition]]) {
+  describe(`${name} behaves like the other fields`, () => {
+    const field = { type: name, name: "f", label: "Label", ...definition }
+    const click = async (form: Form, path: string, index: number) => {
+      find(form, path).querySelectorAll<HTMLElement>(item)[index].click()
+      await settled(form)
+    }
+    const selected = (form: Form, path = "f") => [...find(form, path).querySelectorAll(item)].findIndex(element => element.ariaSelected == "true")
+
+    it("reports a change once, takes over values and default and can be reset", async () => {
+      const form = await createForm([{ ...field, default: "green" }])
+      expect(form.value).to.deep.equal({ f: "green" })
+      expect(selected(form)).to.equal(1)
+      const changes = record(form, "change")
+      await click(form, "f", 2)
+      await click(form, "f", 2)
+      expect(changes).to.deep.equal([{ name: "f", value: { f: "blue" } }])
+      form.value = { f: "red" }
+      await settled(form)
+      expect(selected(form)).to.equal(0)
+      await click(form, "f", 1)
+      form.reset()
+      await settled(form)
+      expect(form.value).to.deep.equal({ f: "red" })
+      expect(selected(form)).to.equal(0)
+    })
+
+    it("cannot be changed if it is readonly or disabled", async () => {
+      for (const state of [{ readonly: true }, { disabled: true }]) {
+        const form = await createForm([{ ...field, ...state }], { f: "red" })
+        await click(form, "f", 1)
+        expect(form.value).to.deep.equal({ f: "red" })
+      }
+    })
+
+    it("shows an error of the application until the user has changed the value", async () => {
+      const form = await createForm([field], { f: "red" })
+      form.setCustomValidity(new InvalidErrors([["f", new InvalidError("Mine", true, {})]]))
+      await settled(form)
+      expect(find(form, "f").textContent).to.contain("Mine")
+      await click(form, "f", 1)
+      expect(find(form, "f").textContent).not.to.contain("Mine")
+    })
+
+    it("works in all kinds of sections", async () => {
+      const fields = [field]
+      const form = await createForm([
+        { type: "repeatingSection", name: "r", label: "R", min: 2, fields },
+        { type: "tabs", name: "t", selections: [{ label: "One", fields: [] }, { label: "Two", fields }] },
+        { type: "optionalSection", name: "o", controlLabel: "O", fields },
+        { type: "form", fields: [{ ...field, name: "g" }] }
+      ], { o: {} })
+      for (const path of ["r[0].f", "r[1].f", "t.f", "o.f", "g"]) {
+        await click(form, path, 1)
+      }
+      expect(form.value).to.deep.equal({ r: [{ f: "green" }, { f: "green" }], t: { f: "green" }, o: { f: "green" }, g: "green" })
+      expect(form.focusField("r[1].f")).to.be.true
+      expect(find(form, "r[1].f").contains(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement)).to.be.true
+    })
   })
 }
 

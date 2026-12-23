@@ -93,6 +93,8 @@ export function testLibrary({ library, enter, shown }: Adapter) {
       form = await createForm([
         { type: "checkboxes", name: "c", label: "Checkboxes", options: OPTIONS, other: true },
         { type: "list", name: "l", label: "List", options: OPTIONS, multiselect: true },
+        { type: "tree", name: "t", label: "Tree", items: [{ id: "a", label: "A" }] },
+        { type: "resultList", name: "x", label: "Records", items: [{ id: "a", label: "A" }] },
         { type: "form", name: "nested", fields: [{ type: "string", name: "s", label: "S", required: true }] },
         { type: "button", name: "send", text: "Send", buttonType: "submit" }
       ], { c: ["red"], l: ["red", "blue"] }, library)
@@ -101,6 +103,11 @@ export function testLibrary({ library, enter, shown }: Adapter) {
     it("uses native fields where the library has none", async () => {
       expect(find(form, "c").querySelectorAll(`formsey-checkbox-${library}`).length).to.equal(4)
       expect(find(form, "l").localName).to.equal("formsey-list")
+      for (const [path, item] of [["t", ".node"], ["x", ".row"]]) {
+        find(form, path).querySelector<HTMLElement>(item)!.click()
+        await settled(form)
+        expect(form.value[path]).to.equal("a")
+      }
       await accessible(form)
     })
 

@@ -104,6 +104,7 @@ In a page:
 | The same fields several times | `repeatingSection` |
 | Many records in rows and columns | `table` |
 | Selecting from records of a server, or a list with buttons in each row | `resultList` |
+| Selecting a folder or another item of a hierarchy | `tree` |
 | A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
 | Step by step, like a wizard | `pages` |
@@ -207,6 +208,7 @@ Fields for input also have:
 | `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
 | `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
 | `resultList` | `"id"`, with `multiselect` `["id"]` | `source` or `items`, `columns`, `search`, `actions`. See "Records from a server" below |
+| `tree` | `"id"` of the selected item | `items` (`[{ "id", "label", "icon", "children" }]`) or `source`, `preselect`, `height`. See "Trees" below |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
 | `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
 | `scale` | `4` (a number) | `min` (default 1), `max` (default 5), `minLabel`, `maxLabel` |
@@ -283,6 +285,30 @@ registerDataSource('files', async ({ search, parameters, cursor, start, length, 
 
 A double click or Enter fires a `click` event with `<name>.accept`, a button of a
 row with `<name>.<name of the button>`. `detail.value` is the record.
+
+### Trees
+
+`tree` shows nested items, of which one can be selected. `items` is the first
+level. An item has `id`, `label` and optionally `icon`, `color` (of the icon), `badge`,
+`children`, `open`, and `"selectable": false` if it only groups others.
+
+With a `source` the children of items with `"hasChildren": true` are loaded when
+they are opened. It works like the source of a `resultList` and gets the opened
+item as `parent`. Without `items` it is asked for the first level as well, then
+`parent` is undefined. `parameters`, `pageLength`, `height` and `emptyText` are the
+same as for `resultList`.
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "tree", "name": "folder", "label": "Folder", "required": true, "items": [
+      { "id": "f1", "label": "Documents", "open": true, "children": [{ "id": "f2", "label": "Invoices" }, { "id": "f3", "label": "Offers" }] },
+      { "id": "f4", "label": "Pictures" }
+    ] }
+  ] },
+  "value": { "folder": "f2" }
+}
+```
 
 ## Reference: display
 

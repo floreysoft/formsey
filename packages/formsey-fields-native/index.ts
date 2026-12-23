@@ -53,6 +53,7 @@ export { ICON_PAUSE, ICON_START, TimerField } from './TimerField';
 export { TimezoneField } from './TimezoneField';
 export { TitleField } from './TitleField';
 export { ToggleField } from './ToggleField';
+export { TreeField } from './TreeField';
 export { ICON_FILE, ICON_REMOVE, ICON_UPLOAD, UploadField } from './UploadField';
 export { URLField } from './URLField';
 export { WeekField } from './WeekField';

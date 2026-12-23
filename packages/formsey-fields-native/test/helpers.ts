@@ -62,6 +62,6 @@ export function press(element: Element, key: string) {
 export async function accessible(form: Form) {
   // The contrast is wrong while something fades in
   const roots = [document, ...[...form.querySelectorAll("*")].map(element => element.shadowRoot).filter(root => !!root)]
-  roots.flatMap(root => root.getAnimations()).forEach(animation => animation.finish())
+  roots.flatMap(root => root.getAnimations()).filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).forEach(animation => animation.finish())
   await (<any>expect(form).to.be).accessible({ ignoredRules: ["region"] })
 }

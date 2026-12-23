@@ -40,6 +40,8 @@
   scrolls, with search, selection, group headings and buttons in each row. The
   application provides the records with `registerDataSource`, so the field works
   with any server.
+- New field type `tree`: nested items like folders, of which one can be selected.
+  Children are loaded from a data source when their parent is opened.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.

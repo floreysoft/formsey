@@ -66,7 +66,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         end: "Last page",
         confirm: "Do you really want to perform the selected action *{action}* on *{count} records*?"
       },
-      resultList: {
+      records: {
         loading: "Loading…",
         empty: "No entries",
         failed: "The entries could not be loaded",
@@ -170,7 +170,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         end: "Letzte Seite",
         confirm: "Möchten Sie die Aktion *{action}* wirklich für *{count} Datensätze* ausführen?"
       },
-      resultList: {
+      records: {
         loading: "Wird geladen…",
         empty: "Keine Einträge",
         failed: "Die Einträge konnten nicht geladen werden",
