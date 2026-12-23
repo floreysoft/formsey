@@ -1,5 +1,5 @@
 import { DataPage, DataQuery, FormDefinition, registerDataSource } from "@formsey/core";
-import { expect } from "@open-wc/testing";
+import { expect, waitUntil } from "@open-wc/testing";
 import "../index";
 import type { TableField } from "../index";
 import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
@@ -187,6 +187,7 @@ describe("readonly table", () => {
     let count = 0
     registerDataSource("stuck", async () => ({ items: NAMES.slice(0, 1 + count++ * 0), more: true }))
     const form = await createForm([{ ...LIST, source: "stuck" }])
+    await waitUntil(() => count > 1, "asks for the next page")
     await new Promise(resolve => setTimeout(resolve, 150))
     expect(count).to.equal(2)
     expect(find<TableField>(form, "x").items.length).to.equal(1)

@@ -104,6 +104,7 @@ In a page:
 | The same fields several times | `repeatingSection` |
 | Entering or editing records in rows and columns | `table` |
 | Selecting from records of a server, or a list with buttons in each row | `table` with `"mode": "readonly"` |
+| Selecting one of many records in a dialog, e.g. a file in a folder | `picker` |
 | Selecting a folder or another item of a hierarchy | `tree` |
 | A heading, explanation, picture, video, other page | `title`, `markdown`, `image`, `youtube`, `iframe` |
 | A long form in parts | `tabs`, or `title` fields between the parts |
@@ -208,6 +209,7 @@ Fields for input also have:
 | `select` | `"red"` | `options`, `searchThreshold` (search box if there are more options) |
 | `list` | `"red"`, with `multiselect` `["red"]` | `options`, `multiselect`, `searchThreshold`, `max` (options shown at once), `hideCheckmark`. Always open, takes more room than `select` |
 | `tree` | `"id"` of the selected item | `items` (`[{ "id", "label", "icon", "children" }]`) or `source`, `preselect`, `height`. See "Trees" below |
+| `picker` | `"id"`, with `multiselect` `["id"]` | `source` or `items`, `fields`, `layout`, `folders`, `actions`, `title`. See "Pickers" below |
 | `combobox` | the value of an option, or the text entered by the user | `options`, `max` |
 | `toggle` | the `name` of the pressed button | `buttons`: `[{ "name": "left", "text": "Left" }]`, optional `icon`, `tooltip`. No `options` |
 | `scale` | `4` (a number) | `min` (default 1), `max` (default 5), `minLabel`, `maxLabel` |
@@ -265,6 +267,60 @@ same as for `table`.
   "value": { "folder": "f2" }
 }
 ```
+
+### Pickers
+
+`picker` shows the name of what was picked. A click opens a dialog with the records
+to pick another one. The value is the key of the record.
+
+The records are described like those of a read-only `table`: `source` or `items`,
+`parameters`, `key`, `fields`, `layout`, `search`, `group`, `pageLength`, `emptyText`
+and `multiselect`, see "Tables". The first column has the name that is shown in the
+form, and its `icon`.
+
+| Property | Meaning |
+|----------|---------|
+| `folders` | A `tree` next to the records, with `items`, `source` and the other properties of a `tree`. The source of the records gets the selected folder as `parameters.folder` |
+| `actions` | More buttons in the dialog, e.g. to create a record. With `"selection": true` they need a selected record |
+| `title`, `placeholder` | Heading of the dialog, by default the label. Text as long as nothing was picked |
+| `dialogLayout` | Arranges the fields `folder` and `records` in the dialog, see below |
+| `width`, `height` | Width of the dialog, height of the records in it. `folders` can have a `height` of its own |
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "picker", "name": "product", "label": "Product", "title": "Select a product", "required": true, "search": true,
+      "fields": [{ "type": "label", "name": "name", "label": "Name" }, { "type": "currencyFormat", "name": "price", "label": "Price", "currency": "EUR" }],
+      "items": [{ "id": "p1", "name": "Coffee", "price": 7.9 }, { "id": "p2", "name": "Tea", "price": 5.2 }] }
+  ] },
+  "value": { "product": "p1" }
+}
+```
+
+By default the folders are to the left of the records with a divider the user can
+drag, and above them if the dialog is narrow. `dialogLayout` replaces that with a
+layout like that of a form, one for each size:
+
+```javascript
+dialogLayout: {
+  xs: { formatter: 'columns', columns: [1], gaps: 'narrow', padding: 'wide' },
+  m: { formatter: 'columns', columns: [1, 3], gaps: 'wide', padding: 'wide', resizable: true },
+}
+```
+
+The form only stores the key. To show the name of a key that was stored before,
+the source is asked with `keys` and returns these records:
+
+```javascript
+registerDataSource('files', async ({ keys, parameters, search, cursor, length, signal }) => {
+  if (keys) return { items: await loadFiles(keys, { signal }) }
+  return loadFolder(parameters.folder, { search, cursor, length, signal })
+})
+```
+
+A button of `actions` fires a `click` event with `<name>.<name of the button>` and the
+dialog stays open. `detail.value` is `{ folder, items }`. Afterwards the application
+calls `reload()` or `pick(record)` of the field: `form.findField('file').pick(record)`.
 
 ## Reference: display
 
@@ -516,6 +572,9 @@ below 1024, `xl` above.
 | `areas` | `columns` as above and `areas`: one string per row with the names of the fields, the same name again to span columns, `.` for an empty cell. Every field has to appear |
 | `flex` | `direction` (`"horizontal"`, `"vertical"`), `horizontal` (`"left"`, `"center"`, `"right"`, `"expand"`), `vertical`, `wrap` (`"wrap"`), `grow`: `{ "<name>": 1 }` |
 | `table` | Only for `table`, see "Columns" |
+
+`columns` and `areas` with `"resizable": true` have dividers between the columns that
+the user can drag to change their width.
 
 All: `gaps`, `padding` and `margin` with `"none"`, `"narrow"` or `"wide"`;
 `border` (`"sharp"`, `"soft"`), `elevation` (0 to 3). Use `padding` on the outermost

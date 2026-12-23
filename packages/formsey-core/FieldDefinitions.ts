@@ -263,6 +263,8 @@ export interface DataQuery {
   /** The column the user has selected for sorting, undefined for the order of the source. */
   sortedBy?: string
   sortDirection?: "ascending" | "descending"
+  /** Only the records with these keys are needed, to show the names of what has been picked before. */
+  keys?: (string | number)[]
   /** The opened item of a `tree`, undefined for the first level. */
   parent?: any
   /** The cursor returned with the previous page, undefined for the first page. */
@@ -500,7 +502,43 @@ export interface PopupSectionFieldDefinition extends FormDefinition, Interactive
 export interface DialogSectionFieldDefinition extends PopupSectionFieldDefinition {
   header?: string
   heightUnit?: "em" | "px"
-  actions?: ButtonFieldDefinition[],
+  actions?: DialogAction[],
+  height?: string
+}
+
+/** A button of a dialog. With `closes: false` it only fires its event, the dialog stays open. */
+export interface DialogAction extends ButtonFieldDefinition {
+  closes?: boolean
+}
+
+/** An additional button of the dialog of a `picker`. With `selection` it needs a selected record. */
+export interface PickerAction extends ButtonFieldDefinition {
+  selection?: boolean
+}
+
+/**
+ * Shows the picked record and a dialog to pick another one. The value is the
+ * key of the record, with `multiselect` a list of keys.
+ *
+ * - `source`, `parameters`, `items`, `key`, `fields`, `layout`, `search`, `group`, `pageLength`, `emptyText`: the records,
+ *   like those of a `table`. The first column has the name and the icon of the picked record.
+ *   The source is asked with `keys` for the names of keys it has not returned yet
+ * - `folders`: a `tree` next to the records. The source gets the `id` of the selected folder as `parameters.folder`.
+ *   The first folder is selected unless `preselect` is false
+ * - `actions`: additional buttons of the dialog. They fire a click event and keep the dialog open. Its value is
+ *   `{ folder, items }`, the selected folder and records
+ * - `title`: heading of the dialog, by default the label. `placeholder`: text of the button as long as nothing is picked
+ * - `dialogLayout`: arranges the fields `folder` and `records` in the dialog, for each size of the dialog. By default they
+ *   are side by side with a divider the user can drag, or on top of each other if there is not enough room
+ * - `width`: of the dialog. `height`: of the records and folders in it, `height` of `folders` replaces it for the tree
+ */
+export interface PickerFieldDefinition extends InputFieldDefinition, Pick<TableFieldDefinition, "source" | "parameters" | "items" | "key" | "fields" | "layout" | "search" | "group" | "pageLength" | "emptyText" | "multiselect"> {
+  folders?: Omit<TreeFieldDefinition, "type" | "name">
+  actions?: PickerAction[]
+  title?: string
+  placeholder?: string
+  dialogLayout?: ResponsiveLayout
+  width?: string
   height?: string
 }
 

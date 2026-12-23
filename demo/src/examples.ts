@@ -252,6 +252,34 @@ export const EXAMPLES: Example[] = [
     })
   },
   {
+    title: "Pickers",
+    definition: define({
+      type: "form",
+      layout: ONE_COLUMN,
+      fields: [
+        {
+          type: "picker", name: "file", label: "File in a folder", source: "files", search: true, required: true, title: "Select a file",
+          folders: {
+            source: "folders", items: [
+              { id: "drive", label: "My Drive", icon: "Play", hasChildren: true, open: true },
+              { id: "shared", label: "Shared drives", icon: "Play", selectable: false, children: [{ id: "sales", label: "Sales", icon: "Copy", color: "#16a34a", hasChildren: true }, { id: "archive", label: "Archive", icon: "Copy", color: "#dc2626", hasChildren: true }] }
+            ]
+          },
+          actions: [{ name: "create", text: "Create" }, { name: "configure", text: "Configure", selection: true }],
+          fields: [{ type: "label", name: "name", label: "Name" }, { type: "dateFormat", name: "changed", label: "Changed", dateStyle: "medium" }],
+          layout: { xs: { formatter: "table", columns: [{ field: "name", visible: true, sortable: true, icon: "icon" }, { field: "changed", visible: true, sortable: true }] } }
+        },
+        {
+          type: "picker", name: "files", label: "Several files that have been picked before", source: "files", multiselect: true, search: true, default: ["file-3", "file-8", "deleted-file"],
+          fields: [{ type: "label", name: "name", label: "Name" }, { type: "dateFormat", name: "changed", label: "Changed", dateStyle: "medium" }],
+          layout: { xs: { formatter: "table", columns: [{ field: "name", visible: true, sortable: true, icon: "icon" }, { field: "changed", visible: true, sortable: true }] } }
+        },
+        { type: "picker", name: "color", label: "Without a server", placeholder: "Choose a color", items: [{ id: "red", label: "Red" }, { id: "green", label: "Green" }, { id: "blue", label: "Blue" }] },
+        { type: "picker", name: "fixed", label: "Read-only", source: "files", readonly: true, default: "file-1", fields: [{ type: "label", name: "name" }] }
+      ]
+    })
+  },
+  {
     title: "Extended",
     definition: define({
       type: "form",

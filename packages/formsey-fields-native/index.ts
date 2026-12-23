@@ -30,6 +30,7 @@ export { PagesField } from './PagesField';
 export { PanelField } from './PanelField';
 export { PasswordField } from './PasswordField';
 export { PhoneField } from './PhoneField';
+export { PickerField } from './PickerField';
 export { PopupSectionField } from './PopupSectionField';
 export { RangeField } from './RangeField';
 export { RepeatingSectionField } from './RepeatingSectionField';

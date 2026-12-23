@@ -83,13 +83,12 @@ export const FORM_STYLES = css`
     appearance: none;
     background: transparent;
     cursor: pointer;
-    width: 25rem;
-    border: none;
+    margin: 0;
+    border-color: transparent;
   }
 
   input[type="range"]:focus {
     outline: none;
-    border: none;
   }
 
   input[type="range"]::-webkit-slider-runnable-track {
@@ -550,6 +549,41 @@ export const FORM_STYLES = css`
     background-color: currentColor;
     opacity: 0;
   }
+  /* Divider in the space between two resizable columns */
+  .fdv {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 14px;
+    transform: translateX(-50%);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .fdv::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: min(2.5em, 100%);
+    border-radius: 2px;
+    background: var(--formsey-border, #80808099);
+    transform: translate(-50%, -50%);
+    transition: height 0.15s ease-out, background-color 0.15s ease-out;
+  }
+  .fdv:is(:focus-visible, :active)::before {
+    height: 100%;
+    background: var(--formsey-accent-color, #1d4ed8);
+  }
+  @media (hover: hover) {
+    .fdv:hover::before {
+      height: 100%;
+      background: var(--formsey-accent-color, #1d4ed8);
+    }
+  }
   .fff {
     display: flex;
     flex-direction: column;
@@ -907,8 +941,9 @@ export const FORM_STYLES = css`
   .cfp {
     position: absolute;
     top: 0;
+    bottom: 0;
     right: 0;
-    margin: calc(.4em - 1px);
+    margin: auto calc(.4em - 1px);
     width: 1.2em;
     height: 1.2em;
     border-radius: 50%;
@@ -924,11 +959,18 @@ export const FORM_STYLES = css`
     border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
 
+  /* A bit larger than the dot, with the same center */
+  .cfp>input[type="color"] {
+    top: -0.3em;
+    right: -0.3em;
+  }
+
   .cf input[type="color"]:disabled {
     pointer-events: none;
   }
 
   .cf svg {
+    display: block;
     width: 1.2em;
     height: 1.2em;
     fill: currentColor;
@@ -1474,7 +1516,7 @@ export const FORM_STYLES = css`
   :is(formsey-table, formsey-tree) .failure {
     color: var(--formsey-error-text-color, #b91c1c);
   }
-  :is(formsey-table, formsey-tree) .spinner {
+  :is(formsey-table, formsey-tree, formsey-picker) .spinner {
     flex-shrink: 0;
     box-sizing: border-box;
     width: 1.25em;
@@ -1733,6 +1775,106 @@ export const FORM_STYLES = css`
 
   formsey-upload .remove svg {
     fill: currentcolor;
+  }
+
+  /* Picker field: the picked records look like the text of an input */
+  formsey-picker {
+    --formsey-picker-height: min(26em, 55vh);
+  }
+  @media (max-width: 40em) {
+    formsey-picker {
+      --formsey-picker-height: min(16em, 32vh);
+    }
+  }
+  formsey-picker>.lfw>.picked {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: var(--formsey-input-height, 2em);
+    padding: 0;
+  }
+  formsey-picker .item {
+    display: flex;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    min-height: calc(var(--formsey-input-height, 2em) - 2px);
+    min-width: 0;
+  }
+  formsey-picker .item:not(:last-of-type) {
+    padding-left: var(--formsey-space-narrow, 8px);
+    border-bottom: 1px solid var(--formsey-border, #80808099);
+  }
+  formsey-picker .item>button {
+    height: calc(var(--formsey-input-height, 2em) - 2px);
+    color: inherit;
+    background: none;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  formsey-picker .item>button:disabled {
+    cursor: not-allowed;
+  }
+  formsey-picker .readonly .choose:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  formsey-picker .item>button:is(:focus, :hover, :active) {
+    border: none;
+    box-shadow: none;
+  }
+  formsey-picker .item fs-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.2em;
+  }
+  formsey-picker .choose {
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+    font: inherit;
+    text-align: left;
+    outline: none;
+  }
+  formsey-picker .content {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--formsey-space-narrow, 8px);
+    min-width: 0;
+  }
+  formsey-picker .item :is(.name, .prompt) {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  formsey-picker .prompt {
+    color: color-mix(in srgb, currentColor 80%, transparent);
+  }
+  formsey-picker .item :is(svg, img) {
+    display: block;
+    width: 1.2em;
+    height: 1.2em;
+    object-fit: contain;
+    fill: currentColor;
+  }
+  formsey-picker .item>.remove {
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    width: var(--formsey-input-height, 2em);
+    padding: 0;
+  }
+  formsey-picker .item>.remove svg {
+    width: 0.7em;
+    height: 0.7em;
+  }
+  formsey-picker .item>.remove:focus-visible {
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    outline-offset: -4px;
   }
 
   /* Iframe field */

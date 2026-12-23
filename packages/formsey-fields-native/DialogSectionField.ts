@@ -11,7 +11,8 @@ import { boxStyles, transition } from './helpers';
  *
  * A click on one of the actions validates the nested form, dispatches a click
  * event with the value and closes the dialog. Enter stands for the primary
- * action. The action `cancel` and Escape restore the previous value.
+ * action. The action `cancel` and Escape restore the previous value. Actions
+ * with `closes: false` only dispatch their event.
  */
 @customField("formsey-dialog-section")
 export class DialogSectionField extends LabeledField<DialogSectionFieldDefinition, { [key: string]: any }> {
@@ -141,6 +142,8 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
     const name = joinPath(this.path(), action)
     if (action == "cancel") {
       this.cancel()
+    } else if (this.definition?.actions?.find(({ name }) => name === action)?.closes === false) {
+      this.dispatchEvent(new FieldClickEvent(name, this.value))
     } else if (!this.form || this.form.reportValidity()) {
       this.dispatchEvent(new FieldClickEvent(name, this.value))
       this.hide()

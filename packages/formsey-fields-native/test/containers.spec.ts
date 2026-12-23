@@ -169,6 +169,48 @@ describe("sections", () => {
     expect(form.value).to.deep.equal({ f: { kind: "2", c: "world" } })
   })
 
+  it("columns can be resized with the mouse and the keyboard", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const columns = (properties = {}) => ({ formatter: "columns", columns: [1, 1, { width: 2, horizontal: "left" }], gaps: "wide", resizable: true, ...properties })
+    const section = (layout: any) => ({ type: "form", name: "f", fields: ["a", "b", "c"].map(field), layout })
+    const form = await createForm([section({ xs: columns() })])
+    form.style.cssText = "display:block;width:900px"
+    await settled(form)
+    const grid = find(form, "f").querySelector<HTMLElement>(".ffg")!
+    const widths = () => getComputedStyle(grid).gridTemplateColumns.split(" ").map(parseFloat).map(Math.round)
+    const dividers = () => [...grid.querySelectorAll<HTMLElement>(".fdv")]
+    await accessible(form)
+    const [a, b, c] = widths()
+    expect([dividers().length, a == b, c > a]).to.deep.equal([2, true, true])
+    const divider = dividers()[0], input = find(form, "f.a").querySelector("input")!
+    const place = divider.getBoundingClientRect()
+    expect(Math.round(place.left + place.width / 2 - grid.getBoundingClientRect().left), "in the middle of the gap").to.be.closeTo(a + 8, 1)
+    divider.setPointerCapture = () => undefined
+    const pointer = (type: string, clientX: number) => divider.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX }))
+    pointer("pointerdown", 300)
+    pointer("pointermove", 350)
+    await settled(form)
+    expect(widths()).to.deep.equal([a + 50, b - 50, c])
+    pointer("pointermove", 2000)
+    await settled(form)
+    expect(widths()[1], "keeps a minimum").to.be.closeTo(64, 1)
+    pointer("pointermove", 300)
+    pointer("pointerup", 300)
+    pointer("pointermove", 500)
+    await settled(form)
+    expect(widths()).to.deep.equal([a, b, c])
+    press(dividers()[1], "ArrowRight")
+    await settled(form)
+    expect(widths()).to.deep.equal([a, b + 16, c - 16])
+    dividers()[1].dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))
+    await settled(form)
+    expect(widths()).to.deep.equal([a, b, c])
+    expect(find(form, "f.a").querySelector("input"), "the fields stay").to.equal(input)
+    form.definition = { type: "form", fields: [section({ xs: columns({ resizable: false }) })] } as any
+    await settled(form)
+    expect(dividers().length).to.equal(0)
+  })
+
   it("tabs show the tab with the error and work with the keyboard", async () => {
     const form = await createForm([CONTAINERS.tabs.definition])
     const tabs = find<TabsField>(form, "x")

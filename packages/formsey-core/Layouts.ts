@@ -62,24 +62,27 @@ export interface FlexLayout extends BoxLayout {
 /**
  * Arranges the fields in a grid of columns.
  * `columns` contains the relative width of each column, e.g. `[2, 1]`, or
- * objects of the form `{ width, horizontal }`.
+ * objects of the form `{ width, horizontal }`. With `resizable` the user can drag
+ * the space between two columns to change their width.
  */
 export interface ColumnsLayout extends BoxLayout {
   formatter: "columns"
   gaps?: "none" | "narrow" | "wide"
   columns: any
+  resizable?: boolean
 }
 
 /**
  * Arranges the fields in named grid areas. `areas` contains one string per
  * row with the names of the fields (`.` for an empty cell), as in CSS
  * `grid-template-areas`. Unnamed fields are addressed by type and index, see
- * `area()` in Registry.ts.
+ * `area()` in Registry.ts. `resizable` works like in a {@link ColumnsLayout}.
  */
 export interface AreasLayout extends BoxLayout {
   formatter: "areas"
   columns: number[]
   areas: string[]
+  resizable?: boolean
   gaps?: "none" | "narrow" | "wide"
   alignments?: {
     area: string,

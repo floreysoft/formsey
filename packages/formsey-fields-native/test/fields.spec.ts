@@ -36,6 +36,7 @@ const FIELDS: { [type: string]: { definition?: any, value: any, required?: false
   select: { definition: { options: OPTIONS }, value: "red" },
   list: { definition: { options: OPTIONS, searchThreshold: 2 }, value: "red" },
   tree: { definition: { items: OPTIONS.map(({ label, value }) => ({ label, id: value })) }, value: "red" },
+  picker: { definition: { items: OPTIONS.map(({ label, value }) => ({ label, id: value })) }, value: "red" },
   combobox: { definition: { options: OPTIONS }, value: "red" },
   toggle: { definition: { buttons: [{ name: "left", text: "Left" }, { name: "right", text: "Right" }] }, value: "left" },
   images: { definition: { images: [{ src: IMAGE, label: "One", value: "1" }, { src: IMAGE, label: "Two", value: "2" }] }, value: "1" },

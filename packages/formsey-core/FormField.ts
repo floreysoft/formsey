@@ -1,5 +1,6 @@
 import { html, PropertyValues, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { ColumnDividers } from './ColumnDividers';
 import type { FieldChangeEvent, FieldInputEvent } from './Events';
 import { createField } from './Field';
 import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
@@ -66,7 +67,7 @@ function addMemberValueIfPresent(name: string, newValue: { [key: string]: any },
  * "lifted" into the value of the parent.
  *
  * CSS classes used in the markup: `ffg` grid container, `fff` field wrapper,
- * `fbg` background/elevation layer.
+ * `fbg` background/elevation layer, `fdv` divider between resizable columns.
  */
 @customField("formsey-form-field")
 export class FormField<D extends FormDefinition, V extends { [key: string]: any }> extends LabeledField<D, V> {
@@ -77,6 +78,7 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
   declare definition: D
 
   protected layoutController = new LayoutController(this)
+  private dividers = new ColumnDividers(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.ffg, :scope>section>.ffg"))
 
   constructor() {
     super()
@@ -94,7 +96,7 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     const templates: TemplateResult[] = []
     const hidden: TemplateResult[] = []
     this.layoutController.updateLayout(this.definition?.layout)
-    const layout = this.layoutController.layout
+    const layout = this.dividers.apply(this.layoutController.layout)
     const formatter = layout?.formatter ? getFormatter(layout.formatter) : undefined
     this.definition?.fields?.forEach((field, index) => {
       const value = field.name ? this.value?.[field.name] : isContainer(field, this.library) ? this.value : undefined
@@ -110,7 +112,7 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     const boxStyle = !this.definition?.deferLayout ? `${formatter?.outerBoxStyle?.(layout) || ""};${formatter?.innerBoxStyle?.(layout) || ""};${formatter?.backgroundStyle?.(layout) || ""};` : ""
     const style = `${boxStyle}${formatter?.containerStyle?.(layout, this.definition) || ""}`
     return html`<section role=${ifDefined(this.labelledBy ? "group" : undefined)} aria-labelledby=${ifDefined(this.labelledBy)} aria-describedby=${ifDefined(this.labelledBy ? this.describedBy : undefined)}>
-      <div class="ffg" style="${style}">${!this.definition?.deferLayout && formatter?.backgroundStyle ? html`<div class="fbg" style=${formatter?.elevationStyle?.(layout) || ""}></div>` : undefined}${templates}</div>${hidden}
+      <div class="ffg" style="${style}">${!this.definition?.deferLayout && formatter?.backgroundStyle ? html`<div class="fbg" style=${formatter?.elevationStyle?.(layout) || ""}></div>` : undefined}${templates}${this.dividers.render(this.layoutController.layout)}</div>${hidden}
     </section>`
   }
 

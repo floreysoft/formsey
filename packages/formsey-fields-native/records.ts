@@ -1,4 +1,8 @@
-import { ButtonFieldDefinition, Column, FieldDefinition, getPath, Layout, RowActions, TableLayout } from '@formsey/core';
+import { ButtonFieldDefinition, Column, FieldDefinition, getPath, Layout, resolveIcon, RowActions, TableLayout } from '@formsey/core';
+import { html, TemplateResult } from "lit";
+
+/** Texts that show a picture as an icon instead of the name of a registered icon. */
+const PICTURE = /^(https?:|blob:|data:image\/|\.{0,2}\/)/i
 
 export type SortDirection = "ascending" | "descending"
 export type FieldColumn = { column: Column, field: FieldDefinition }
@@ -41,6 +45,11 @@ export function nextDirection(name: string, sortedBy: string | undefined, direct
 /** Whether one of the values contains the text the user is looking for. */
 export function matches(record: any, paths: (string | undefined)[], query: string | undefined): boolean {
   return !query || paths.some(path => path && String(getPath(record, path) ?? "").toLowerCase().includes(query.toLowerCase()))
+}
+
+/** The icon of a record: the name of a registered one or the URL of a picture. */
+export function recordIcon(icon: any): TemplateResult | undefined {
+  return typeof icon == "string" && PICTURE.test(icon) ? html`<img src=${icon} alt="" loading="lazy" referrerpolicy="no-referrer">` : icon ? resolveIcon(icon) : undefined
 }
 
 /** The heading above a record, undefined if it belongs to the group of the previous one. */

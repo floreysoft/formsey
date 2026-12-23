@@ -12,10 +12,16 @@ const FILES = Array.from({ length: 230 }, (_, i) => ({
 }))
 
 /** Behaves like a server: takes a moment, returns one page at a time and a cursor for the next one. */
-registerDataSource("files", async ({ search = "", filters = {}, sortedBy, sortDirection, cursor, length }) => {
+registerDataSource("files", async ({ search = "", filters = {}, keys, parameters, sortedBy, sortDirection, cursor, length }) => {
   await new Promise(resolve => setTimeout(resolve, 600))
   const contains = (value: unknown, text: string) => String(value).toLowerCase().includes(text.toLowerCase())
-  const matches = FILES.filter((file: any) => contains(file.name, search) && Object.entries(filters).every(([field, text]) => contains(file[field], text)))
+  if (keys) {
+    // The names of files that have been picked before
+    return { items: FILES.filter(file => keys.includes(file.id)) }
+  }
+  // Each folder has other files
+  const kind = parameters?.folder && KINDS[[...parameters.folder].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % KINDS.length]
+  const matches = FILES.filter((file: any) => (!kind || file.name.startsWith(kind)) && contains(file.name, search) && Object.entries(filters).every(([field, text]) => contains(file[field], text)))
   if (sortedBy) {
     const sign = sortDirection == "descending" ? -1 : 1
     matches.sort((a: any, b: any) => (a[sortedBy] > b[sortedBy] ? 1 : a[sortedBy] < b[sortedBy] ? -1 : 0) * sign)

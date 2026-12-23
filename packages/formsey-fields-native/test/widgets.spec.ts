@@ -369,3 +369,32 @@ describe("theme", () => {
     }
   })
 })
+
+describe("range", () => {
+  it("has the same outline as a text field", async () => {
+    const form = await createForm([{ type: "string", name: "a", label: "A" }, { type: "range", name: "b", label: "B", min: 0, max: 10 }])
+    const box = (name: string) => {
+      const input = query(form, name, "input"), { left, width, height, top } = input.getBoundingClientRect()
+      return [left, width, height, top - find(form, name).getBoundingClientRect().top, getComputedStyle(input).borderTopWidth]
+    }
+    expect(box("b")).to.deep.equal(box("a"))
+  })
+})
+
+describe("color", () => {
+  it("has the dot in the middle of the input, however high it is", async () => {
+    const form = await createForm([{ type: "color", name: "a", label: "A" }, { type: "color", name: "b", label: "B" }], { a: "#ff0000" })
+    for (const height of ["2em", "50px"]) {
+      form.style.setProperty("--formsey-input-height", height)
+      for (const name of ["a", "b"]) {
+        const middle = (selector: string) => {
+          const { top, height } = find(form, name).querySelector(selector)!.getBoundingClientRect()
+          return top + height / 2
+        }
+        const input = middle(".cf>input")
+        expect(middle(".cfp"), name + height).to.be.closeTo(input, 0.6)
+        expect(middle(".cfp>input"), name + height).to.be.closeTo(input, 0.6)
+      }
+    }
+  })
+})

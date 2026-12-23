@@ -62,6 +62,18 @@
   brings back the narrow one.
 - New field type `tree`: nested items like folders, of which one can be selected.
   Children are loaded from a data source when their parent is opened.
+- New field type `picker`: shows the name and icon of the picked record and opens a
+  dialog to pick another one from a table, optionally with a tree of folders. The
+  value is the key, data sources are asked for the names of stored keys with
+  `keys`. More buttons can be added to the dialog, and
+  `dialogLayout` arranges folders and records for each size.
+- Layouts `columns` and `areas`: with `resizable: true` the user can change the width
+  of the columns by dragging the space between them or with the arrow keys. The
+  fields keep their state when another size of the form has another layout.
+- `range` is as wide as the other inputs and its outline is aligned with theirs. It
+  had a fixed width and was cut off in narrow columns.
+- `color`: the dot is in the middle of the input.
+- `dialogSection`: actions with `closes: false` keep the dialog open.
 - New field type `pages`: forms that are shown one after the other, like a wizard,
   with buttons to go back and on and the progress as dots or labels. A page has to
   be valid before the user can go on.

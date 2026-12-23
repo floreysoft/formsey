@@ -12,6 +12,7 @@ import { AreasLayout, BoxLayout, ColumnsLayout, FlexLayout } from './Layouts';
 import { area, registerFormatter, registerIcon } from './Registry';
 
 export * from './Closeable';
+export { ColumnDividers } from './ColumnDividers';
 export * from './Events';
 export * from './Field';
 export * from './FieldDefinitions';

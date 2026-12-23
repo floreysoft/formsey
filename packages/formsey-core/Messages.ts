@@ -23,6 +23,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       unit: "Unit",
       video: "Video",
       iframe: "Embedded page",
+      resizeColumns: "Change the width of the columns",
       duration: {
         hours: "Hours",
         minutes: "Minutes",
@@ -81,6 +82,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       tabs: {
         invalid: "contains errors"
       },
+      picker: {
+        choose: "Choose…",
+        accept: "Select",
+        folders: "Folders",
+        remove: "Remove {name}"
+      },
       pages: {
         back: "Back",
         next: "Next",
@@ -133,6 +140,7 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       unit: "Einheit",
       video: "Video",
       iframe: "Eingebettete Seite",
+      resizeColumns: "Breite der Spalten ändern",
       duration: {
         hours: "Stunden",
         minutes: "Minuten",
@@ -190,6 +198,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
       },
       tabs: {
         invalid: "enthält Fehler"
+      },
+      picker: {
+        choose: "Auswählen…",
+        accept: "Auswählen",
+        folders: "Ordner",
+        remove: "{name} entfernen"
       },
       pages: {
         back: "Zurück",

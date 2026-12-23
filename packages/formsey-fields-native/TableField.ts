@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, resolveIcon, rowHeight, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate } from '@formsey/core';
+import { ButtonFieldDefinition, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, getIcon, getLibrary, getPath, InvalidErrors, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, translate } from '@formsey/core';
 import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -10,15 +10,13 @@ import './DateFormatField';
 import './DialogSectionField';
 import { boxStyles, cssSize, optionLabel, optionValue } from './helpers';
 import { PageLoader } from './PageLoader';
-import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, SortDirection, sortOrder, tableLayout, visibleColumns } from './records';
+import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, SortDirection, sortOrder, tableLayout, visibleColumns, recordIcon } from './records';
 import './SearchField';
 import { Sorter } from './Sorter';
 
 /** Waits for the user to finish typing before the source is asked. */
 const SEARCH_DELAY = 300
 
-/** Texts that show a picture as an icon instead of the name of a registered icon. */
-const PICTURE = /^(https?:|blob:|data:image\/|\.{0,2}\/)/i
 
 /** Displayed without any `fields`. */
 const DEFAULT_FIELDS: FieldDefinition[] = [{ type: "label", name: "label" }]
@@ -385,7 +383,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const badge = this.renderValue(column.badge, row)
     const description = this.renderValue(column.description, row)
     const icon = column.icon ? getPath(row.record, column.icon) : undefined
-    return html`${column.icon ? html`<div class="icon">${typeof icon == "string" && PICTURE.test(icon) ? html`<img src=${icon} alt="" loading="lazy" referrerpolicy="no-referrer">` : icon ? resolveIcon(icon) : undefined}</div>` : undefined}
+    return html`${column.icon ? html`<div class="icon">${recordIcon(icon)}</div>` : undefined}
       <div class="texts"><div class="title"><div class="text ${(<LabelFieldDefinition>field).wrap == "wrap" ? "wrap" : ""}">${content}</div>${badge ? html`<div class="badge">${badge}</div>` : undefined}</div>${description ? html`<div class="description">${description}</div>` : undefined}</div>`
   }
 
