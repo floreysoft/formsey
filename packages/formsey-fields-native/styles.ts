@@ -106,6 +106,11 @@ export const FORM_STYLES = css`
     border-radius: 0.5rem;
     height: 1rem;
     width: 1rem;
+    transition: box-shadow 0.15s ease-out;
+  }
+
+  input[type="range"]:hover:enabled::-webkit-slider-thumb {
+    box-shadow: inset 0 0 0 0.25rem color-mix(in srgb, var(--formsey-accent-color, #1d4ed8), #ffffff 35%);
   }
 
   input[type="range"]:focus::-webkit-slider-thumb {
@@ -125,6 +130,11 @@ export const FORM_STYLES = css`
     border-radius: 0.5rem;
     height: 1rem;
     width: 1rem;
+    transition: box-shadow 0.15s ease-out;
+  }
+
+  input[type="range"]:hover:enabled::-moz-range-thumb {
+    box-shadow: inset 0 0 0 0.25rem color-mix(in srgb, var(--formsey-accent-color, #1d4ed8), #ffffff 35%);
   }
 
   input[type="range"]:focus::-moz-range-thumb{
@@ -167,7 +177,7 @@ export const FORM_STYLES = css`
     padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
     background: var(--formsey-shade, #80808040);
     border: 1px solid var(--formsey-border, #80808099);
-    transition: border 0.12s ease-out;
+    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out;
   }
 
   .input:-webkit-autofill,
@@ -187,9 +197,36 @@ export const FORM_STYLES = css`
     opacity: 0.5;
   }
 
-  .input:focus-within, formsey-select .trigger:focus:not([disabled]) {
+  @media (hover: hover) {
+    .input:hover:not(:disabled), formsey-select .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]), formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
+      border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-border, #80808099)));
+    }
+  }
+
+  /* An error is shown by the control itself, so that nothing has to move */
+  .lfw.lfi.lfi>.input, .lfw.lfi.lfi>:is(.cf, .ti)>.input, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input, formsey-select>.lfw.lfi.lfi>.trigger:not([disabled]), formsey-list>.lfw.lfi>.options,
+  formsey-checkbox>.lfw.lfi .cm, formsey-checkboxes>.lfw.lfi .cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid)>.lfw.lfi .rb, formsey-switch>.lfw.lfi .sl {
+    border-color: var(--formsey-error-text-color, #b91c1c);
+    /* Above the background, which may have its own color */
+    background-image: linear-gradient(var(--formsey-error-background, color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 8%, transparent)) 0 100%);
+  }
+  formsey-toggle>.lfw.lfi>div>button {
+    border-color: var(--formsey-error-text-color, #b91c1c) transparent var(--formsey-error-text-color, #b91c1c) var(--formsey-error-text-color, #b91c1c);
+  }
+  formsey-toggle>.lfw.lfi>div>button:last-child {
+    border-right-color: var(--formsey-error-text-color, #b91c1c);
+  }
+
+  /* The shadow is within the input, the fields around it cut off what is outside */
+  .input:focus-within:focus-within, formsey-select .trigger:focus:not([disabled]), formsey-button button:focus:not([disabled]) {
     border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
-    box-shadow: var(--formsey-focus-shadow, none);
+  }
+  .input:focus-within, formsey-select .trigger:focus:not([disabled]) {
+    box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8)));
+  }
+  /* The first field with an error gets the focus: it still has to look like one */
+  .lfw.lfi.lfi>.input:focus-within, .lfw.lfi.lfi>:is(.cf, .ti)>.input:focus-within, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input:focus-within, formsey-select>.lfw.lfi.lfi>.trigger:focus:not([disabled]) {
+    box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-error-text-color, #b91c1c));
   }
 
   button {
@@ -209,6 +246,10 @@ export const FORM_STYLES = css`
     border-radius:var(--formsey-border-radius, 4px);
     outline: none;
     color: var(--formsey-color, inherit);
+    transition: border-color 0.15s ease-out, background-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out, transform 0.12s ease-out;
+  }
+  formsey-button button:active:not([disabled]) {
+    transform: scale(0.98);
   }
   button.left {
     justify-content: flex-start;
@@ -355,7 +396,7 @@ export const FORM_STYLES = css`
     bottom: 0;
     border: 1px solid var(--formsey-border, #80808099);
     background-color: var(--formsey-surface, #80808080);
-    transition: .12s ease-out;
+    transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
     border-radius:  calc(var(--formsey-switch-size) / 2);
   }
 
@@ -367,7 +408,7 @@ export const FORM_STYLES = css`
     left: 0px;
     bottom: 0px;
     background-color: white;
-    transition: .12s ease-out;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
     border-radius: 50%;
   }
 
@@ -409,6 +450,7 @@ export const FORM_STYLES = css`
     border-radius: var(--formsey-border-radius, 4px);
     border: 1px solid var(--formsey-border, #80808099);
     background-color: var(--formsey-shade, #80808040);
+    transition: border-color 0.15s ease-out;
   }
   formsey-checkbox .cm {
     border-radius: var(--formsey-border-radius, 4px);
@@ -435,10 +477,14 @@ export const FORM_STYLES = css`
     height: calc(var(--formsey-checkbox-size, 1.5em) * .4333);
   }
   formsey-checkbox input ~ .cm>fs-icon {
-    display: none;
+    display: flex;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.12s ease-out, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   formsey-checkbox input:checked ~ .cm>fs-icon {
-    display: flex;
+    opacity: 1;
+    transform: none;
   }
   formsey-checkbox .cl, formsey-multiple-choice .rl {
     margin-left: var(--formsey-space-wide, 16px);
@@ -598,6 +644,10 @@ export const FORM_STYLES = css`
     margin-left: auto;
     width: 1em;
     height: 1em;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+  [aria-expanded="true"]>.chevron {
+    transform: rotate(180deg);
   }
 
   formsey-option>button {
@@ -658,7 +708,7 @@ export const FORM_STYLES = css`
   formsey-tabs .tab.selected::before {
     opacity: 0;
   }
-  formsey-tabs .tab.selected::after {
+  formsey-tabs .tab::after {
     content:"";
     position: absolute;
     bottom: 0;
@@ -666,6 +716,11 @@ export const FORM_STYLES = css`
     right:0;
     height: 2px;
     background-color: var(--formsey-accent-color, #1d4ed8);
+    transform: scaleX(0);
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+  formsey-tabs .tab.selected::after {
+    transform: none;
   }
   formsey-tabs>.container>.content {
       flex-grow: 1;
@@ -712,6 +767,11 @@ export const FORM_STYLES = css`
     height: 1.2em;
     border-radius: 50%;
     border: 1px solid transparent;
+    transition: background-color 0.2s ease-out, border-color 0.15s ease-out, transform 0.15s ease-out;
+  }
+
+  .cf:has(input[type="color"]:hover:enabled) .cfp {
+    transform: scale(1.12);
   }
 
   .cf:focus-within .cfps {
@@ -731,7 +791,7 @@ export const FORM_STYLES = css`
   /* Labeled field */
   .lfw {
     box-sizing: border-box;
-    transition: color 0.2s ease-out;
+    transition: color 0.2s ease-out, background-color 0.2s ease-out;
     display: flex;
     flex-direction: column;
     flex-grow: 1;
@@ -746,19 +806,19 @@ export const FORM_STYLES = css`
     font: var(--formsey-label-font, inherit);
     color: var(--formsey-label-color, inherit);
     padding: var(--formsey-label-padding, var(--formsey-space-narrow, 8px));
-    transition: color 0.12s ease-out;
+    transition: color 0.15s ease-out, opacity 0.15s ease-out;
     opacity: var(--formsey-label-opacity, 0.8);
     order: -2;
+  }
+
+  .lfw.lfi.lfi>.lfl {
+    color: var(--formsey-error-text-color, #b91c1c);
+    opacity: 1;
   }
 
   .lfw:focus-within>.lfl {
     color: var(--formsey-label-color-focus, var(--formsey-accent-color, #1d4ed8));
     opacity: 1;
-  }
-
-  .lfi {
-    background: var(--formsey-error-background, #FF000022);
-    border-radius: var(--formsey-border-radius, 4px);
   }
 
   .lfr {
@@ -781,6 +841,23 @@ export const FORM_STYLES = css`
   /* Within the smaller text, so that the font can have a size of its own */
   .lfet>div, .lfht>div {
     font: var(--formsey-help-font, inherit);
+  }
+
+  @keyframes fs-appear {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes fs-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .lfet>div, formsey-upload .files {
+    animation: fs-appear 0.2s ease-out;
   }
 
   .lfet {
@@ -1194,6 +1271,7 @@ export const FORM_STYLES = css`
   }
   dialog.dialogWrapper::backdrop {
     background-color: rgba(0, 0, 0, 0.4);
+    animation: fs-fade 0.2s ease-out;
   }
   .dialog {
     display: flex;
@@ -1291,6 +1369,7 @@ export const FORM_STYLES = css`
     padding: var(--formsey-space-narrow, 8px);
     border-bottom: 1px solid var(--formsey-shade, #80808040);
     border-left: 1px solid var(--formsey-shade, #80808040);
+    transition: background-color 0.12s ease-out;
   }
   formsey-table .td.first {
     border-left: none;
@@ -1388,85 +1467,144 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     flex-grow: 1;
   }
 
-  /* Repeating section */
+  /* Repeating section: the buttons are centered on a line that connects the entries */
+  formsey-repeating-section>section {
+    --fs-rail: 1.4em;
+  }
   formsey-repeating-section>section>.lfw>div>.form {
     position: relative;
-    margin: .25em 0 .25em 1em;
-    padding: 0.25em 0px 0.25em 1em;
-    border-left: 1px solid var(--formsey-surface, #80808018);
-    transition: all 0.12s ease-out;
+    box-sizing: border-box;
+    /* Space for the buttons, the section cuts off what is outside of it */
+    margin-left: 3px;
+    padding: .25em 0 .25em calc(var(--fs-rail) + .5em);
   }
-  formsey-repeating-section>section>.lfw>div>.form:hover {
-    border-left: 1px solid var(--formsey-color, inherit);
+  formsey-repeating-section>section>.lfw>div>.form.fs-sortable {
+    padding-left: calc(var(--fs-rail) + 1.5em);
+  }
+  formsey-repeating-section>section>.lfw>div>.form::before, formsey-repeating-section>section>.lfw>.fs-add::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--fs-rail) / 2 - .5px);
+    width: 1px;
+    background-color: var(--formsey-border, #80808099);
+  }
+  formsey-repeating-section>section>.lfw>div>.form:first-child::before {
+    top: .25em;
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper {
     position: absolute;
-    line-height: 0;
-    padding: 0.4em 0;
-    top: calc(50% - 1em);
-    left: -0.8em;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+  }
+  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button, formsey-repeating-section>section>.lfw>.fs-add {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--fs-rail);
+    height: var(--fs-rail);
+    padding: 0;
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: 50%;
+    color: inherit;
+    background-color: var(--formsey-background, Canvas);
+    transition: border-color 0.12s ease-out, transform 0.12s ease-out;
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button fs-icon, formsey-repeating-section>section>.lfw>.fs-add fs-icon {
     width: 1em;
     height: 1em;
   }
-  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button,formsey-repeating-section>section>.lfw>.fs-add {
-    color: inherit;
-    display: flex;
-    width: 1.4em;
-    height: 1.4em;
-    border-radius: 50%;
-    background-color: var(--formsey-background, Canvas);
-    transition: all 0.12s ease-out;
-    border: 1px solid var(--formsey-border, #80808099);
-    padding: 0.15em;
+  formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:hover, formsey-repeating-section>section>.lfw>.fs-add:hover {
+    border-color: var(--formsey-color, currentColor);
+    transform: scale(1.12);
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus {
     outline: none;
-    border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
-  }
-  formsey-repeating-section>section>.lfw>div>.form:hover>.fs-remove-wrapper {
-    opacity: 1;
-  }
-  formsey-repeating-section>section>.lfw>div>.form:hover>.fs-remove-wrapper>button, formsey-repeating-section>section>.lfw>.fs-add:hover {
-    border-color: var(--formsey-color, inherit);
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-repeating-section>section>.lfw>.fs-add {
-    margin: .25em 0.4em;
+    margin: .4em 0 .25em 3px;
   }
-
-  formsey-repeating-section .fs-move {
+  /* The end of the line */
+  formsey-repeating-section>section>.lfw>.fs-add::before {
+    top: auto;
+    bottom: 100%;
+    left: calc(50% - .5px);
+    height: calc(.4em + 1px);
+  }
+  formsey-repeating-section>section>.lfw>div:empty+.fs-add::before {
+    display: none;
+  }
+  formsey-repeating-section>section>.lfw>div>.form>.fs-move {
     position: absolute;
-    right: 0;
     top: 0;
-    z-index: 1;
+    bottom: 0;
+    left: calc(var(--fs-rail) + .25em);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
     height: auto;
-    padding: 2px;
-    cursor: grab;
+    padding: 0;
+    border: none;
     background: none;
-    border-color: transparent;
+    color: inherit;
+    opacity: 0.35;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity 0.12s ease-out;
   }
-  formsey-repeating-section .fs-move svg {
+  /* No background while the mouse is over it */
+  formsey-repeating-section>section>.lfw>div>.form>.fs-move::before {
+    display: none;
+  }
+  formsey-repeating-section>section>.lfw>div>.form>.fs-move svg {
+    flex: none;
     width: 1em;
     height: 1em;
   }
-  formsey-repeating-section .form[dragged] {
-    opacity: 0.5;
+  formsey-repeating-section>section>.lfw>div>.form>.fs-move:hover, formsey-repeating-section>section>.lfw>div>.form>.fs-move:focus-visible, formsey-repeating-section>section>.lfw>div>.form[dragged]>.fs-move {
+    opacity: 1;
+  }
+  formsey-repeating-section>section>.lfw>div>.form>.fs-move:focus-visible {
+    outline: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    outline-offset: -1px;
+  }
+  formsey-repeating-section>section>.lfw>div[sorting]>.form {
+    user-select: none;
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+  formsey-repeating-section>section>.lfw>div[sorting]>.form[dragged] {
+    z-index: 1;
+    border-radius: var(--formsey-border-radius, 4px);
+    background-color: var(--formsey-background, Canvas);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: none;
+  }
+  formsey-repeating-section>section>.lfw>div>.form[dragged]>.fs-move {
+    cursor: grabbing;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    formsey-repeating-section>section>.lfw>div[sorting]>.form {
+      transition: none;
+    }
   }
 
   @media (pointer: coarse) {
-    formsey-repeating-section>section>.lfw>div>.form {
-      padding: 0 0 0 1.5em;
-      margin: .25em 0 .25em 1em;
+    formsey-repeating-section>section {
+      --fs-rail: 2em;
     }
-    formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button,formsey-repeating-section>section>.lfw>.fs-add fs-icon {
-      width: 2em;
-      height: 2em;
+    formsey-repeating-section>section>.lfw>div>.form.fs-sortable {
+      padding-left: calc(var(--fs-rail) + 2.25em);
     }
-    formsey-repeating-section .fs-remove-wrapper {
-      padding: 0.4em 0;
-      left: -1em;
-      top: calc(50% - 1.375em);
+    formsey-repeating-section>section>.lfw>div>.form>.fs-move {
+      width: 1.75em;
     }
   }
 
@@ -1509,6 +1647,131 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   }
   formsey-layout .ovl.d {
     background-color: var(--formsey-token-library);
+  }
+
+  /* A pill on the lower edge of the section. It takes no space, so that nothing moves when it appears or opens */
+  formsey-layout:has(>.lfw>.pill) {
+    display: block;
+    position: relative;
+    z-index: 2;
+    height: 0;
+    container-type: inline-size;
+  }
+  /* Forms cut off everything outside of them */
+  :is(fs-theme, form, section, div, formsey-form-field, formsey-form-field-designer, formsey-repeating-section):has(formsey-layout>.lfw>.pill) {
+    min-width: 0;
+    overflow: visible;
+  }
+  formsey-layout .pill {
+    --pill-height: calc(var(--formsey-input-height, 2em) + 2px);
+    position: absolute;
+    right: 8px;
+    bottom: calc(var(--pill-height) / -2);
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: calc(var(--pill-height) / 2);
+    background-color: var(--fs-background-color, #fff);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.4);
+    transform-origin: calc(100% - var(--pill-height) / 2) 100%;
+    transition: transform 0.15s ease-in, opacity 0.15s, visibility 0.15s, box-shadow 0.25s, border-radius 0.3s;
+  }
+  formsey-layout .pill.active {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    /* Pops up a little larger */
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s, visibility 0s, box-shadow 0.25s, border-radius 0.3s;
+  }
+  /* Round when closed, open it has a straight left edge */
+  formsey-layout .pill.open, formsey-layout .pill.open>button {
+    border-radius: 0 calc(var(--pill-height) / 2) calc(var(--pill-height) / 2) 0;
+  }
+  formsey-layout .pill.active.open {
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  }
+  formsey-layout .pill>.row {
+    display: grid;
+    grid-template: 0fr / 0fr;
+    visibility: hidden;
+    transition: grid-template 0.3s cubic-bezier(0.3, 0, 0.1, 1), visibility 0.3s;
+  }
+  formsey-layout .pill.open>.row {
+    grid-template: 1fr / 1fr;
+    visibility: inherit;
+  }
+  formsey-layout .pill>.row>div {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  formsey-layout .pill .toggles {
+    --fs-border-radius: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100cqw - var(--pill-height) - 24px);
+    padding-right: 4px;
+    opacity: 0;
+    transform: translateX(24px);
+    transition: transform 0.3s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.2s;
+  }
+  formsey-layout .pill.open .toggles {
+    opacity: 1;
+    transform: none;
+  }
+  /* As large as the toggles */
+  formsey-layout .pill fs-button::part(button) {
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--formsey-input-height, 2em);
+    height: var(--formsey-input-height, 2em);
+    margin: 0;
+  }
+  formsey-layout .pill>button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--formsey-input-height, 2em);
+    height: var(--formsey-input-height, 2em);
+    padding: 0;
+    border: none;
+    border-radius: calc(var(--pill-height) / 2);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: border-radius 0.3s;
+  }
+  formsey-layout .pill>button:hover {
+    background-color: var(--formsey-surface-hover, #80808030);
+  }
+  formsey-layout .pill>button:focus-visible {
+    outline: 1px solid var(--formsey-border-focus, currentColor);
+  }
+  formsey-layout .pill>button fs-icon {
+    width: 1.1em;
+    height: 1.1em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    formsey-layout .pill, formsey-layout .pill.active, formsey-layout .pill>.row, formsey-layout .pill .toggles, formsey-layout .pill>button {
+      transition: none;
+    }
+  }
+
+  /* No effects at all, only the background of autofilled inputs relies on a transition */
+  @media (prefers-reduced-motion: reduce) {
+    *:not(:autofill), ::before, ::after, ::backdrop {
+      transition: none !important;
+      animation: none !important;
+    }
   }
 
   /* Login field */

@@ -79,6 +79,73 @@ describe("sections", () => {
     expect(form.value.x.map((e: any) => e.a)).to.deep.equal(["2", "3"])
   })
 
+  it("repeating section changes the order by drag and drop", async () => {
+    // The last entry is higher than the others
+    const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", fields: [{ type: "text", name: "a", label: "A" }] }], { x: ["1", "2", "3"].map(a => ({ a })) })
+    await settled(form)
+    const section = find<RepeatingSectionField>(form, "x")
+    const entries = () => [...section.querySelectorAll<HTMLElement>(".form")]
+    entries()[2].style.minHeight = "200px"
+    const values = () => form.value.x.map((e: any) => e.a).join("")
+    const pointer = (type: string, i: number, clientY: number) => entries()[i].querySelector(".fs-move")!.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, clientY }))
+    HTMLElement.prototype.setPointerCapture = () => { }
+    try {
+      const drag = async (from: number, distance: number, end = "pointerup") => {
+        const { top } = entries()[from].getBoundingClientRect()
+        pointer("pointerdown", from, top + 10)
+        pointer("pointermove", from, top + 10 + distance)
+        expect(section.querySelector("[sorting]"), "sorting").to.equal(Math.abs(distance) > 2 ? entries()[from].parentElement : null)
+        const shifted = entries().map(entry => entry.style.transform != "")
+        pointer(end, from, top + 10 + distance)
+        await settled(form)
+        expect(entries().every(entry => entry.style.transform == ""), "nothing stays shifted").to.be.true
+        return shifted
+      }
+      expect(await drag(0, 2), "only a click").to.deep.equal([false, false, false])
+      const height = entries()[0].offsetHeight
+      expect(await drag(0, height * 0.7)).to.deep.equal([true, true, false])
+      expect(values()).to.equal("213")
+      expect(await drag(2, -10000)).to.deep.equal([true, true, true])
+      expect(values()).to.equal("321")
+      await drag(0, 10000, "pointercancel")
+      expect(values(), "cancelled").to.equal("321")
+    } finally {
+      delete (HTMLElement.prototype as any).setPointerCapture
+    }
+    const fixed = await createForm([{ type: "repeatingSection", name: "x", label: "X", sortable: false, fields: [] }], { x: [{}, {}] })
+    expect(find(fixed, "x").querySelector(".fs-move")).to.be.null
+  })
+
+  it("sections change their height smoothly", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const form = await createForm([
+      { type: "optionalSection", name: "o", controlLabel: "O", fields: [field("a")] },
+      { type: "selectableSection", name: "s", key: "kind", control: "multipleChoice", label: "S", selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("a"), field("b")] }] },
+      { type: "tabs", name: "t", selections: [{ label: "One", name: "1", fields: [field("a")] }, { label: "Two", name: "2", fields: [field("a"), field("b")] }] }
+    ])
+    const grows = async (path: string, box: string, control: string, index: number) => {
+      const element = find(form, path).querySelector<HTMLElement>(box)!
+      const before = element.offsetHeight
+      find(form, path).querySelectorAll<HTMLElement>(control)[index].click()
+      await settled(form)
+      const [animation, ...others] = element.getAnimations().filter(animation => animation.id == "resize")
+      expect(others, path).to.be.empty
+      for (let i = 0; i < 4; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+      }
+      const frames = (<KeyframeEffect>animation.effect).getKeyframes()
+      expect(frames[0].height, path).to.equal(before + "px")
+      animation.finish()
+      expect(frames[1].height, path).to.equal(element.offsetHeight + "px")
+      return element.offsetHeight - before
+    }
+    expect(await grows("o", "section", "input", 0)).to.be.greaterThan(0)
+    expect(await grows("o", "section", "input", 0)).to.be.lessThan(0)
+    expect(await grows("s", "section", "input[type=radio]", 1)).to.be.greaterThan(0)
+    expect(await grows("t", ".container", "[role=tab]", 1)).to.be.greaterThan(0)
+    expect(await grows("t", ".container", "[role=tab]", 0)).to.be.lessThan(0)
+  })
+
   it("selectable section starts over with another selection", async () => {
     const field = (name: string) => ({ type: "string", name, label: name })
     const form = await createForm([{ type: "selectableSection", name: "x", key: "kind", control: "multipleChoice", label: "X", selections: [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("b")], default: { b: "x" } }] }])

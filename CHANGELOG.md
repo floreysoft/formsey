@@ -21,6 +21,21 @@
 - `--formsey-border-focus` is used by the native fields. Themes could set it
   before, but it had no effect.
 - The size of `--formsey-help-font` is respected.
+- Styles for the layout field of the designer when it is shown as a pill.
+- `repeatingSection`: the entries can be ordered by default, `sortable: false`
+  switches it off. A dragged entry follows the pointer while the others make
+  room, also on touch screens. The buttons are centered on the line, the handle
+  does not cover the fields anymore. Entries are added, removed and moved with
+  short transitions, unless the user prefers reduced motion.
+- Subtle transitions for all native fields: borders under the mouse and with the
+  focus, checkmarks, switches, tabs, sliders and colors, popups and dialogs that
+  open, errors that appear, and sections that change their height. Users who
+  prefer reduced motion get none of them. The focused input has an inner line
+  now, `--formsey-focus-shadow: none` brings back the look without it. New
+  variable `--formsey-border-hover`.
+- Errors are shown by the control itself: a border and a light tint in the color
+  of the error, together with the label and the message. The box behind the whole
+  field is gone. `--formsey-error-background` is the tint of the control now.
 
 ## 0.7.0 (22 December 2026)
 

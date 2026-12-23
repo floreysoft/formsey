@@ -2,7 +2,7 @@ import { createField, customField, Field, FieldClickEvent, FormDefinition, getLi
 import { html, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
-import { boxStyles } from './helpers';
+import { appear, boxStyles, resize } from './helpers';
 
 /**
  * `<formsey-tabs>`, field type `tabs`: Shows one of several nested forms,
@@ -60,10 +60,18 @@ export class TabsField extends Field<TabsFieldDefinition, { [key: string]: any }
   }
 
   /** Shows a tab and tells the application about it. */
-  private select(index: number) {
+  private async select(index: number) {
+    const container = this.renderRoot.querySelector<HTMLElement>(":scope>.container")
+    const height = container?.offsetHeight
+    const changed = index != this.selectedIndex
     this.selectedIndex = index
     const selection = this.definition?.selections[index]
     this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), selection?.value || selection?.name || selection?.label)));
+    await this.updateComplete
+    if (container && height !== undefined && changed) {
+      resize(container, height)
+      appear(container.querySelector(":scope>.content:not([hidden])"))
+    }
   }
 
   private keyDown(e: KeyboardEvent, index: number) {

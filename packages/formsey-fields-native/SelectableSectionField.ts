@@ -1,6 +1,6 @@
 import { clone, createField, customField, FieldChangeEvent, FieldDefinition, FormDefinition, getFormatter, getLibrary, joinPath, LabeledField, LayoutController, ListFieldDefinition, SelectableSectionFieldDefinition, Selection } from '@formsey/core';
 import { html } from "lit";
-import { boxStyles, optionValue } from './helpers';
+import { appear, boxStyles, optionValue, resize } from './helpers';
 import './SelectField';
 
 const DEFAULT_KEY = "selected"
@@ -57,15 +57,22 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
     return createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: control || "select", name: this.key, ariaLabel: typeof label == "string" ? label : this.accessibleName, options, disabled, readonly } as ListFieldDefinition, value: this.value?.[this.key], parentPath: this.path(), errors: this.errors, changeHandler: this.selectionChanged, inputHandler: this.selectionChanged, invalidHandler: this.invalid })
   }
 
-  protected selectionChanged(e: FieldChangeEvent<string>) {
+  protected async selectionChanged(e: FieldChangeEvent<string>) {
     e.stopPropagation()
     const value = e.detail.value
     const selection = this.definition?.selections.find(selection => optionValue(selection) === value)
     if (selection && value !== this.value?.[this.key]) {
+      const section = this.renderRoot.querySelector<HTMLElement>(":scope>section")
+      const height = section?.offsetHeight
       this.dropErrors(this.path())
       // A named section starts over, otherwise the values belong to the enclosing form
       this.value = { ...this.definition?.name ? undefined : this.value, ...clone(selection.default), [this.key]: value }
       this.publish()
+      await this.updateComplete
+      if (section && height !== undefined) {
+        resize(section, height)
+        appear(section.querySelector(":scope>.form"))
+      }
     }
   }
 

@@ -122,7 +122,7 @@ export const EXAMPLES: Example[] = [
           ]
         },
         {
-          type: "repeatingSection", name: "guests", label: "Guests", min: 1, max: 4, sortable: true,
+          type: "repeatingSection", name: "guests", label: "Guests", min: 1, max: 4,
           layout: TWO_COLUMNS,
           fields: [
             { type: "string", name: "name", label: "Name", required: true },

@@ -2,7 +2,7 @@ import { CheckboxFieldDefinition, createField, customField, Field, FieldChangeEv
 import { html } from "lit";
 import { state } from "lit/decorators.js";
 import './CheckboxField';
-import { boxStyles } from './helpers';
+import { appear, boxStyles, resize } from './helpers';
 import './SwitchField';
 
 /**
@@ -42,8 +42,10 @@ export class OptionalSectionField extends Field<OptionalSectionFieldDefinition, 
     }
   }
 
-  protected toggled(e: FieldChangeEvent<boolean>) {
+  protected async toggled(e: FieldChangeEvent<boolean>) {
     e.stopPropagation()
+    const section = this.renderRoot.querySelector<HTMLElement>(":scope>section")
+    const height = section?.offsetHeight
     const on = !!e.detail.value
     if (!on) {
       this.dropErrors(this.path())
@@ -52,6 +54,11 @@ export class OptionalSectionField extends Field<OptionalSectionFieldDefinition, 
       this.commit(on ? {} : undefined)
     } else {
       this.switched = on
+    }
+    await this.updateComplete
+    if (section && height !== undefined) {
+      resize(section, height)
+      appear(section.querySelector(":scope>.form"))
     }
   }
 }

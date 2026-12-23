@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { transition } from "./helpers";
 
 /** What a {@link PopupController} needs to know about its field. */
 export interface PopupOptions {
@@ -52,6 +53,8 @@ export class PopupController implements ReactiveController {
       window.addEventListener("resize", this.position)
       window.addEventListener("scroll", this.scrolled, true)
       this.position()
+      // Comes out of the anchor
+      transition(popup, [{ opacity: 0, transform: `translateY(${popup.style.top == "auto" ? 6 : -6}px)` }, { opacity: 1, transform: "none" }])
     } else if (!popup) {
       this.detach()
     }

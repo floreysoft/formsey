@@ -86,7 +86,10 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-input-font` | the one of the form | Text in inputs and dropdowns |
 | `--formsey-border-radius` | `3px` | Corners |
 | `--formsey-border-focus` | `--formsey-accent-color` | Border of the focused control |
-| `--formsey-focus-shadow` | `none` | Shadow of the focused input |
+| `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
+| `--formsey-error-text-color` | `#b91c1c` | Label, border and message of a field with an error |
+| `--formsey-error-background` | a light tint of the error color | Lies over the background of a control with an error |
+| `--formsey-focus-shadow` | an inner line in the color of the focus | Shadow of the focused input, `none` switches it off |
 | `--formsey-label-padding` | `--formsey-space-narrow` | Space around labels |
 | `--formsey-label-font`, `--formsey-label-color` | those of the form | Labels |
 | `--formsey-label-color-focus` | `--formsey-accent-color` | Label of the focused field |

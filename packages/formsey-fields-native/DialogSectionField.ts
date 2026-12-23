@@ -3,7 +3,7 @@ import { html } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './ButtonField';
-import { boxStyles } from './helpers';
+import { boxStyles, transition } from './helpers';
 
 /**
  * `<formsey-dialog-section>`, field type `dialogSection`: A trigger button
@@ -66,7 +66,9 @@ export class DialogSectionField extends LabeledField<DialogSectionFieldDefinitio
     const dialog = this.visible ? this.dialog : undefined
     if (dialog && !dialog.open) {
       dialog.showModal()
-      this.layoutController = new LayoutController(this, dialog.querySelector<HTMLElement>(".dialog")!)
+      const box = dialog.querySelector<HTMLElement>(".dialog")!
+      transition(box, [{ opacity: 0, transform: "translateY(12px) scale(0.98)" }, { opacity: 1, transform: "none" }])
+      this.layoutController = new LayoutController(this, box)
       this.addController(this.layoutController)
       this.requestUpdate()
     }

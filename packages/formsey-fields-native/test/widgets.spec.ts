@@ -329,6 +329,25 @@ describe("theme", () => {
     }
   })
 
+  it("shows an error at the control and does not move anything", async () => {
+    const fields = ["string", "select", "checkbox", "multipleChoice", "checkboxes", "color", "list", "toggle"]
+    const form = await createForm(fields.map(type => ({ type, name: type, label: type, required: true, options: ["x", "y"], buttons: [{ value: "x", text: "X" }, { value: "y", text: "Y" }] }) as any), {}, "native", { colors: { light: { "--formsey-error-text-color": "rgb(1, 2, 3)" } } } as any)
+    const controls = [".input", ".trigger", ".cm", ".rb", ".cm", ".input", ".options", "button"].map((selector, i) => query(form, fields[i], selector))
+    const place = (control: Element) => { const { x, width, height } = control.getBoundingClientRect(); return { x, width, height } }
+    const before = controls.map(place)
+    form.reportValidity()
+    await form.updateComplete
+    await new Promise(resolve => setTimeout(resolve, 300))
+    expect(controls.map(place)).to.deep.equal(before)
+    expect(controls[0].matches(":focus"), "the first error has the focus").to.be.true
+    expect(getComputedStyle(controls[0]).boxShadow).to.contain("rgb(1, 2, 3)")
+    controls.forEach((control, i) => {
+      expect(getComputedStyle(control).borderTopColor, fields[i]).to.equal("rgb(1, 2, 3)")
+      expect(getComputedStyle(query(form, fields[i], ".lfl")).color, fields[i]).to.equal("rgb(1, 2, 3)")
+      expect(getComputedStyle(query(form, fields[i], ".lfw")).backgroundColor, fields[i]).to.equal("rgba(0, 0, 0, 0)")
+    })
+  })
+
   it("shows the outlines of all controls without any settings", async () => {
     const form = await createForm([{ type: "string", name: "s", label: "S" }, { type: "checkbox", name: "c", label: "C" }, { type: "button", name: "b", text: "B" }])
     // The border has a transition

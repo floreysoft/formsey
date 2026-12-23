@@ -27,6 +27,50 @@ export function boxStyles(controller: LayoutController | undefined) {
   }
 }
 
+/** Starts a transition, unless the user prefers reduced motion. */
+export function transition(element: Element, keyframes: Keyframe[]): Animation | undefined {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return element.animate(keyframes, { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" })
+  }
+}
+
+/** Changes the height of an element smoothly after its content has changed. `from` is the height before. */
+export function resize(element: HTMLElement, from: number) {
+  element.getAnimations().filter(animation => animation.id == "resize").forEach(animation => animation.cancel())
+  const keyframes = () => {
+    const same = { boxSizing: "border-box", clipPath: "inset(0 -1em)" }
+    return [{ height: `${from}px`, ...same }, { height: `${element.offsetHeight}px`, ...same }]
+  }
+  if (Math.abs(from - element.offsetHeight) > 1) {
+    const animation = transition(element, keyframes())
+    if (animation) {
+      animation.id = "resize"
+      followHeight(animation, keyframes)
+    }
+  }
+}
+
+/** Nested fields get their final layout after the first frame: measures the height again while an animation starts. */
+export function followHeight(animation: Animation, keyframes: () => Keyframe[], frames = 3) {
+  requestAnimationFrame(() => {
+    if (animation.playState == "running") {
+      const effect = animation.effect as KeyframeEffect
+      effect.setKeyframes([])
+      effect.setKeyframes(keyframes())
+      if (frames > 1) {
+        followHeight(animation, keyframes, frames - 1)
+      }
+    }
+  })
+}
+
+/** Fades in an element that replaces another one or has been added. */
+export function appear(element: Element | null | undefined) {
+  if (element) {
+    transition(element, [{ opacity: 0 }, { opacity: 1 }])
+  }
+}
+
 /** The style of a popup: a slightly elevated box. */
 export function popupStyle(): string {
   const layout = { formatter: "flex", elevation: 1, border: "soft" }

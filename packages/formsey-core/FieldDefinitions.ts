@@ -281,8 +281,8 @@ export interface ResponsivePanelFieldDefinition extends FieldDefinition {
 }
 /**
  * A form the user can add repeatedly. The value is an array with one entry per
- * repetition. Without `min` and `max` the number is not limited. `sortable`
- * adds handles to change the order by drag and drop or with the arrow keys.
+ * repetition. Without `min` and `max` the number is not limited. The order can be
+ * changed, unless `sortable` is `false`.
  */
 export interface RepeatingFieldDefinition extends FormDefinition {
   min?: number

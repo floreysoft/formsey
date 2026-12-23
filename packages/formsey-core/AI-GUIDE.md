@@ -294,7 +294,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `panel` | with a name `{ ... }` | `fields`, `layout`, `icon`. A group with a header |
 | `optionalSection` | with a name `{ ... }`, or nothing while it is off | `control` (`"checkbox"` or `"switch"`), `controlLabel`, `fields`, `layout` |
 | `selectableSection` | `{ "<key>": "<selected value>", ... }` | `selections`, `key` (default `"selected"`), `control` (`"select"`, `"multipleChoice"` or `"list"`). The first selection is preselected |
-| `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`, `sortable`. Needs a name |
+| `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false` |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
 | `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
@@ -319,7 +319,7 @@ A **selection** is a form with `label` and `value`:
       { "label": "Invoice", "value": "invoice", "fields": [{ "type": "string", "name": "vatId", "label": "VAT ID" }] },
       { "label": "Bank transfer", "value": "transfer", "fields": [{ "type": "string", "name": "iban", "label": "IBAN", "required": true }] }
     ] },
-    { "type": "repeatingSection", "name": "guests", "label": "Guests", "min": 1, "max": 4, "sortable": true, "fields": [
+    { "type": "repeatingSection", "name": "guests", "label": "Guests", "min": 1, "max": 4, "fields": [
       { "type": "string", "name": "name", "label": "Name", "required": true }
     ] },
     { "type": "tabs", "selections": [
