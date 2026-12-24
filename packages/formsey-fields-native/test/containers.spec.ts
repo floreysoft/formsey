@@ -1,8 +1,8 @@
-import { expect, waitUntil } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import { FieldClickEvent, type Form, type FormDefinition, registerDataSource } from "@formsey/core";
 import "../index";
 import type { DialogSectionField, PagesField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
-import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, press, query, record, settled, type, waitUntil } from "./helpers";
 
 const REQUIRED = [{ type: "string", name: "a", label: "A", required: true }]
 
@@ -551,6 +551,46 @@ describe("pages", () => {
         expect(clicks.map(click => click.name)).to.deep.equal([path("next")])
         expect(pagesOf(form).selectedIndex).to.equal(1)
       })
+    })
+  }
+})
+
+describe("layouts", () => {
+  const layout = { xs: { formatter: "columns", columns: [1] }, m: { formatter: "columns", columns: [1, 1] } }
+  const fields = ["a", "b", "c", "d"].map(name => ({ type: "string", name, label: name }))
+  const section = { type: "form", name: "x", label: "X", layout, fields: [...fields, { type: "form", name: "y", label: "Y", layout, fields }] }
+  const columns = (form: Form, path: string) => getComputedStyle(query(form, path, ".ffg")).gridTemplateColumns.split(" ").length
+  const frames = async () => { for (let i = 0; i < 5; i++) await new Promise(done => requestAnimationFrame(done)) }
+
+  for (const [name, definition, path] of [
+    ["sections", section, "x"],
+    ["tabs", { type: "tabs", name: "t", selections: [section] }, "t"],
+    ["popups", { type: "popupSection", name: "p", trigger: { type: "button", text: "Open" }, layout, fields: [{ ...section, fields }] }, "p"],
+    ["dialogs", { type: "dialogSection", name: "o", width: "250px", trigger: { type: "button", text: "Open" }, layout, fields: [section] }, "o"],
+    ["panels", { type: "responsivePanel", name: "r", first: { type: "form", label: "1", layout, fields: [section] }, second: { type: "form", label: "2", layout, fields } }, "r"]
+  ] as [string, any, string][]) {
+    it(`${name} are laid out for their width without errors of the observer`, async () => {
+      const errors: string[] = []
+      const listener = (e: ErrorEvent) => errors.push(e.message)
+      window.addEventListener("error", listener)
+      try {
+        const form = await createForm([])
+        form.style.cssText = "display:block;width:300px"
+        // A popup needs room for its whole content
+        form.definition = { type: "form", layout, fields: name == "popups" ? [definition] : [...fields, definition] } as any
+        await settled(form)
+        find(form, path).querySelector<HTMLElement>("button")?.click()
+        await settled(form)
+        await frames()
+        // A popup is as wide as its content
+        if (name != "popups") expect(columns(form, path)).to.equal(1)
+        form.style.width = "1200px"
+        await frames()
+        if (name == "sections") expect(columns(form, path)).to.equal(2)
+        expect(errors).to.deep.equal([])
+      } finally {
+        window.removeEventListener("error", listener)
+      }
     })
   }
 })

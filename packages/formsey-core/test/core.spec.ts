@@ -57,7 +57,9 @@ describe("translate()", () => {
   it("falls back from the region to the language, English and the path", () => {
     setLanguage("de-AT")
     expect(translate("formsey.cancel")).to.equal("Abbrechen")
-    setLanguage("fr")
+    setLanguage("pt-BR")
+    expect(translate("formsey.cancel")).to.equal("Cancelar")
+    setLanguage("fi")
     expect(translate("formsey.cancel")).to.equal("Cancel")
     expect(translate("formsey.unknown")).to.equal("formsey.unknown")
   })
@@ -69,10 +71,19 @@ describe("translate()", () => {
     expect(translate("formsey.cancel")).to.equal("Abbrechen")
   })
 
-  it("has the same built-in messages in all languages", () => {
-    const keys = (messages: any, prefix = ""): string[] => Object.entries(messages).flatMap(([key, value]) => typeof value == "object" ? keys(value, prefix + key + ".") : [prefix + key])
-    expect(keys(MESSAGES.de)).to.deep.equal(keys(MESSAGES.en))
-  })
+  const texts = (messages: any, prefix = ""): [string, string][] => Object.entries<any>(messages).flatMap(([key, value]) => typeof value == "object" ? texts(value, prefix + key + ".") : [[prefix + key, value]])
+
+  for (const language of ["de", "es", "fr", "pt"]) {
+    it(`has all built-in messages in the language "${language}"`, () => {
+      const english = texts(MESSAGES.en), translated = texts(MESSAGES[language])
+      expect(translated.map(([key]) => key)).to.deep.equal(english.map(([key]) => key))
+      const placeholders = (text: string) => (text.match(/\{\w+\}|\*/g) || []).sort()
+      translated.forEach(([key, text], i) => {
+        expect(text, key).to.match(/^\S(.*\S)?$/)
+        expect(placeholders(text), key).to.deep.equal(placeholders(english[i][1]))
+      })
+    })
+  }
 })
 
 describe("migrateDefinition()", () => {

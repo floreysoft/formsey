@@ -367,7 +367,7 @@ export type Messages = { [key: string]: any };
 /**
  * Looks up a message for the current language and replaces `{placeholders}`.
  * Messages registered with {@link registerMessages} win over the built-in ones
- * (key `formsey`, English and German). Falls back to the base language, then
+ * (key `formsey`, see Messages.ts for the languages). Falls back to the base language, then
  * to English and finally to the path itself.
  */
 export function translate(path: string, values?: Values): string {

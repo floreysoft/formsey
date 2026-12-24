@@ -23,7 +23,7 @@ npm test
   states it provides: `controlId`, `describedBy`, `ariaInvalidState`.
 - Fields must be usable with the keyboard and have a name for screen readers.
 - Texts belong into [Messages.ts](packages/formsey-core/Messages.ts), in
-  English and German.
+  English, German, Spanish, French and Portuguese.
 - Colors and sizes are CSS custom properties with a fallback:
   `var(--formsey-border, #80808099)`.
 - Do not commit compiled files. `npm run clean` removes them.

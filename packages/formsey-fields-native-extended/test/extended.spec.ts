@@ -1,7 +1,7 @@
-import { expect, waitUntil } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import { sendKeys, sendMouse } from "@web/test-runner-commands";
 import "@formsey/fields-native";
-import { accessible, createForm, find, query, record, settled } from "../../formsey-fields-native/test/helpers";
+import { accessible, createForm, find, query, record, settled, waitUntil } from "../../formsey-fields-native/test/helpers";
 import { InsertVariableEvent, renderMarkdown, SignatureField, SourceCodeField, TemplateTextField } from "../index";
 import { findReplacement, suggestVariables } from "../TemplateTextField";
 
@@ -30,6 +30,12 @@ describe("markdown", () => {
     expect(content[1].textContent).to.contain("From the value")
     expect(form.value).to.deep.equal({ m: "# From the value" })
   })
+
+  it("shows bold HTML", async () => {
+    const form = await createForm([{ type: "markdown", default: "Some <b>bold</b> **text**" }])
+    const content = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector(".content")!
+    for (const bold of [content.querySelector("b")!, content.querySelector("strong")!]) expect(getComputedStyle(bold).fontWeight).to.equal("700")
+  })
 })
 
 describe("signature", () => {
@@ -46,7 +52,7 @@ describe("signature", () => {
     return canvas.getContext("2d")!.getImageData(x * devicePixelRatio, 20, 1, 1).data[3]
   }
   /** The image is loaded asynchronously, which takes a while on a slow computer. */
-  const drawn = (form: any, message: string) => waitUntil(() => alpha(form, 20) > 200, message, { timeout: 4000 })
+  const drawn = (form: any, message: string) => waitUntil(() => alpha(form, 20) > 200, message)
 
   it("displays a stored signature, also after a resize, and can be cleared", async () => {
     const form = await createForm([{ type: "signature", name: "s", label: "Signature", width: "200px", height: "100px" }], { s: drawing() })

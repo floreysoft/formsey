@@ -1,8 +1,8 @@
 import { type DataQuery, registerDataSource } from "@formsey/core";
-import { expect, waitUntil } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import "../index";
 import type { PickerField } from "../index";
-import { accessible, createForm, find, press, record, settled } from "./helpers";
+import { accessible, createForm, find, press, record, settled, waitUntil } from "./helpers";
 
 let queries: DataQuery[] = []
 

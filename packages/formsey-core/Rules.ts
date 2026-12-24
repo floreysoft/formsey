@@ -256,6 +256,8 @@ export class HiddenValues {
   private readonly counts = new Map<string, number>()
   /** Fields that hide themselves and have been reported. */
   private readonly endless = new Set<string>()
+  /** Entries that must not be replaced during this run. */
+  private kept = new Set<string>()
   /** The last value, if entries had to be removed or brought back. */
   private corrected: { path: string, value: any } | undefined
 
@@ -291,13 +293,16 @@ export class HiddenValues {
    * @param field - the definition the value belongs to, usually a form
    * @param outer - what the rules can refer to besides the value
    * @param path - path of the value
+   * @param entered - the value comes from the fields. What has been hidden before keeps its entry then: only the
+   *   default of a field that is about to disappear can replace it
    * @returns the value itself if nothing has changed
    */
-  apply(field: FieldDefinition, value: any, library?: Library, outer: RuleScope[] = [], path = ""): any {
+  apply(field: FieldDefinition, value: any, library?: Library, outer: RuleScope[] = [], path = "", entered = false): any {
     if (!hasRules(field)) {
       return value
     }
     this.counts.clear()
+    this.kept = new Set(entered ? this.values.keys() : [])
     const before = value
     // A field that has been hidden or shown can change the result of other rules
     for (let pass = 0; pass < MAX_PASSES; pass++) {
@@ -367,7 +372,9 @@ export class HiddenValues {
         continue
       }
       this.counts.set(fieldPath, count + 1)
-      this.values.set(fieldPath, value[name])
+      if (!this.kept.has(fieldPath)) {
+        this.values.set(fieldPath, value[name])
+      }
       change(name, undefined)
     }
     for (const [name, field] of shown) {
@@ -377,6 +384,7 @@ export class HiddenValues {
           change(name, this.values.get(fieldPath))
         }
         this.values.delete(fieldPath)
+        this.kept.delete(fieldPath)
       }
       const entry = result?.[name]
       if (field && entry !== undefined) {

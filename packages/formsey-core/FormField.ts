@@ -91,6 +91,8 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
   declare definition: D
 
   protected layoutController = new LayoutController(this)
+  /** The user has changed the value, the context still has the one before until the parent has been rendered. */
+  private outdated = false
   private dividers = new ColumnDividers(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.ffg, :scope>section>.ffg"))
 
   constructor() {
@@ -100,6 +102,9 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
 
   protected willUpdate(changedProperties: PropertyValues) {
     super.willUpdate(changedProperties)
+    if (changedProperties.has("context")) {
+      this.outdated = false
+    }
     if (this.library && this.definition && this.value && (changedProperties.has("value") || changedProperties.has("definition"))) {
       this.value = removeDeletedFields(this.library.components, this.definition, this.value) as V
     }
@@ -113,15 +118,16 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     const layout = this.dividers.apply(this.layoutController.layout)
     const formatter = layout?.formatter ? getFormatter(layout.formatter) : undefined
     const fields = this.definition?.fields || []
+    const context = this.outdated ? withCurrentValue(this.context, fields, this.value) : this.context
     fields.forEach((field, index) => {
-      if (!isVisible(field.visible, this.context?.scopes)) {
+      if (!isVisible(field.visible, context?.scopes)) {
         // The other fields keep their elements
         templates.push(nothing)
         invisible.push(area(field, fields))
         return
       }
       const value = field.name ? this.value?.[field.name] : isContainer(field, this.library) ? this.value : undefined
-      const fieldTemplate = createField({ library: this.library, context: this.context, settings: this.settings, definition: field, value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.changed, clickHandler: this.clicked, invalidHandler: this.invalid })
+      const fieldTemplate = createField({ library: this.library, context, settings: this.settings, definition: field, value, parentPath: this.path(), errors: this.errors, changeHandler: this.changed, inputHandler: this.changed, clickHandler: this.clicked, invalidHandler: this.invalid })
       if (fieldTemplate) {
         if (field.type == "hidden") {
           hidden.push(fieldTemplate)
@@ -151,8 +157,18 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
 
   /** Merges the change of a nested field into the value and passes the event on. */
   protected changed(e: FieldChangeEvent<any> | FieldInputEvent<any>) {
+    // Without a name it is the value of the parent
+    this.outdated = !!this.definition?.name
     this.nestedChanged(e)
   }
+}
+
+/**
+ * Replaces the values of the innermost form in the context. Otherwise fields that have just been hidden
+ * would be rendered once more without their values, and their defaults would replace them.
+ */
+function withCurrentValue(context: any, fields: FieldDefinition[], value: any): any {
+  return { ...withScope({ ...context, scopes: context?.scopes?.slice(1) }, fields, value), enclosingForm: value }
 }
 
 const template = fieldTemplate("formsey-form-field")

@@ -189,6 +189,57 @@ describe("rules", () => {
       expect(form.value).to.deep.equal({ method: "POST", body: "standard" })
     })
 
+    for (const [place, wrap, path] of [
+      ["", (fields: any[], value: any) => [fields, value], ""],
+      [" of a section", (fields: any[], value: any) => [[{ type: "form", name: "x", fields }], { x: value }], "x."],
+      [" of a section without a name", (fields: any[], value: any) => [[{ type: "form", fields }], value], ""],
+      [" of a section within another one", (fields: any[], value: any) => [[{ type: "form", name: "x", fields: [{ type: "form", name: "y", fields }] }], { x: { y: value } }], "x.y."],
+      [" of an entry", (fields: any[], value: any) => [[{ type: "repeatingSection", name: "x", fields }], { x: [value] }], "x[0]."],
+      [" of a selection", (fields: any[], value: any) => [[{ type: "selectableSection", name: "x", selections: [{ label: "A", value: "a", fields }] }], { x: { selected: "a", ...value } }], "x."],
+      [" of a row", (fields: any[], value: any) => [[{ type: "table", name: "x", fields }], { x: { data: [value] } }], "x.data[0]."]
+    ] as [string, (fields: any[], value: any) => [any[], any], string][]) {
+      it(`does not replace the values of a hidden section${place} by its defaults`, async () => {
+        const visible = { field: "method", is: "POST" }
+        const content = [{ type: "string", name: "city", default: "Berlin" }, { type: "form", name: "more", fields: [{ type: "string", name: "zip", default: "10115" }] }]
+        const [fields, value] = wrap([{ type: "string", name: "method" }, { type: "form", name: "address", visible, fields: content }, { type: "string", name: "color", default: "red", visible }],
+          { method: "POST", address: { city: "Hamburg", more: { zip: "21109" } }, color: "blue" })
+        const form = await createForm(fields, value)
+        const before = form.value, changes = record(form, "change")
+        type(query(form, path + "method", "input"), "GET")
+        await settled(form)
+        expect(changes, "only the change of the user").to.have.length(1)
+        expect(JSON.stringify(form.value)).not.to.match(/Berlin|Hamburg|red|blue/)
+        type(query(form, path + "method", "input"), "POST")
+        await settled(form)
+        expect(form.value).to.deep.equal(before)
+        expect(query(form, path + "address.city", "input").value).to.equal("Hamburg")
+      })
+    }
+
+    it("does not replace hidden values by defaults if one rule depends on another", async () => {
+      const form = await createForm([{
+        type: "form", name: "x", fields: [
+          { type: "form", name: "y", fields: [{ type: "string", name: "method" }, { type: "string", name: "color", default: "red", visible: { field: "other", is: "1" } }] },
+          { type: "string", name: "other", visible: { field: "y.method", is: "POST" } }]
+      }], { x: { y: { method: "POST", color: "blue" }, other: "1" } })
+      const before = form.value
+      type(query(form, "x.y.method", "input"), "GET")
+      await settled(form)
+      expect(form.value).to.deep.equal({ x: { y: { method: "GET" } } })
+      type(query(form, "x.y.method", "input"), "POST")
+      await settled(form)
+      expect(form.value).to.deep.equal(before)
+    })
+
+    it("takes over what the application sets for a hidden field", async () => {
+      const form = await createForm(FIELDS, { method: "POST", body: "text" })
+      type(query(form, "body", "input"), "changed")
+      form.setValue("method", "GET")
+      form.setValue("body", "new")
+      form.setValue("method", "POST")
+      expect(form.value).to.deep.equal({ method: "POST", body: "new" })
+    })
+
     it("hides sections, with and without a name", async () => {
       const visible = { field: "on", is: true }
       const form = await createForm([

@@ -3,6 +3,30 @@ import type { Field } from "./Field";
 import type { LayoutFieldDefinition } from "./FieldDefinitions";
 import { DEFAULT_BREAKPOINTS, Layout, ResponsiveLayout, SUPPORTED_BREAKPOINTS } from "./Layouts";
 
+/** What connected controllers do with the width of their elements. Returns true if something is rendered at once. */
+const observed = new Map<(width: number) => boolean, Element>()
+let observer: ResizeObserver | undefined
+
+/**
+ * All controllers share an observer. The first layout is rendered at once, so that nobody sees the form without it.
+ * This changes the height of the elements around it, which the observer would report as an error ("ResizeObserver
+ * loop"). That is why it does not look at those before the next frame.
+ */
+function getObserver(): ResizeObserver {
+  return observer ??= new ResizeObserver(entries => {
+    const widths = new Map(entries.map(({ target, contentRect }) => [target, contentRect.width]))
+    let rendered = false
+    observed.forEach((element, resized) => {
+      const width = widths.get(element)
+      rendered = width !== undefined && resized(width) || rendered
+    })
+    if (rendered) {
+      getObserver().disconnect()
+      requestAnimationFrame(() => observed.forEach(element => getObserver().observe(element)))
+    }
+  })
+}
+
 /**
  * Reactive controller that makes a field responsive.
  *
@@ -17,30 +41,33 @@ export class LayoutController implements ReactiveController {
 
   private host: Field<LayoutFieldDefinition, any>
   private size: string | undefined
-  private resizeObserver: ResizeObserver
   private element: HTMLElement | undefined
 
   constructor(host: Field<LayoutFieldDefinition, any>, element?: HTMLElement) {
     this.host = host
     this.element = element
-    this.resizeObserver = new ResizeObserver(entries => {
-      const width = entries[entries.length - 1].contentRect.width
-      if (this.size === undefined) {
-        this.resize(width)
-      } else {
-        // The new layout may change the size again, which the observer reports as an error within the same frame
-        requestAnimationFrame(() => this.resize(width))
-      }
-    });
     this.updateLayout(host.definition?.layout)
   }
 
   hostConnected() {
-    this.resizeObserver.observe(this.element || this.host)
+    const element = this.element || this.host
+    observed.set(this.resized, element)
+    getObserver().observe(element)
   }
 
   hostDisconnected() {
-    this.resizeObserver.disconnect()
+    observed.delete(this.resized)
+    getObserver().unobserve(this.element || this.host)
+  }
+
+  private readonly resized = (width: number): boolean => {
+    if (this.size === undefined) {
+      this.resize(width)
+      return true
+    }
+    // For the same reason other changes have to wait
+    requestAnimationFrame(() => this.resize(width))
+    return false
   }
 
   hostUpdate() {

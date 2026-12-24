@@ -17,11 +17,11 @@ export class ImageField extends LabeledField<ImageFieldDefinition, string> {
 
   renderField() {
     if (this.definition) {
-      const { align, width, alt, label } = this.definition
+      const { align, width, height, alt, label } = this.definition
       const url = (typeof this.value == "string" && this.value) || this.definition.url
       const failed = !url || this.failedUrl === url
       const text = alt ?? (typeof label == "string" ? label : "")
-      return html`<div class="if" style="text-align:${align || "left"}"><img src=${failed ? PLACEHOLDER : url} alt=${text} title=${ifDefined(text || undefined)} style="width:${failed ? "100px" : width || "auto"}" @error=${() => this.failedUrl = url}></div>`
+      return html`<div class="if" style="text-align:${align || "left"}"><img src=${failed ? PLACEHOLDER : url} alt=${text} title=${ifDefined(text || undefined)} style="width:${failed ? "100px" : width || "auto"};${height && !failed ? `height:${height}` : ""}" @error=${() => this.failedUrl = url}></div>`
     }
   }
 }

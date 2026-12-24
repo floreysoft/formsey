@@ -1,8 +1,8 @@
 import { DataPage, DataQuery, FormDefinition, registerDataSource } from "@formsey/core";
-import { expect, waitUntil } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import "../index";
 import type { TableField } from "../index";
-import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, press, query, record, settled, type, waitUntil } from "./helpers";
 import { selectionFits } from "../records";
 
 const NAMES = Array.from({ length: 60 }, (_, i) => ({ id: "f" + i, name: "File " + i, owner: i % 2 ? "Ada" : "Charles", day: i < 5 ? "Today" : "Earlier" }))

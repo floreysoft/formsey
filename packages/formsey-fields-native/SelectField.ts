@@ -2,7 +2,7 @@ import { createField, customField, DataPage, DataQuery, FieldChangeEvent, getDat
 import { html, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { optionLabel, optionValue, popupStyle } from './helpers';
+import { optionLabel, optionValue, popupStyle, Typeahead } from './helpers';
 import './ListField';
 import type { ListField } from './ListField';
 import { OptionSource } from './OptionSource';
@@ -12,8 +12,9 @@ export const ICON_EXPAND = html`<svg class="chevron" viewBox="0 0 16 16" aria-hi
 
 /**
  * `<formsey-select>`, field type `select`: A dropdown: a button showing the
- * selected option that opens the list of options. With a `source` the options are
- * loaded from the server when the list is opened for the first time.
+ * selected option that opens the list of options. While it is closed the first
+ * letters of an option select it. With a `source` the options are loaded from the
+ * server when the list is opened for the first time.
  */
 @customField("formsey-select")
 export class SelectField extends LabeledField<ListFieldDefinition, string> {
@@ -33,6 +34,8 @@ export class SelectField extends LabeledField<ListFieldDefinition, string> {
       matchWidth: true
     })
   }
+
+  private readonly typeahead = new Typeahead()
 
   /** Knows the labels of the selected options. */
   private readonly source = new OptionSource(this)
@@ -113,7 +116,7 @@ export class SelectField extends LabeledField<ListFieldDefinition, string> {
     const text = loading ? translate("formsey.records.loading") : selected ? optionLabel(selected) : this.value ?? ""
     const popupId = this.elementId + "-popup"
     return html`<button type="button" class="left trigger" id=${this.controlId} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? "true" : "false"} aria-controls=${ifDefined(this.open ? popupId : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} ?disabled=${this.locked} ?autofocus=${this.definition.autofocus} @click=${this.toggle} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${loading ? html`<span class="spinner"></span>` : resolveIcon(selected?.icon)}<span class="text">${text}</span>${ICON_EXPAND}</button>
-    ${this.open ? html`<div class="popup" id=${popupId} popover="manual" style=${popupStyle()}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "list", ariaLabel: typeof this.definition.label == "string" ? this.definition.label : this.accessibleName, options: this.options, ...this.definition.source ? { source: this.loadOptions, parameters: this.definition.parameters } : {}, hideCheckmark: this.definition.hideCheckmark, searchThreshold: this.definition.searchThreshold ?? this.searchThreshold } as ListFieldDefinition, value: this.value, parentPath: this.path(), changeHandler: this.selected })}</div>` : undefined}`
+    ${this.open ? html`<div class="popup" id=${popupId} popover="manual" style=${popupStyle()}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "list", ariaLabel: typeof this.definition.label == "string" ? this.definition.label : this.definition.ariaLabel || this.accessibleName, options: this.options, ...this.definition.source ? { source: this.loadOptions, parameters: this.definition.parameters } : {}, hideCheckmark: this.definition.hideCheckmark, searchThreshold: this.definition.searchThreshold ?? this.searchThreshold } as ListFieldDefinition, value: this.value, parentPath: this.path(), changeHandler: this.selected })}</div>` : undefined}`
   }
 
   protected get requiredMessage() {
@@ -144,9 +147,21 @@ export class SelectField extends LabeledField<ListFieldDefinition, string> {
   }
 
   private keyDown(e: KeyboardEvent) {
-    if (!this.open && (e.key == "ArrowDown" || e.key == "ArrowUp")) {
+    if (this.open) return
+    if (e.key == "ArrowDown" || e.key == "ArrowUp") {
       e.preventDefault()
       this.toggle(e)
+      return
+    }
+    const { options } = this
+    const index = options.length ? this.typeahead.find(e, options, options.findIndex(option => optionValue(option) === this.value)) : undefined
+    if (index !== undefined) {
+      e.preventDefault()
+      e.stopPropagation()
+      const value = options[index] && optionValue(options[index])
+      if (value !== undefined && value !== this.value) {
+        this.commit(value)
+      }
     }
   }
 

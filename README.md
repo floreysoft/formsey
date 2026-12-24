@@ -84,6 +84,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-input-height` | `2em` | Height of inputs and buttons |
 | `--formsey-input-padding` | `--formsey-space-narrow` | Space within inputs, dropdowns and their options |
 | `--formsey-input-font` | the one of the form | Text in inputs and dropdowns |
+| `--formsey-button-padding` | `--formsey-space-narrow` | Space within buttons with a text and tabs |
 | `--formsey-border-radius` | `3px` | Corners |
 | `--formsey-border-focus` | `--formsey-accent-color` | Border of the focused control |
 | `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
@@ -101,6 +102,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-help-text-padding` | `--formsey-space-narrow` | Space around help texts |
 | `--formsey-help-text-order` | `0` | `-1` shows the help text above the control |
 | `--formsey-checkbox-size` | `1.5em` | Checkboxes and radio buttons |
+| `--formsey-checkbox-border` | `--formsey-border` | Color of the border of checkboxes and radio buttons |
 | `--formsey-template-background` | `--formsey-shade` | Background of `templateText` |
 
 ## Packages
@@ -225,10 +227,17 @@ form.setCustomValidity(new InvalidErrors([["email", new InvalidError("This addre
 
 ### Languages
 
-The texts of Formsey itself are available in English and German and follow the
-`lang` attribute of the page. `setLanguage("de")` selects a language,
-`registerMessages(locale, messages)` adds one (see
+The texts of Formsey itself are available in English, German, Spanish, French and
+Portuguese. They follow the `lang` attribute of the page. `setLanguage("de")`
+selects a language, `registerMessages(locale, messages)` adds one (see
 [Messages.ts](packages/formsey-core/Messages.ts) for the keys).
+
+The errors of inputs are texts of the browser, in its own language. Messages with
+the names of `ValidityState` replace them:
+
+```js
+registerMessages("en", { formsey: { validity: { patternMismatch: "This is not a valid code" } } })
+```
 
 ### Libraries and the registry
 

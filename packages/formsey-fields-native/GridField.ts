@@ -20,7 +20,7 @@ export class GridField extends LabeledField<GridFieldDefinition, GridValue> {
     if (this.definition) {
       const { rows = [], columns = [] } = this.definition
       return html`<div class="gr" role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)}>
-        <div class="grt" style="grid-template-columns:repeat(${columns.length + 1},minmax(max-content,1fr))">
+        <div class="grt" style="grid-template-columns:repeat(${columns.length + 1},minmax(min-content,1fr))">
           <span></span>${columns.map(column => html`<span class="grc" aria-hidden="true">${optionLabel(column)}</span>`)}
           ${rows.map((row, index) => this.renderRow(row, index, columns))}
         </div>

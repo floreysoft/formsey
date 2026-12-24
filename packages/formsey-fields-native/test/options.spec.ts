@@ -1,9 +1,9 @@
 import type { DataPage, DataQuery, Form, Option } from "@formsey/core";
 import { registerDataSource } from "@formsey/core";
-import { aTimeout, expect, waitUntil } from "@open-wc/testing";
+import { aTimeout, expect } from "@open-wc/testing";
 import "@formsey/fields-native";
 import type { ComboboxField, ListField, SelectField } from "../index";
-import { accessible, createForm, find, press, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, press, query, record, settled, type, waitUntil } from "./helpers";
 
 const ACCOUNTS: Option[] = [{ label: "Ada", value: "a" }, { label: "Bob", value: "b" }, { label: "Cleo", value: "c" }]
 

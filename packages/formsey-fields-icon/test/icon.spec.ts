@@ -1,8 +1,8 @@
 import type { Form } from "@formsey/core";
 import { drawIcon, getIcon, getIcons, resolveIcon } from "@formsey/core";
 import "@formsey/fields-native";
-import { expect, fixture, html, waitUntil } from "@open-wc/testing";
-import { createForm, find, press, query, record, settled, type } from "../../formsey-fields-native/test/helpers";
+import { expect, fixture, html } from "@open-wc/testing";
+import { createForm, find, press, query, record, settled, type, waitUntil } from "../../formsey-fields-native/test/helpers";
 import type { IconField } from "../IconField";
 import "../IconField";
 import { IconLibrary } from "../IconLibrary";
@@ -20,7 +20,7 @@ const active = (form: Form) => document.activeElement?.shadowRoot?.activeElement
 async function openIcons(definition: any = {}, value?: any) {
   const form = await createForm([{ type: "icon", name: "icon", label: "Icon", ...definition }], value)
   trigger(form).click()
-  await waitUntil(() => find<IconField>(form, "icon").querySelector(".icons"), "icons", { timeout: 4000 })
+  await waitUntil(() => find<IconField>(form, "icon").querySelector(".icons"), "icons")
   await settled(form)
   return form
 }

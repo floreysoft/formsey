@@ -79,6 +79,7 @@ export default {
     })
   ],
   testFramework: {
-    config: { timeout: 5000 }
+    // Several files run at the same time, so that a test can take much longer than on its own
+    config: { timeout: 30000 }
   }
 };

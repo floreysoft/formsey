@@ -1,6 +1,6 @@
 import { expect } from "@open-wc/testing";
 import "../index";
-import { accessible, createForm, find, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, query, record, settled, type, waitUntil } from "./helpers";
 
 const picture = (color: string) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="${color}"/></svg>`)
 
@@ -36,6 +36,39 @@ describe("fixed texts, descriptions and warnings", () => {
     await settled(form)
     expect(query<HTMLImageElement>(form, "i", "img").src).to.equal(picture("blue"))
     expect(form.value).to.deep.equal({ i: picture("blue") })
+  })
+
+  it("image fills an area", async () => {
+    const form = await createForm([{ type: "image", name: "i", url: picture("red"), alt: "Background", width: "100%", height: "20px" }])
+    const image = query<HTMLImageElement>(form, "i", "img")
+    await image.decode()
+    expect(image.getBoundingClientRect().height).to.equal(20)
+    expect(image.getBoundingClientRect().width).to.be.greaterThan(100)
+    expect(getComputedStyle(image).objectFit).to.equal("cover")
+  })
+
+  it("images are in a single row if there is a column for each", async () => {
+    const images = Array.from({ length: 19 }, (_, i) => ({ src: picture("red"), value: "" + (i + 1) }))
+    const form = await createForm([{ type: "images", name: "i", images, columnWidth: 26, maxColumns: 19 }])
+    form.style.cssText = "display:block;width:510px"
+    await Promise.all([...find(form, "i").querySelectorAll("img")].map(image => image.decode()))
+    await waitUntil(() => query(form, "i", ".ifi").style.columnCount == "19", "columns for this width")
+    expect(new Set([...find(form, "i").querySelectorAll(".ic")].map(image => image.getBoundingClientRect().top)).size).to.equal(1)
+  })
+
+  it("the help text of a checkbox without a label is below", async () => {
+    const form = await createForm([{ type: "checkbox", name: "c", controlLabel: "Send", helpText: "To everybody" }, { type: "checkbox", name: "l", label: "Send", helpText: "To everybody" }])
+    form.style.setProperty("--formsey-help-text-order", "-1")
+    const isBelow = (name: string) => query(form, name, ".lfht").getBoundingClientRect().top > query(form, name, ".cm").getBoundingClientRect().top
+    expect(isBelow("c")).to.be.true
+    expect(isBelow("l")).to.be.false
+  })
+
+  it("buttons with a text have their own padding", async () => {
+    const form = await createForm([{ type: "button", name: "t", text: "Send" }, { type: "button", name: "i", icon: "Plus" }])
+    form.style.setProperty("--formsey-button-padding", "2px 13px")
+    expect(getComputedStyle(query(form, "t", "button")).paddingLeft).to.equal("13px")
+    expect(getComputedStyle(query(form, "i", "button")).paddingLeft).to.equal("8px")
   })
 
   it("options have descriptions and icons", async () => {

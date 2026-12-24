@@ -1,8 +1,19 @@
-import { createField, customField, DEFAULT_BREAKPOINTS, Field, getLibrary, ResponsivePanelFieldDefinition, SplitPanelDefinition, TabsFieldDefinition } from '@formsey/core';
+import { createField, customField, Field, getLibrary, LayoutController, ResponsivePanelFieldDefinition, SplitPanelDefinition, TabsFieldDefinition } from '@formsey/core';
 import { state } from "lit/decorators.js";
 import './PanelField';
 import './SplitPanelField';
 import './TabsField';
+
+/** Tells the size to the panel, which has no layouts to choose from. */
+class PanelController extends LayoutController {
+  constructor(host: Field<ResponsivePanelFieldDefinition, any>, private readonly changed: (size: string) => void) {
+    super(host)
+  }
+
+  protected sizeChanged(_host: Field<any, any>, size: string) {
+    this.changed(size)
+  }
+}
 
 /**
  * `<formsey-responsive-panel>`, field type `responsivePanel`: Shows two panels
@@ -15,16 +26,9 @@ export class ResponsivePanelField extends Field<ResponsivePanelFieldDefinition, 
   @state()
   private layout: "split" | "tabs" = "split"
 
-  private readonly resizeObserver = new ResizeObserver(entries => this.layout = entries[0].contentRect.width < DEFAULT_BREAKPOINTS.s! ? "tabs" : "split")
-
-  connectedCallback() {
-    super.connectedCallback()
-    this.resizeObserver.observe(this)
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback()
-    this.resizeObserver.disconnect()
+  constructor() {
+    super()
+    this.addController(new PanelController(this, size => this.layout = size == "xs" || size == "s" ? "tabs" : "split"))
   }
 
   render() {

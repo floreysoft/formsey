@@ -294,17 +294,17 @@ export class Form extends Field<FieldDefinition, any> {
     if (this.library && !this.anonymous && isFormDefinition(this.definition) && !this.definition.name) {
       newValue = removeDeletedFields(this.library.components, this.definition, newValue)
     }
-    this.setOwnValue(newValue)
+    this.setOwnValue(newValue, true)
   }
 
-  private setOwnValue(value: any) {
-    this.value = this._ownValue = this.root ? this.withoutHidden(value) : value
+  private setOwnValue(value: any, entered = false) {
+    this.value = this._ownValue = this.root ? this.withoutHidden(value, entered) : value
   }
 
   /** The value without the entries of fields that are hidden by a rule. */
-  private withoutHidden(value: any): any {
+  private withoutHidden(value: any, entered = false): any {
     const definition = this.anonymous && this.definition?.name ? { ...this.definition, name: undefined } : this.definition
-    return definition ? this._hiddenValues.apply(definition, value, this.library || getDefaultLibrary(), this.context?.scopes, this.parentPath) : value
+    return definition ? this._hiddenValues.apply(definition, value, this.library || getDefaultLibrary(), this.context?.scopes, this.parentPath, entered) : value
   }
 
   /** Collects the invalid events of all fields of one validation run into a single event. */

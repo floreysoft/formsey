@@ -1,7 +1,7 @@
 import type { Form } from "@formsey/core";
-import { expect, waitUntil } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import "../index";
-import { accessible, createForm, find, OPTIONS, query, settled, type } from "./helpers";
+import { accessible, createForm, find, OPTIONS, query, settled, type, waitUntil } from "./helpers";
 
 describe("duration", () => {
   const inputs = (form: Form) => [...find(form, "d").querySelectorAll<HTMLInputElement>("input")]
@@ -170,15 +170,22 @@ describe("iframe", () => {
   it("embeds pages, but does not run scripts of an address", async () => {
     const form = await createForm([
       { type: "iframe", label: "Page", url: "about.html", width: "200", height: "50%", align: "right" },
-      { type: "iframe", label: "Script", url: "javascript:alert(1)" },
-      { type: "iframe", label: "Data", url: "data:text/html,x" }
+      { type: "iframe", label: "Script", url: "javascript:alert(1)" }
     ])
     const frames = [...form.querySelector("formsey-styled-form")!.shadowRoot!.querySelectorAll("iframe")]
-    expect(frames.length).to.equal(1)
+    expect(frames.map(frame => frame.title)).to.deep.equal(["Page"])
     expect(frames[0].src).to.equal(new URL("about.html", document.baseURI).href)
-    expect(frames[0].title).to.equal("Page")
     expect(frames[0].style.width).to.equal("200px")
     expect(frames[0].style.marginLeft).to.equal("auto")
+  })
+
+  it("shows data addresses", async () => {
+    const form = await createForm([])
+    // Not loaded while it is hidden: pages of another origin sometimes keep the test runner from finishing
+    form.style.display = "none"
+    form.definition = { type: "form", fields: [{ type: "iframe", label: "Data", url: "data:text/html,x" }] } as any
+    await settled(form)
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector("iframe")!.src).to.equal("data:text/html,x")
   })
 
   it("is as high as its content, if the browser may tell it", async () => {
@@ -187,6 +194,8 @@ describe("iframe", () => {
     const form = await createForm([{ type: "iframe", label: "Page", url: "about.html", height: "auto" }])
     const field = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<any>("formsey-iframe")!
     const frame = field.querySelector("iframe") as HTMLIFrameElement
+    // Does not wait until the page is painted
+    frame.loading = "eager"
     frame.src = url
     await waitUntil(() => frame.offsetHeight == 420, "height of the content")
     frame.contentDocument!.querySelector("div")!.style.height = "100px"
@@ -200,12 +209,13 @@ describe("iframe", () => {
     const frame = field.querySelector("iframe") as HTMLIFrameElement
     // A sandbox makes it a page of another server
     frame.setAttribute("sandbox", "")
+    frame.loading = "eager"
     let loaded = false
     // The first page can still be loading, that one is readable
     frame.addEventListener("load", () => loaded = frame.contentDocument === null)
     frame.src = "about.html?2"
-    await waitUntil(() => loaded, "page", { timeout: 8000 })
+    await waitUntil(() => loaded, "page")
     await settled(form)
     expect(frame.offsetHeight).to.equal(300)
-  }).timeout(10000)
+  })
 })

@@ -1,6 +1,6 @@
 import type { Field, FieldDefinition, Form, Settings } from "@formsey/core";
 import { getLibrary } from "@formsey/core";
-import { expect, fixture, html } from "@open-wc/testing";
+import { expect, fixture, html, waitUntil as waitFor } from "@open-wc/testing";
 import "chai-a11y-axe";
 
 export const OPTIONS = [{ label: "Red", value: "red" }, { label: "Green", value: "green" }, { label: "Blue", value: "blue" }]
@@ -18,6 +18,11 @@ export async function settled(form: Form) {
     await form.updateComplete
     await new Promise(resolve => setTimeout(resolve, 5))
   }
+}
+
+/** Waits for something that takes longer if the computer is busy, e.g. until a page or the icons are loaded. */
+export function waitUntil(condition: () => unknown, message?: string) {
+  return waitFor(condition as () => boolean, message, { timeout: 15000 })
 }
 
 export function find<T = Field<any, any>>(form: Form, path: string): T {

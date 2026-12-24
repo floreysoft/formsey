@@ -195,8 +195,11 @@ export const FORM_STYLES = css`
   }
 
   @media (hover: hover) {
-    .input:hover:not(:disabled), :is(formsey-select, formsey-icon) .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]), formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
+    .input:hover:not(:disabled), :is(formsey-select, formsey-icon) .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]) {
       border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-border, #80808099)));
+    }
+    formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
+      border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-checkbox-border, var(--formsey-border, #80808099))));
     }
   }
 
@@ -247,6 +250,9 @@ export const FORM_STYLES = css`
   }
   formsey-button button:active:not([disabled]) {
     transform: scale(0.98);
+  }
+  formsey-button button:has(>span:not(.spinner)), formsey-tabs>.container>.tabs>.tab {
+    padding: var(--formsey-button-padding, var(--formsey-space-narrow, 8px));
   }
   button.left {
     justify-content: flex-start;
@@ -546,9 +552,9 @@ export const FORM_STYLES = css`
 
   formsey-switch  .swl {
     display: grid;
-    grid-template-columns: max-content max-content;
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
-    height: var(--formsey-input-height, 2em);
+    min-height: var(--formsey-input-height, 2em);
   }
 
   formsey-switch .sw {
@@ -604,7 +610,7 @@ export const FORM_STYLES = css`
 
   /* Checkbox Field */
   .cfl {
-    height: var(--formsey-input-height, 2em);
+    min-height: var(--formsey-input-height, 2em);
     display: flex;
     align-items: center;
   }
@@ -620,7 +626,7 @@ export const FORM_STYLES = css`
     align-items: center;
     justify-content: center;
     border-radius: var(--formsey-border-radius, 4px);
-    border: 1px solid var(--formsey-border, #80808099);
+    border: 1px solid var(--formsey-checkbox-border, var(--formsey-border, #80808099));
     background-color: var(--formsey-shade, #80808040);
     transition: border-color 0.15s ease-out;
   }
@@ -693,7 +699,7 @@ export const FORM_STYLES = css`
     row-gap: var(--formsey-space-narrow, 8px);
   }
   .choices .cfl {
-    height: auto;
+    min-height: 0;
   }
   .choices label {
     display: flex;
@@ -828,8 +834,9 @@ export const FORM_STYLES = css`
     border-color: var(--formsey-accent-color, #1d4ed8);
   }
   formsey-option>button>.cm {
-    padding: var(--formsey-space-narrow, 8px);
+    padding: 0 var(--formsey-space-narrow, 8px);
     width: 1em;
+    flex-shrink: 0;
   }
 
   /* Popups of combobox, select and popup section are shown in the top layer */
@@ -1021,13 +1028,17 @@ export const FORM_STYLES = css`
     transform: rotate(180deg);
   }
 
+  /* As high as an input, or higher if the label needs several lines */
   formsey-option>button {
-    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+    padding: 2px var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+    height: auto;
+    min-height: var(--formsey-input-height, 2em);
+    white-space: normal;
+    text-align: start;
   }
   formsey-option .label {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   formsey-option .label b {
@@ -1378,6 +1389,10 @@ export const FORM_STYLES = css`
     opacity: var(--formsey-label-opacity, 0.8);
     order: -2;
   }
+  /* The marker follows the last word of a long label */
+  .lfl:has(>.lfr) {
+    display: block;
+  }
 
   .lfw.lfi.lfi>.lfl {
     color: var(--formsey-error-text-color, #b91c1c);
@@ -1444,6 +1459,10 @@ export const FORM_STYLES = css`
     transition: opacity 0.12s ease-out;
   }
 
+  /* Belongs to the text next to the box if there is no label */
+  formsey-checkbox>.lfw:not(:has(>.lfl))>.lfht {
+    order: 0;
+  }
   .lfw:focus-within .lfht {
     opacity: 1;
   }
@@ -1496,6 +1515,7 @@ export const FORM_STYLES = css`
   .if>img {
     max-width: 100%;
     height: auto;
+    object-fit: cover;
   }
 
   /* Images field */
@@ -1506,7 +1526,8 @@ export const FORM_STYLES = css`
 
 
   .ic {
-    display: inline-block;
+    display: flow-root;
+    break-inside: avoid;
     width: 100%;
     position: relative;
   }
@@ -1663,6 +1684,13 @@ export const FORM_STYLES = css`
   formsey-table .editing .row .cell {
     padding-top: .25em;
     padding-bottom: .25em;
+  }
+  /* On a narrow screen the table is scrolled: inputs have to show what is entered */
+  formsey-table .editing .row .cell.auto:has(.input, .trigger) {
+    min-width: 5em;
+  }
+  formsey-table .editing .row .cell.auto:has(>:is(formsey-string, formsey-text, formsey-select, formsey-combobox) :is(.input, .trigger)) {
+    min-width: 8em;
   }
   formsey-table .cell.center {
     justify-content: center;
@@ -2525,7 +2553,9 @@ export const FORM_STYLES = css`
   formsey-text .lfw {
     height: 100%;
   }
+  /* The height is the one of its rows */
   formsey-text .input {
+    height: auto;
     min-height: 3em;
     flex-grow: 1;
   }
@@ -2960,7 +2990,7 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   formsey-markdown em {
     font-weight: bolder;
   }
-  formsey-markdown strong {
+  formsey-markdown :is(strong, b) {
     font-weight: bold;
   }
   formsey-markdown p, formsey-markdown ul {

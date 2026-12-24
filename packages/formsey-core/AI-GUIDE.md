@@ -422,7 +422,7 @@ types display the value stored under their `name`, or their `default`.
 | `currencyFormat` | An amount | `currency` (`"EUR"`), `locale`, `currencyDisplay` |
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
 | `progress` | A bar, e.g. how many files have been copied. Without a value it shows that something is going on | `max`: value of a full bar, default `1`. `format`: text next to it, `"percent"` (default), `"count"` ("3 of 10") or `"none"`. `locale` |
-| `image` | A picture | `url`, `alt`, `width`, `align`. With a `name` the value of the form is the address, `url` is shown as long as there is none |
+| `image` | A picture | `url`, `alt`, `width`, `height` (with both the picture fills this area), `align`. With a `name` the value of the form is the address, `url` is shown as long as there is none |
 | `youtube` | A video | `url` (required), `width`, `align` |
 | `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
 | `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |

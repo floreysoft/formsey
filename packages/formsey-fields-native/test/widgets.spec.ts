@@ -1,7 +1,8 @@
-import { expect, waitUntil } from "@open-wc/testing";
+import { getMessages, registerMessages, setLanguage } from "@formsey/core";
+import { expect } from "@open-wc/testing";
 import "../index";
 import type { UploadField } from "../index";
-import { accessible, createForm, find, finishAnimations, OPTIONS, press, query, record, settled, type } from "./helpers";
+import { accessible, createForm, find, finishAnimations, OPTIONS, press, query, record, settled, type, waitUntil } from "./helpers";
 
 describe("choices", () => {
   it("checkboxes keep the order of the options", async () => {
@@ -17,13 +18,10 @@ describe("choices", () => {
   it("checkboxes accept another text", async () => {
     const form = await createForm([{ type: "checkboxes", name: "c", options: OPTIONS, other: true }], { c: ["red"] })
     const text = query(form, "c", ".other input:not([type=checkbox])")
-    expect(text.disabled).to.be.true
-    query(form, "c", ".other input[type=checkbox]").click()
-    await settled(form)
-    expect(text.disabled).to.be.false
     type(text, "Purple")
     expect(form.value.c).to.deep.equal(["red", "Purple"])
     await settled(form)
+    expect(query(form, "c", ".other input[type=checkbox]").checked, "selected by typing").to.be.true
     query(form, "c", ".other input[type=checkbox]").click()
     expect(form.value.c).to.deep.equal(["red"])
   })
@@ -38,10 +36,14 @@ describe("choices", () => {
     expect(form.value.c).to.equal("green")
     await settled(form)
     expect(text.value).to.equal("")
-    radios[3].click()
-    await settled(form)
     type(text, "Pink")
     expect(form.value.c).to.equal("Pink")
+    await settled(form)
+    expect(radios[3].checked, "selected by typing").to.be.true
+    for (const kind of ["multipleChoice", "checkboxes"]) {
+      const locked = await createForm([{ type: kind, name: "c", options: OPTIONS, other: true, readonly: true }])
+      expect(query(locked, "c", ".other input:not(.hid)").disabled, kind).to.be.true
+    }
   })
 
   it("select opens with the keyboard and takes the focus back", async () => {
@@ -71,6 +73,82 @@ describe("choices", () => {
     await settled(form)
     expect(find(form, "s").querySelector(".popup")).to.be.null
     expect(form.value.s).to.equal("green")
+  })
+
+  it("select and list find options by their first letters", async () => {
+    const options = ["Alpha", "Beta", "Brno", "Big Ben", "Gamma"].map(label => ({ label, value: label }))
+    const form = await createForm([{ type: "select", name: "s", label: "S", options }, { type: "list", name: "l", label: "L", options }], { s: "Alpha" })
+    const trigger = query(form, "s", "button.trigger")
+    const typed = async (key: string) => {
+      const event = press(trigger, key)
+      await settled(form)
+      return [form.value.s, event.defaultPrevented]
+    }
+    // The same letter goes on to the next one
+    for (const expected of ["Beta", "Brno", "Big Ben", "Beta"]) expect(await typed("b")).to.deep.equal([expected, true])
+    expect(await typed("Tab")).to.deep.equal(["Beta", false])
+    await new Promise(resolve => setTimeout(resolve, 1050))
+    expect(await typed(" "), "opens the list").to.deep.equal(["Beta", false])
+    // Without a pause, which would start another text
+    for (const key of ["b", "i", "g", " ", "b"]) press(trigger, key)
+    await settled(form)
+    expect(form.value.s).to.equal("Big Ben")
+    expect(await typed("x"), "there is none").to.deep.equal(["Big Ben", true])
+    expect(find(form, "s").querySelector(".popup")).to.be.null
+
+    const active = () => (form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement as HTMLElement)
+    form.focusField("l")
+    press(active(), "g")
+    expect(active().textContent).to.contain("Gamma")
+    expect(form.value.l, "only the focus moves").to.be.undefined
+  })
+
+  it("a popup closes when its field is scrolled out of view", async () => {
+    const form = await createForm([{ type: "select", name: "s", options: OPTIONS }])
+    const area = document.createElement("div")
+    area.style.cssText = "height:200px;overflow:auto"
+    form.replaceWith(area)
+    area.append(form)
+    form.style.cssText = "display:block;height:1000px"
+    await settled(form)
+    query(form, "s", "button.trigger").click()
+    await settled(form)
+    const popup = () => find(form, "s").querySelector(".popup")
+    const scroll = async (top: number) => {
+      area.scrollTop = top
+      area.dispatchEvent(new Event("scroll"))
+      await settled(form)
+    }
+    await scroll(5)
+    expect(popup()).to.exist
+    await scroll(300)
+    expect(popup()).to.be.null
+  })
+
+  it("a popup stays open when something else is scrolled", async () => {
+    const form = await createForm([{ type: "select", name: "s", options: OPTIONS }])
+    const other = document.createElement("div")
+    other.style.cssText = "position:fixed;top:400px;height:50px;overflow:auto"
+    form.after(other)
+    query(form, "s", "button.trigger").click()
+    await settled(form)
+    other.dispatchEvent(new Event("scroll"))
+    await settled(form)
+    expect(find(form, "s").querySelector(".popup")).to.exist
+    other.remove()
+  })
+
+  it("a popup closes when its column of a table is scrolled out of view", async () => {
+    const form = await createForm([{ type: "table", name: "t", fields: ["a", "b", "c", "d", "e"].map(name => ({ type: "select", name, label: name, options: OPTIONS })) }], { t: { data: [{}] } })
+    form.style.cssText = "display:block;width:300px"
+    await settled(form)
+    query(form, "t.data[0].a", "button.trigger").click()
+    await settled(form)
+    const popup = () => find(form, "t.data[0].a").querySelector(".popup")
+    expect(popup()).to.exist
+    const area = query(form, "t", ".results")
+    area.scrollLeft = area.scrollWidth
+    await waitUntil(() => !popup(), "closed")
   })
 
   it("combobox shows the label of its value and can be used with the keyboard", async () => {
@@ -296,6 +374,52 @@ describe("theme", () => {
     }
   })
 
+  it("texts show several lines, also if the height of inputs is set", async () => {
+    const form = await createForm([{ type: "text", name: "a" }], {}, "native", { fonts: { "--formsey-font": "16px/20px monospace" }, spacing: { "--formsey-input-height": "30px" } } as any)
+    expect(query(form, "a", "textarea").clientHeight).to.be.at.least(60)
+  })
+
+  it("shows long texts completely on narrow screens", async () => {
+    const long = "A long text that needs more than a single line on a phone"
+    const form = await createForm([
+      { type: "checkbox", name: "c", controlLabel: long }, { type: "switch", name: "s", controlLabel: long }, { type: "string", name: "r", label: long, required: true },
+      { type: "list", name: "l", options: [long].map(label => ({ label, value: "1" })) }, { type: "grid", name: "g", rows: [{ label: long, value: "r" }], columns: OPTIONS },
+      { type: "string", name: "after" }
+    ], {}, "native", { fonts: { "--formsey-font": "16px/20px monospace" }, spacing: { "--formsey-input-height": "30px" } } as any)
+    form.style.cssText = "display:block;width:300px"
+    await settled(form)
+    const fields = ["c", "s", "r", "l", "g", "after"].map(path => find(form, path).getBoundingClientRect())
+    for (const [path, selector] of [["c", ".cfl"], ["s", ".swl"], ["l", ".label"], ["g", ".grt"]]) {
+      const element = query(form, path, selector)
+      expect(element.offsetHeight, path).to.be.at.least(40)
+      expect(element.scrollWidth, path).to.be.at.most(300)
+    }
+    fields.slice(1).forEach((field, i) => expect(field.top, "nothing overlaps").to.be.at.least(fields[i].bottom))
+    // The marker is not next to the label, but behind its last word
+    const text = document.createRange()
+    text.selectNodeContents(query(form, "r", ".lfl"))
+    const marker = query(form, "r", ".lfr").getBoundingClientRect()
+    expect(marker.bottom).to.be.closeTo(query(form, "r", ".lfl").getBoundingClientRect().bottom, 12)
+    expect(marker.top).to.be.above([...text.getClientRects()][0].bottom - 1)
+  })
+
+  it("inputs of a table have a minimum width", async () => {
+    const field = (name: string, type: string) => ({ type, name, label: name })
+    const form = await createForm([{ type: "table", name: "t", fields: [field("a", "string"), field("b", "number"), field("c", "select"), field("d", "number"), field("e", "string")] }], { t: { data: [{}] } }, "native", { fonts: { "--formsey-font": "16px monospace" } } as any)
+    form.style.cssText = "display:block;width:300px"
+    await settled(form)
+    const widths = [...find(form, "t").querySelectorAll<HTMLElement>(".editing .row .cell.auto")].map(cell => cell.offsetWidth)
+    expect(widths.length).to.equal(5)
+    ;[128, 80, 128, 80, 128].forEach((width, i) => expect(widths[i]).to.be.at.least(width))
+    expect(query(form, "t", ".results").scrollWidth).to.be.above(300)
+  })
+
+  it("checkboxes and radio buttons can have a border of their own", async () => {
+    const form = await createForm([{ type: "checkbox", name: "a" }, { type: "multipleChoice", name: "b", options: OPTIONS }, { type: "string", name: "c" }], {}, "native", { colors: { light: { "--formsey-border": "rgb(1, 1, 1)", "--formsey-checkbox-border": "rgb(2, 2, 2)" } } } as any)
+    const colors = [["a", ".cm"], ["b", ".rb"], ["c", ".input"]].map(([path, selector]) => getComputedStyle(query(form, path, selector)).borderTopColor)
+    expect(colors).to.deep.equal(["rgb(2, 2, 2)", "rgb(2, 2, 2)", "rgb(1, 1, 1)"])
+  })
+
   it("can change the space, the focus, the marker and the help text of fields", async () => {
     const form = await createForm([{ type: "string", name: "a", label: "A", required: true, helpText: "Help" }, { type: "checkbox", name: "b" }, { type: "select", name: "c", options: ["x"] }], { b: true }, "native", {
       colors: { light: { "--formsey-border-focus": "rgb(1, 2, 3)", "--formsey-focus-shadow": "rgb(4, 5, 6) 0px 0px 2px 0px", "--formsey-label-color-focus": "rgb(7, 8, 9)", "--formsey-label-opacity": "0.5", "--formsey-help-text-opacity": "0.4" } },
@@ -486,6 +610,31 @@ describe("help texts", () => {
     expect(help.innerHTML.replace(/<!--.*?-->/g, "")).to.equal("See <a href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\">our <b>terms</b></a><a>no</a>text")
     expect((<any>window).hacked).to.be.undefined
     expect(form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector("formsey-title i")!.textContent).to.equal("x")
+  })
+
+  it("are still there if there is an error", async () => {
+    const form = await createForm([{ type: "string", name: "a", label: "A", required: true, helpText: "Two letters" }])
+    form.reportValidity()
+    await settled(form)
+    const input = query(form, "a", "input")
+    const texts = input.getAttribute("aria-describedby")!.split(" ").map(id => query(form, "a", "#" + id).textContent!.trim())
+    expect(texts).to.deep.equal([input.validationMessage, "Two letters"])
+    await accessible(form)
+  })
+
+  it("errors have the registered text instead of the one of the browser", async () => {
+    const before = getMessages("en")
+    setLanguage("en")
+    registerMessages("en", { formsey: { validity: { rangeOverflow: "Too much" } } })
+    try {
+      const form = await createForm([{ type: "number", name: "a", max: 3 }, { type: "number", name: "b", min: 3 }], { a: 5, b: 1 })
+      form.reportValidity()
+      await settled(form)
+      expect(query(form, "a", ".lfet").textContent!.trim()).to.equal("Too much")
+      expect(query(form, "b", ".lfet").textContent!.trim()).to.equal(query(form, "b", "input").validationMessage)
+    } finally {
+      registerMessages("en", before || {})
+    }
   })
 
   it("change with the definition", async () => {

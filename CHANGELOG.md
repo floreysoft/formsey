@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.3 (24 December 2026)
+
+- The built-in texts are also available in Spanish, French and Portuguese.
+- `markdown` shows the HTML element `b` in bold.
+- The values of a section hidden by a rule are not replaced by the defaults of its
+  fields anymore if the section is within another one.
+- `text` is as high as three lines again. The height of inputs also applied to it.
+- The help text is still shown if a field has an error.
+- The errors of inputs can be translated: `formsey.validity` in the registered
+  messages replaces the texts of the browser, which are in its own language.
+- `select` and `list` find an option by its first letters, like the lists of the
+  browser.
+- `multipleChoice` and `checkboxes`: the text for "Other" can be entered at once,
+  which selects "Other".
+- Long texts are not cut off anymore: next to checkboxes and switches, in the
+  options of lists, and the labels of `grid`. The marker of required fields
+  follows the last word of a label.
+- `table`: the inputs have a minimum width, the table is scrolled on narrow
+  screens.
+- A popup closes when its field is scrolled out of view, also within a table.
+- Forms within sections, tabs, panels and popups do not cause the error "ResizeObserver
+  loop" of the browser anymore when they are shown for the first time.
+- `iframe` shows `data:` addresses. They can't access the page of the form.
+- New variable `--formsey-checkbox-border` for the border of checkboxes and radio
+  buttons.
+- New variable `--formsey-button-padding` for buttons with a text and for tabs.
+- `image` has a `height`. The image fills the area.
+- `images` with a column for each image are shown in one row, not in two.
+- The help text of a checkbox without a label is always below the checkbox.
+
 ## 0.7.2 (23 December 2026)
 
 - First release published from GitHub. The packages are the same as in 0.7.1.

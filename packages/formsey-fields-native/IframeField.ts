@@ -59,12 +59,12 @@ export class IframeField extends LabeledField<IframeFieldDefinition, string> {
     this.contentHeight = height || undefined
   }
 
-  /** Only web pages: other addresses, e.g. `javascript:`, could run code in the page of the form. */
+  /** Only web pages, and `data:` that can't reach the page of the form: other addresses, e.g. `javascript:`, could run code in it. */
   protected pageUrl(url: string | undefined): string | undefined {
     if (url) {
       try {
         const { protocol, href } = new URL(url, document.baseURI)
-        return protocol == "https:" || protocol == "http:" ? href : undefined
+        return ["https:", "http:", "data:"].includes(protocol) ? href : undefined
       } catch {
         return undefined
       }

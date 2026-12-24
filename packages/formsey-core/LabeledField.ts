@@ -31,8 +31,10 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   protected readonly labelId = `${this.elementId}-label`
   /** Id of the control the label belongs to. */
   protected readonly controlId = `${this.elementId}-control`
-  /** Id of the help text or validation message. */
+  /** Id of the help text. */
   protected readonly footerId = `${this.elementId}-footer`
+  /** Id of the validation message. */
+  protected readonly errorId = `${this.elementId}-error`
 
   /** Id of the label, undefined if there is none. */
   protected get labelledBy(): string | undefined {
@@ -44,9 +46,9 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
     return this.definition?.label ? undefined : this.definition?.ariaLabel || (<any>this.definition)?.placeholder || this.definition?.name || undefined
   }
 
-  /** Id of the help text or validation message, undefined if there is none. */
+  /** Ids of the validation message and the help text, undefined if there is none. */
   protected get describedBy(): string | undefined {
-    return this.error?.validityMessage || this.definition?.helpText ? this.footerId : undefined
+    return [this.error?.validityMessage && this.errorId, this.definition?.helpText && this.footerId].filter(Boolean).join(" ") || undefined
   }
 
   protected get ariaInvalidState(): "true" | undefined {
@@ -93,13 +95,11 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
       html`<label class="lfl" id=${this.labelId} for=${this.controlId}>${label}</label>${this.renderField()}`
   }
 
-  /** Renders the validation message if the field is invalid, the help text otherwise. */
+  /** Renders the validation message if the field is invalid, and the help text: it may tell how to correct the error. */
   protected renderFooter(): TemplateResult | undefined {
     const message = this.error?.validityMessage
-    if (message) {
-      return html`<div class="lfet" id=${this.footerId} role="alert"><div>${message}</div></div>`
-    }
-    return this.definition?.helpText ? html`<div class="lfht" id=${this.footerId}><div>${renderHelpText(this.definition)}</div></div>` : undefined
+    const { helpText } = this.definition || {}
+    return message || helpText ? html`${message ? html`<div class="lfet" id=${this.errorId} role="alert"><div>${message}</div></div>` : undefined}${helpText ? html`<div class="lfht" id=${this.footerId}><div>${renderHelpText(this.definition!)}</div></div>` : undefined}` : undefined
   }
 
   /** Whether the value counts as missing for `required`. */

@@ -16,6 +16,28 @@ export function optionMatches(option: Option, query: string | undefined): boolea
   return !query || optionLabel(option).toLowerCase().includes(query.toLowerCase())
 }
 
+/** Finds options by the first letters of their labels while the user types, like the lists of the browser. */
+export class Typeahead {
+  private text = ""
+  private time = 0
+
+  /** The index of the option for a key, -1 if there is none, undefined if the key does not belong to a text. */
+  find({ key, ctrlKey, altKey, metaKey, timeStamp }: KeyboardEvent, options: Option[], current: number): number | undefined {
+    const text = timeStamp - this.time < 1000 ? this.text : ""
+    if ([...key].length != 1 || ctrlKey || altKey || metaKey || key == " " && !text) {
+      return undefined
+    }
+    this.time = timeStamp
+    this.text = text + key.toLowerCase()
+    // The same letter again goes on to the next option with it
+    const repeated = [...this.text].every(letter => letter == this.text[0])
+    const query = repeated ? this.text[0] : this.text
+    const start = Math.max(current + (repeated ? 1 : 0), 0)
+    const indexes = options.map((_, i) => (start + i) % options.length)
+    return indexes.find(i => optionLabel(options[i]).toLowerCase().startsWith(query)) ?? -1
+  }
+}
+
 /** Renders options in a listbox. Neighbouring options with the same `group` get a common heading. */
 export function renderOptions(options: Option[], id: string, render: (option: Option, index: number) => TemplateResult): TemplateResult[] {
   const groups: { name?: string, start: number, options: Option[] }[] = []

@@ -94,11 +94,12 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   confirmationMessage?: string
 }
 
-/** Displays an image. With a `name` the value of the form is the address, `url` is used as long as there is none. */
+/** Displays an image. With a `name` the value of the form is the address, `url` is used as long as there is none. With `width` and `height` the image fills this area, what does not fit is cut off. */
 export interface ImageFieldDefinition extends FieldDefinition {
   url?: string
   alt?: string
   width?: string
+  height?: string
   align?: string
 }
 

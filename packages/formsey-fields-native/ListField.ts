@@ -3,7 +3,7 @@ import { html, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './CheckboxField';
-import { optionLabel, optionValue, renderOptions } from './helpers';
+import { optionLabel, optionValue, renderOptions, Typeahead } from './helpers';
 import './OptionField';
 import type { OptionField } from './OptionField';
 import { OptionSource } from './OptionSource';
@@ -11,7 +11,7 @@ import './SearchField';
 
 /**
  * `<formsey-list>`, field type `list`: A list of options with keyboard
- * navigation, optional search box and multi selection. The value is the
+ * navigation, also by the first letters of an option, optional search box and multi selection. The value is the
  * selected value or, with `multiselect`, an array. `selectAll` selects all options
  * that match the search. With a `source` the options are loaded from the server.
  */
@@ -32,6 +32,7 @@ export class ListField extends LabeledField<ListFieldDefinition, string | string
   }
 
   private readonly source = new OptionSource(this)
+  private readonly typeahead = new Typeahead()
 
   /** The options that match the search. */
   private get matchingOptions(): Option[] {
@@ -134,8 +135,11 @@ export class ListField extends LabeledField<ListFieldDefinition, string | string
       case "End":
         next = options[options.length - 1]
         break;
-      default:
-        return;
+      default: {
+        const found = this.typeahead.find(e, this.matchingOptions, index)
+        if (found === undefined) return
+        next = options[found]
+      }
     }
     e.preventDefault()
     e.stopPropagation()

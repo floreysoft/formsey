@@ -9,7 +9,7 @@ import './StringField';
 /**
  * `<formsey-multiple-choice>`, field type `multipleChoice`: A group of radio
  * buttons. The value is the selected option value. With `other` the user can
- * enter a text instead.
+ * enter a text instead, which selects "Other".
  */
 @customField("formsey-multiple-choice")
 export class MultipleChoiceField extends LabeledField<CheckboxesFieldDefinition, string> {
@@ -37,7 +37,7 @@ export class MultipleChoiceField extends LabeledField<CheckboxesFieldDefinition,
       const otherSelected = !!other && (this.other || (!known && !!this.value))
       return html`<div role="radiogroup" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} class=${layout == "horizontal" ? "choices horizontal" : "choices"}>
         ${options.map((option, i) => html`<div>${this.renderRadio(optionLabel(option), !otherSelected && optionValue(option) === this.value, optionValue(option), e => this.select(e, optionValue(option)), option, i)}</div>`)}
-        ${other ? html`<div class="other">${this.renderRadio(translate("formsey.other"), otherSelected, "", e => this.selectOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked || !otherSelected } as StringFieldDefinition, value: otherSelected && !known ? this.value ?? "" : "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
+        ${other ? html`<div class="other">${this.renderRadio(translate("formsey.other"), otherSelected, "", e => this.selectOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked } as StringFieldDefinition, value: otherSelected && !known ? this.value ?? "" : "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
       </div>`;
     }
   }

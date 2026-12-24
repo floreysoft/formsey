@@ -40,7 +40,7 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
     return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} class=${layout == "horizontal" ? "choices horizontal" : "choices"}>
       ${selectAll && options.length > 1 ? checkbox(translate("formsey.selectAll"), selected == options.length, e => this.toggleAll(e), selected > 0 && selected < options.length) : undefined}
       ${options.map(option => checkbox(optionLabel(option), this.values.includes(optionValue(option)), e => this.toggle(e, optionValue(option)), false, option))}
-      ${other ? html`<div class="other">${checkbox(translate("formsey.other"), otherSelected, e => this.toggleOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked || !otherSelected } as StringFieldDefinition, value: extras[0] ?? "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
+      ${other ? html`<div class="other">${checkbox(translate("formsey.other"), otherSelected, e => this.toggleOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked } as StringFieldDefinition, value: extras[0] ?? "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
     </div>`;
   }
 

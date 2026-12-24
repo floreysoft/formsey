@@ -1,6 +1,6 @@
 {
   "name": "@formsey/fields-native",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Formsey fields built on plain HTML controls",
   "license": "MIT",
   "keywords": [
@@ -49,7 +49,7 @@
   "dependencies": {
     "@floreysoft/splitter": "^0.6.0",
     "@floreysoft/theme": "^0.6.0",
-    "@formsey/core": "^0.7.2",
+    "@formsey/core": "^0.7.3",
     "lit": "^3.3.3"
   },
   "publishConfig": {

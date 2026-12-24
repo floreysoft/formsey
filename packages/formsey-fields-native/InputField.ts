@@ -1,4 +1,4 @@
-import { InputFieldDefinition, LabeledField } from '@formsey/core';
+import { InputFieldDefinition, LabeledField, translate } from '@formsey/core';
 import { html, nothing, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -71,7 +71,10 @@ export class InputField<T extends InputFieldDefinition, V> extends LabeledField<
     this.input?.focus()
   }
 
-  /** Relies on the validation of the browser. Disabled and readonly controls are always valid. */
+  /**
+   * Relies on the validation of the browser. Disabled and readonly controls are always valid. The messages are those of
+   * the browser, unless there are texts for them, e.g. `formsey.validity.patternMismatch`.
+   */
   validate(report: boolean) {
     const input = this.input
     if (!input || !input.willValidate || input.validity.valid) {
@@ -83,7 +86,9 @@ export class InputField<T extends InputFieldDefinition, V> extends LabeledField<
         validityState[key] = true
       }
     }
-    this.fail(input.validationMessage, validityState)
+    const path = "formsey.validity." + (validityState.badInput ? "badInput" : Object.keys(validityState)[0])
+    const message = translate(path)
+    this.fail(message == path ? input.validationMessage : message, validityState)
     return false
   }
 
