@@ -98,22 +98,26 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
 
   protected async removeEntry(e: Event, index: number) {
     e.stopPropagation()
-    const top = this.entryElements[index].getBoundingClientRect().top
-    const bottom = this.entryElements[index].getBoundingClientRect().bottom
+    const { height } = this.entryElements[index].getBoundingClientRect()
+    // The fields of the next entry. It loses its separator if it becomes the first one
+    const fields = this.entryElements[index + 1]?.lastElementChild
+    const position = () => fields ? fields.getBoundingClientRect().top - this.list!.getBoundingClientRect().top : 0
+    const before = position()
     this.keys.splice(index, 1)
     // The entries behind it get other paths
     this.dropErrors(this.path())
     this.dropHidden(this.path())
     this.commit(this.stored(this.entries.filter((entry, i) => i != index)))
     await this.updateComplete
+    const moved = before - position()
     const buttons = this.renderRoot.querySelectorAll<HTMLElement>(":scope>section>.lfw>div>.form>.fs-remove-wrapper>button");
     (buttons[Math.min(index, buttons.length - 1)] || this.renderRoot.querySelector<HTMLElement>(":scope>section>.lfw>.fs-add"))?.focus()
     // The entries below close the gap
     const next = this.entryElements[index]
     if (next) {
-      transition(next, [{ paddingTop: `calc(${getComputedStyle(next).paddingTop} + ${bottom - top}px)` }, {}])
+      transition(next, [{ paddingTop: `calc(${getComputedStyle(next).paddingTop} + ${moved}px)` }, {}])
     } else if (this.list) {
-      transition(this.list, [{ paddingBottom: `${bottom - top}px` }, {}])
+      transition(this.list, [{ paddingBottom: `${height}px` }, {}])
     }
   }
 

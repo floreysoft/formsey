@@ -70,6 +70,35 @@ describe("<formsey-form>", () => {
     expect(seen).to.deep.equal([])
   })
 
+  it("ignores the events of components in templates that have no name", async () => {
+    const own = { type: "template", default: html`<div class="own"></div>` }
+    for (const field of [own, { type: "form", fields: [own] }]) {
+      const form = await fixture<Form>(html`<formsey-form .definition=${{ type: "form", fields: [{ type: "string", name: "a" }, field] }} .value=${{ a: "x" }}></formsey-form>`)
+      await aTimeout(50)
+      const seen: string[] = [], component = form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector(".own")!
+      for (const type of ["input", "change"]) {
+        form.addEventListener(type, e => seen.push(e.type))
+        component.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail: { value: 5 } }))
+        component.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }))
+      }
+      expect(form.value).to.deep.equal({ a: "x" })
+      expect(seen).to.deep.equal([])
+    }
+  })
+
+  it("takes over the value of a field without a name", async () => {
+    const list = await fixture<Form>(html`<formsey-form anonymous .definition=${{ type: "repeatingSection", fields: [{ type: "string", name: "a" }] }} .value=${[{ a: "1" }, { a: "2" }]}></formsey-form>`)
+    await aTimeout(50)
+    list.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<HTMLElement>(".fs-remove")!.click()
+    expect(list.value).to.deep.equal([{ a: "2" }])
+    const text = await fixture<Form>(html`<formsey-form .definition=${{ type: "string" }}></formsey-form>`)
+    await aTimeout(50)
+    const input = inputs(text)[0]
+    input.value = "x"
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+    expect(text.value).to.equal("x")
+  })
+
   it("renders all fields of the definition, including nested forms", async () => {
     const form = await createForm()
     expect(inputs(form).length).to.equal(3)

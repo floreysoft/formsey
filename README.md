@@ -91,7 +91,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
 | `--formsey-error-text-color` | `#b91c1c` | Label, border and message of a field with an error |
 | `--formsey-error-background` | a light tint of the error color | Lies over the background of a control with an error |
-| `--formsey-success-color`, `--formsey-warning-color`, `--formsey-confirm-color` | `#15803d`, `#b45309`, `#b91c1c` | The `theme` `success`, `warning` and `danger` of texts, bars and rows, the last two also of buttons. The red of bars and rows is mixed with a bit of the color of the text, unless you set the variable |
+| `--formsey-success-color`, `--formsey-warning-color`, `--formsey-confirm-color` | `#15803d`, `#b45309`, `#b91c1c` | The `theme` `success`, `warning` and `danger` of texts, bars and rows, the last two also of buttons. The red of bars and rows is mixed with a bit of the color of the text, unless you set the variable. In dark forms the color of a `link` with a `theme` is always mixed with the one of the text |
 | `--formsey-focus-shadow` | an inner line in the color of the focus | Shadow of the focused input, `none` switches it off |
 | `--formsey-label-padding` | `--formsey-space-narrow` | Space around labels |
 | `--formsey-label-font`, `--formsey-label-color` | those of the form | Labels |
@@ -107,7 +107,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-checkbox-border` | `--formsey-border` | Color of the border of checkboxes and radio buttons |
 | `--formsey-template-background` | `--formsey-shade` | Background of `templateText` |
 | `--formsey-table-border`, `--formsey-table-line` | `1px solid` in the color of borders | Borders around a `table` and between its rows, `none` for a table without lines |
-| `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table` |
+| `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table`. The background lies above the one of the form. The font is the one of the texts, a relative size like `.9em` refers to the default size of the header |
 | `--formsey-table-cell-padding`, `--formsey-table-row-gap` | `--formsey-input-padding`, `.5em` | Space within the cells of a `table`, and between rows with inputs |
 
 ## Packages
@@ -153,7 +153,7 @@ Field types of the native library:
 
 - Input: `string`, `text`, `email`, `password`, `phone`, `url`, `search`, `number`, `range`, `date`, `time`, `datetime`, `month`, `week`, `duration`, `timer`, `color`, `upload`, `hidden`
 - Choice: `checkbox`, `switch`, `checkboxes`, `multipleChoice`, `list`, `select`, `combobox`, `toggle`, `images`, `locale`, `timezone`, `currency`, `numberUnit`, `scale`, `grid`, `tree`, `picker`
-- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `progress`, `image`, `youtube`, `iframe`, `template`, `button`
+- Display: `title`, `label`, `numberFormat`, `currencyFormat`, `dateFormat`, `progress`, `image`, `youtube`, `iframe`, `template`, `button`, `link`
 - Containers: `form`, `panel`, `optionalSection`, `repeatingSection`, `selectableSection`, `tabs`, `pages`, `popupSection`, `dialogSection`, `responsivePanel`, `horizontalSplitPanel`, `verticalSplitPanel`, `table`
 - Extended: `markdown`, `sourceCode`, `templateText`, `signature`
 - Compound: `name`, `address`

@@ -177,6 +177,33 @@ describe("sections", () => {
     expect(texts()).to.deep.equal([undefined, "or"])
   })
 
+  it("nothing jumps when an entry of a repeating section is removed", async () => {
+    const animate = Element.prototype.animate
+    // Stops at the beginning
+    Element.prototype.animate = function (...options) {
+      const animation = animate.apply(this, options)
+      animation.pause()
+      return animation
+    }
+    try {
+      for (const separator of [undefined, "or"]) {
+        for (const index of [0, 1]) {
+          const form = await createForm([{ type: "repeatingSection", name: "x", separator, fields: [{ type: "string", name: "a", label: "A" }] }], { x: [{ a: "1" }, { a: "2" }, { a: "3" }] })
+          const inputs = () => [...find(form, "x").querySelectorAll("input")]
+          const position = (input: Element) => input.getBoundingClientRect().top - form.getBoundingClientRect().top
+          const last = inputs()[2], before = position(last)
+          find(form, "x").querySelectorAll<HTMLElement>(".fs-remove")[index].click()
+          await settled(form)
+          expect(inputs().length).to.equal(2)
+          expect(inputs()[1]).to.equal(last)
+          expect(position(last), `${separator}, entry ${index}`).to.be.closeTo(before, 0.5)
+        }
+      }
+    } finally {
+      Element.prototype.animate = animate
+    }
+  })
+
   it("repeating section changes the order by drag and drop", async () => {
     // The last entry is higher than the others
     const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", fields: [{ type: "text", name: "a", label: "A" }] }], { x: ["1", "2", "3"].map(a => ({ a })) })

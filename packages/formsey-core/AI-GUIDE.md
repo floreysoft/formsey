@@ -453,6 +453,9 @@ Choosing one fires a click event with `<name of the button>.<name of the item>`,
 shown. `{ "separator": true }` is a line. `checked` is not changed by Formsey. `confirm` does
 not apply to menus. `rowActions` of a `table` and `itemActions` of a `tree` cannot have a menu.
 
+A `link` can be a field, also in a `table`, the `trigger` of a `popupSection` or `dialogSection`, and one of the
+`actions` of a `table`. `rowActions`, `itemActions` and the `actions` of a `dialogSection` or `picker` are always buttons.
+
 ```json
 {
   "definition": { "type": "form", "fields": [

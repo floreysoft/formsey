@@ -1,5 +1,6 @@
 import { getMessages, registerMessages, setLanguage } from "@formsey/core";
 import { aTimeout, expect } from "@open-wc/testing";
+import { sendKeys } from "@web/test-runner-commands";
 import "../index";
 import type { UploadField } from "../index";
 import { accessible, createForm, find, finishAnimations, OPTIONS, press, query, record, settled, type, waitUntil } from "./helpers";
@@ -394,7 +395,7 @@ describe("links", () => {
     expect(link.offsetWidth).to.be.below(200)
     expect(link.getBoundingClientRect().left).to.be.closeTo(find(form, "more").getBoundingClientRect().left, 1)
     const { backgroundColor, borderTopWidth, paddingLeft, color } = getComputedStyle(link)
-    expect([backgroundColor, borderTopWidth, paddingLeft, color]).to.deep.equal(["rgba(0, 0, 0, 0)", "0px", "0px", "rgb(29, 78, 216)"])
+    expect([backgroundColor, borderTopWidth, paddingLeft, color]).to.deep.equal(["rgba(0, 0, 0, 0)", "0px", "4px", "rgb(29, 78, 216)"])
     expect(getComputedStyle(link.querySelector("span")!).textDecorationLine).to.equal("underline")
     await accessible(form)
   })
@@ -446,9 +447,136 @@ describe("links", () => {
     await settled(form)
     expect(query(form, "p", ".popup")).to.exist
   })
+
+  it("show the whole outline when they have the focus", async () => {
+    const fields = [{ type: "link", name: "a", text: "Settings" }, { type: "link", name: "b", text: "A long text that needs more than a single line", align: "right" }, { type: "string", name: "c" }]
+    for (const layout of [undefined, { xs: { formatter: "flex", direction: "horizontal", horizontal: "left" } }]) {
+      const form = await createForm([{ type: "form", fields, layout }])
+      form.style.cssText = "display:block;width:200px"
+      await settled(form)
+      for (const name of ["a", "b"]) {
+        const link = query(form, name, "button")
+        await sendKeys({ press: "Tab" })
+        link.focus()
+        expect(link.matches(":focus-visible"), name).to.be.true
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(link), width = parseFloat(outlineWidth), outside = width + parseFloat(outlineOffset)
+        expect([outlineStyle, width]).to.deep.equal(["solid", 2])
+        const box = link.getBoundingClientRect(), wrapper = link.closest(".lfw")!, room = wrapper.getBoundingClientRect()
+        expect(getComputedStyle(wrapper).overflowX, "cuts off what is outside").to.equal("hidden")
+        expect(Math.min(box.left - room.left, box.top - room.top, room.right - box.right, room.bottom - box.bottom), name).to.be.at.least(outside - 0.1)
+        const text = link.querySelector("span")!.getBoundingClientRect()
+        expect(text.left - box.left + outside, "the outline does not lie on the text").to.be.at.least(width)
+      }
+    }
+  })
+
+  it("do not move the others when they ask for a second click", async () => {
+    for (const layout of [undefined, { xs: { formatter: "flex", direction: "horizontal", horizontal: "left" } }]) {
+      const form = await createForm([{ type: "form", layout, fields: [{ type: "link", name: "clear", text: "Clear", confirm: "click" }, { type: "button", name: "next", text: "Next" }] }])
+      const place = () => { const { x, y } = query(form, "next", "button").getBoundingClientRect(); return [x, y] }
+      const [x, y] = place()
+      query(form, "clear", "button").click()
+      await settled(form)
+      // The width of the link is rounded
+      expect(place()[0]).to.be.closeTo(x, 1)
+      expect(place()[1]).to.be.closeTo(y, 1)
+      const hint = query(form, "clear", ".hint")
+      expect(hint.textContent, "for screen readers").to.not.equal("")
+      expect([hint.offsetWidth, hint.offsetHeight]).to.deep.equal([1, 1])
+    }
+  })
+
+  it("can be read in dark forms", async () => {
+    const form = await createForm([
+      { type: "link", name: "a", text: "Link" }, { type: "link", name: "d", text: "Danger", theme: "danger" }, { type: "link", name: "w", text: "Warning", theme: "warning" },
+      { type: "link", name: "c", text: "Clear", confirm: "click", theme: "warning" }
+    ], {}, "native", { mode: "dark", colors: { dark: { "--formsey-accent-color": "#d97706", "--formsey-color": "#e5e7eb", "--formsey-background": "#1f2226" } } } as any)
+    const color = (name: string) => getComputedStyle(query(form, name, "button")).color
+    const warning = color("c")
+    expect(warning).to.equal(color("w"))
+    query(form, "c", "button").click()
+    await settled(form)
+    finishAnimations(form)
+    expect(color("c"), "asks for the second click").to.equal(color("d"))
+    expect(color("c")).to.not.equal(warning)
+    await accessible(form)
+  })
+
+  it("need no type if the element is used directly", async () => {
+    for (const type of ["button", "link"]) {
+      const element = document.createElement("formsey-" + type) as any
+      element.definition = { text: "Delete", name: "x", confirm: true }
+      document.body.append(element)
+      try {
+        await waitUntil(() => element.querySelector("button"), type)
+        expect(element.querySelector("button").textContent).to.contain("Delete")
+        expect(element.querySelector("button").closest("formsey-button,formsey-link").localName).to.equal("formsey-" + type)
+      } finally {
+        element.remove()
+      }
+    }
+  })
 })
 
 describe("theme", () => {
+  describe("header of tables", () => {
+    const definition = {
+      type: "table", name: "t", mode: "readonly", selectable: true, multiselect: true, key: "id", search: true, height: "80px", fields: [{ type: "string", name: "a", label: "A" }, { type: "string", name: "b", label: "B" }],
+      layout: { xs: { formatter: "table", fixedColumns: 1, columns: [{ field: "a", visible: true, sortable: true }, { field: "b", visible: true }] } }
+    }
+    const create = (theme?: any) => createForm([definition], { t: { data: [{ id: 1, a: "x", b: "y" }, { id: 2, a: "x", b: "y" }], selections: [1] } }, "native", theme)
+    const size = (form: any, selector: string) => parseFloat(getComputedStyle(query(form, "t", selector)).fontSize)
+    const SORTABLE = ".head .fs-sort>span", PLAIN = ".head .cell>span"
+
+    it("the number of selected rows, the boxes and the icons keep their size", async () => {
+      const parts = [".count", ".head .mark", ".head .fs-search", ".head .fs-sort fs-icon"]
+      const sizes = (form: any) => parts.map(selector => [size(form, selector), query(form, "t", selector).offsetWidth, query(form, "t", selector).offsetHeight])
+      const form = await create(), before = sizes(form)
+      expect(size(form, ".count")).to.be.closeTo(size(form, SORTABLE) * 0.65, 0.1)
+      expect(sizes(await create({ fonts: { "--formsey-table-header-font": "bold 30px monospace" } }))).to.deep.equal(before)
+    })
+
+    it("a relative font size is the same in all columns", async () => {
+      const normal = size(await create(), PLAIN), form = await create({ fonts: { "--formsey-table-header-font": "600 .9em sans-serif" } })
+      expect(size(form, PLAIN)).to.be.closeTo(normal * 0.9, 0.05)
+      expect(size(form, SORTABLE)).to.be.closeTo(normal * 0.9, 0.05)
+    })
+
+    it("has the font of the form if that is set", async () => {
+      const form = await create({ fonts: { "--formsey-font": "400 17px monospace" } })
+      for (const selector of [SORTABLE, PLAIN]) {
+        const { fontSize, fontWeight, fontFamily } = getComputedStyle(query(form, "t", selector))
+        expect([fontSize, fontWeight, fontFamily], selector).to.deep.equal(["17px", "400", "monospace"])
+      }
+    })
+
+    it("always covers the rows below it", async () => {
+      for (const background of ["none", "rgba(255, 0, 0, 0.2)", undefined]) {
+        const form = await create({ colors: { light: { "--formsey-background": "rgb(250, 251, 252)", "--formsey-table-header-background": background } } })
+        for (const selector of [".head", ".head .fixed"]) {
+          const element = query(form, "t", selector), above = getComputedStyle(element, "::before")
+          expect(getComputedStyle(element).backgroundColor, selector).to.equal("rgb(250, 251, 252)")
+          expect(above.backgroundColor, selector).to.equal(background?.startsWith("rgba") ? background : "rgba(0, 0, 0, 0)")
+          expect(above.backgroundImage == "none", selector).to.equal(!!background)
+          // Also below its line
+          expect(parseFloat(above.height) + parseFloat(above.borderBottomWidth), selector).to.be.closeTo(element.getBoundingClientRect().height, 0.1)
+        }
+      }
+    })
+  })
+
+  it("tables without a border show an error as well", async () => {
+    for (const border of [undefined, "none", "0", "3px solid green"]) {
+      const form = await createForm([{ type: "table", name: "t", label: "T", required: true, addRows: true, fields: [{ type: "string", name: "a", label: "A" }] }], {}, "native", { spacing: { "--formsey-table-border": border } })
+      const results = query(form, "t", ".results"), size = () => [results.offsetHeight, results.clientHeight, getComputedStyle(results).borderTopWidth], before = size()
+      form.reportValidity()
+      await settled(form)
+      const { outlineWidth, outlineStyle, outlineColor, outlineOffset, borderTopColor } = getComputedStyle(results)
+      expect([outlineWidth, outlineStyle, outlineColor, outlineOffset, borderTopColor], border).to.deep.equal(["1px", "solid", "rgb(185, 28, 28)", "-1px", "rgb(185, 28, 28)"])
+      expect(size(), "nothing moves").to.deep.equal(before)
+    }
+  })
+
   it("tables can be without lines and with an own header", async () => {
     const definition = { type: "table", name: "t", mode: "edit", fields: [{ type: "string", name: "a", label: "A" }] }
     const read = async (theme?: any) => {

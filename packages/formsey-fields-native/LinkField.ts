@@ -7,6 +7,10 @@ import { ButtonField } from './ButtonField';
  */
 @customField("formsey-link")
 export class LinkField extends ButtonField {
+  protected get fieldType(): string {
+    return this.definition!.type || "link"
+  }
+
   protected get classes(): Record<string, boolean> {
     const { align = "left" } = this.definition! as LinkFieldDefinition
     return { ...super.classes, link: true, left: align == "left", right: align == "right" }

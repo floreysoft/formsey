@@ -33,6 +33,13 @@ describe("guide for AI agents", () => {
     expect([...used].filter(type => !types.includes(type))).to.deep.equal([])
   })
 
+  it("knows the same field types as the list in the README", async () => {
+    const readme = await (await fetch(new URL("../../../README.md", import.meta.url))).text()
+    const list = readme.split("Field types of the native library:")[1].split("###")[0]
+    // The README describes `icon` with its package
+    expect(types.filter(type => type != "icon" && !list.includes("`" + type + "`"))).to.deep.equal([])
+  })
+
   examples.forEach(({ definition, value }, i) => {
     it(`example ${i + 1} is rendered, valid and keeps its value`, async () => {
       const form = await fixture<Form>(html`<formsey-form .definition=${definition} .value=${value}></formsey-form>`)

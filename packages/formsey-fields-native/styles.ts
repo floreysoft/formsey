@@ -309,7 +309,8 @@ export const FORM_STYLES = css`
     text-align: end;
   }
   formsey-link>.lfw>button.link.link {
-    padding: 0;
+    /* Room for the outline, the fields around it cut off what is outside */
+    padding: 3px 4px;
     border: none;
     border-radius: 0;
     background: none;
@@ -330,13 +331,20 @@ export const FORM_STYLES = css`
   }
   formsey-link>.lfw>button:focus-visible {
     outline: 2px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
-    outline-offset: 2px;
+    outline-offset: -2px;
+  }
+  formsey-link>.lfw>button.link.link.warning {
+    color: var(--formsey-warning-color, #b45309);
   }
   formsey-link>.lfw>button.link.link:is(.danger, .confirming) {
     color: var(--formsey-confirm-color, #b91c1c);
   }
-  formsey-link>.lfw>button.link.link.warning {
-    color: var(--formsey-warning-color, #b45309);
+  /* These colors are made for white text on them. On a dark background they have to be lighter */
+  .dark formsey-link>.lfw>button.link.link.warning {
+    color: color-mix(in srgb, var(--formsey-warning-color, #b45309) 50%, currentColor);
+  }
+  .dark formsey-link>.lfw>button.link.link:is(.danger, .confirming) {
+    color: color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 50%, currentColor);
   }
   formsey-link>.lfw>button.busy:not([disabled]) {
     cursor: progress;
@@ -1290,7 +1298,7 @@ export const FORM_STYLES = css`
     margin: 0;
     padding: 0;
   }
-  formsey-pages>.container .steps .hint, formsey-button .hint {
+  formsey-pages>.container .steps .hint, :is(formsey-button, formsey-link) .hint {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1745,6 +1753,11 @@ export const FORM_STYLES = css`
   formsey-table>.lfw.lfi>section>.results {
     border-color: var(--formsey-error-text-color, #b91c1c);
   }
+  /* The table may have no border. The outline lies on it if there is one, so that nothing moves */
+  formsey-table>.lfw.lfi>section>.results:not(:focus-visible) {
+    outline: 1px solid var(--formsey-error-text-color, #b91c1c);
+    outline-offset: -1px;
+  }
   formsey-table .rows {
     display: grid;
     transition: opacity 0.15s ease-out;
@@ -1812,10 +1825,32 @@ export const FORM_STYLES = css`
     top: 0;
     z-index: 2;
     border-bottom: var(--formsey-table-line, 1px solid var(--formsey-border, #80808099));
-    background: var(--formsey-table-header-background, linear-gradient(color-mix(in srgb, currentColor 5%, transparent), color-mix(in srgb, currentColor 5%, transparent)) var(--formsey-background, Canvas));
+    border-bottom-color: transparent;
   }
-  formsey-table .head .line {
-    background: inherit;
+  /* Opaque, because the rows are scrolled below it. The background of the header may be translucent and lies above this one */
+  formsey-table .head, formsey-table .head .fixed {
+    background: var(--formsey-background, Canvas);
+  }
+  formsey-table .head .fixed {
+    border-right-color: transparent;
+  }
+  /* As large as the header with its border, which it draws */
+  formsey-table .head::before, formsey-table .head .fixed::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    box-sizing: content-box;
+    width: 100%;
+    height: 100%;
+    background: var(--formsey-table-header-background, linear-gradient(color-mix(in srgb, currentColor 5%, transparent), color-mix(in srgb, currentColor 5%, transparent)));
+  }
+  formsey-table .head::before {
+    border-bottom: var(--formsey-table-line, 1px solid var(--formsey-border, #80808099));
+  }
+  formsey-table .head .fixed::before {
+    border-right: 1px solid var(--formsey-shade, #80808040);
   }
   formsey-table .head .line:first-child {
     min-height: 2.5em;
@@ -1823,9 +1858,14 @@ export const FORM_STYLES = css`
     font-size: .925em;
     font-weight: 600;
   }
-  /* Also the texts within buttons, otherwise they get the font of the form */
-  formsey-table .head .line:first-child :is(.cell, .cell *) {
-    font: var(--formsey-table-header-font, inherit);
+  /* Only the texts: relative sizes must not multiply, and the boxes and icons keep their size */
+  formsey-table .head .line:first-child :is(.cell, .fs-sort)>span {
+    font: var(--formsey-table-header-font, var(--formsey-font, inherit));
+  }
+  @media (pointer: coarse) {
+    formsey-table .head .line:first-child :is(.cell, .fs-sort)>span {
+      font: var(--formsey-table-header-font, var(--formsey-font-coarse, inherit));
+    }
   }
   formsey-table .head .filters {
     animation: formsey-open 0.15s ease-out;

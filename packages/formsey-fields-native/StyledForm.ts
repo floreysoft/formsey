@@ -2,7 +2,7 @@
 // used as a type and is therefore removed by the compiler.
 import '@floreysoft/theme';
 import type { Theme } from '@floreysoft/theme';
-import { createField, customField, FieldChangeEvent, FieldInputEvent, Form, FormDefinition, getLibrary, InvalidEvent } from '@formsey/core';
+import { createField, customField, FieldChangeEvent, FieldInputEvent, Form, FormDefinition, getLibrary, InvalidEvent, isFormDefinition } from '@formsey/core';
 import { css, html, PropertyValues } from "lit";
 import { property, query } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -87,17 +87,25 @@ export class StyledForm extends Form {
     return this.parentPath || ""
   }
 
-  /** A native event that no field has handled stands for no value: it must not replace the one of the form. */
+  /**
+   * A native event that no field has handled stands for no value: it must not replace the one of the form.
+   * The same applies to an event without a name if it comes from anything within the fields, e.g. from a
+   * component in a `template`, and not from the field of the definition itself.
+   */
+  private hasValue(e: Event): boolean {
+    return e instanceof CustomEvent && (!!e.detail?.name || e.target === e.currentTarget || !isFormDefinition(this.definition))
+  }
+
   protected inputted(e: FieldInputEvent<any>) {
     e.stopPropagation()
-    if (e instanceof CustomEvent) {
+    if (this.hasValue(e)) {
       this.dispatchEvent(new FieldInputEvent<any>(e.detail?.name, e.detail?.value));
     }
   }
 
   protected changed(e: FieldChangeEvent<any>) {
     e.stopPropagation()
-    if (e instanceof CustomEvent) {
+    if (this.hasValue(e)) {
       this.dispatchEvent(new FieldChangeEvent(e.detail?.name, e.detail?.value));
     }
   }

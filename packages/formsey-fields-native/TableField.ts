@@ -431,7 +431,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const field = this.fields.find(field => field.name == name) as (FieldDefinition & { options?: Option[], buttons?: ButtonFieldDefinition[] }) | undefined
     const type = field?.type || "label"
     const display = (definition: FieldDefinition) => createField({ library: this.library, context: this.rowContext(row), settings: this.settings, definition: this.cellDefinition(definition), value, parentPath: `${this.path()}.${row.path}`, changeHandler: stop, inputHandler: stop, clickHandler: this.clicked })
-    if (field && type != "label" && (findComponent(type, this.library)?.focusable === false || type == "button")) {
+    if (field && type != "label" && (findComponent(type, this.library)?.focusable === false || type == "button" || type == "link")) {
       return display(field)
     }
     if (value === undefined || value === null || value === "" || value === false) {

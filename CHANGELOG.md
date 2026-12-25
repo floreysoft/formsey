@@ -12,7 +12,7 @@
 - `repeatingSection`: the `separator` is in the middle between two entries.
 - `upload`: choosing a file does not remove the values of the other fields anymore.
   Native events that no field has handled, e.g. of an input in a `template`, never
-  change the value of the form.
+  change the value of the form. Nor do events without a name of other components in it.
 - `table`: long tables are drawn much faster. With buttons in each row the time grew with
   the square of the number of rows, also when a row was selected. So did the time to drop
   a row that had been dragged.

@@ -97,6 +97,17 @@ describe("readonly table", () => {
     await accessible(form)
   })
 
+  it("shows buttons and links in its columns", async () => {
+    const fields = [{ type: "string", name: "name", label: "Name" }, { type: "button", name: "run", text: "Run" }, { type: "link", name: "open", text: "Open" }]
+    const form = await createForm([{ type: "table", mode: "readonly", selectable: true, key: "id", name: "x", fields }], { x: { data: [{ id: 1, name: "A" }] } })
+    const clicks = record(form, "click")
+    query(form, "x", ".row formsey-button button").click()
+    query(form, "x", ".row formsey-link button").click()
+    await settled(form)
+    expect(clicks.map(click => click.name)).to.deep.equal(["x.data[0].run", "x.data[0].open"])
+    expect(form.value.x.selections, "does not choose the row").to.equal(undefined)
+  })
+
   it("selects several records, also from different searches", async () => {
     const form = await createForm([{ ...LIST, multiselect: true, search: true }])
     const list = find<TableField>(form, "x")

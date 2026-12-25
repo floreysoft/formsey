@@ -72,6 +72,11 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     return html`<button class=${classMap(classes)} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
   }
 
+  /** The field type. An element that is used directly needs none in its definition. */
+  protected get fieldType(): string {
+    return this.definition!.type || "button"
+  }
+
   protected get classes(): Record<string, boolean> {
     const { align, theme, expanded } = this.definition!, { confirming, busy } = this
     return { left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown: expanded !== undefined }
@@ -251,7 +256,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     return {
       type: "popupSection",
       // Also for fields that look different
-      trigger: { type: this.definition!.type, text, iconPosition, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
+      trigger: { type: this.fieldType, text, iconPosition, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
       fields: [
         { type: "label", default: confirmationMessage || translate("formsey.confirmQuestion") },
         { type: "button", icon: "Checkmark", name: "confirm", tooltip: translate("formsey.confirm") } as ButtonFieldDefinition,
