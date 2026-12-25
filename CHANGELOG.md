@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.7.5 (unreleased)
+
+- `table`: long tables are drawn much faster. With buttons in each row the time grew with
+  the square of the number of rows, also when a row was selected. So did the time to drop
+  a row that had been dragged.
+- `table`: with `followEnd` the last row stays visible when rows are added, e.g. for a log,
+  unless the user has scrolled up.
+- `table`: with `selectOnFocus: false` the arrow keys only move the focus. A click, Enter
+  or the space bar chooses a row and fires the click event `accept` each time.
+- `table`: `rowTheme` of the layout is the path of the theme of a row (`muted`, `success`,
+  `warning`, `danger`), `color` of a column the path of the color of its icon. Pictures get
+  a ring in this color.
+- `label`: `wrap: "lines"` keeps the line breaks of the text, also in a `table`.
+- `progress`: `theme` is the color of the bar. `label` has the `theme` `success` as well.
+  New variable `--formsey-success-color`.
+- `tree`: the `color` of an item is ignored if it is anything else than a color.
+- `button`: with `buttonType: "menu"` it opens a menu with its `items`. The new function
+  `openMenu` opens one anywhere, e.g. for a right click.
+- `tree`: with `draggable` items can be dragged out of the tree, which fires the new event
+  `drag`. `itemActions` are buttons at the end of an item.
+- `Sorter`, which sorts entries by drag and drop, is exported for own fields. New options:
+  own handles, positions that are not allowed, entries from outside and scrolling.
+- The second click of a double click does not reach what has just appeared in a popup or
+  what is below a popup that has just been closed. This applies to all popups now, also
+  to those of a `popupSection` without `dropdown`. The option `ignoreDoubleClick` of
+  `PopupController` has no effect anymore.
+- A popup closes instead of moving into the corner of the window if its element has been
+  removed.
+- For TypeScript: `theme` of a `label` can also be `success`, and `wrap` `lines`. An item
+  of a `tree` has the properties `draggable` and `itemActions`.
+
 ## 0.7.4 (25 December 2026)
 
 - `popupSection`: with `dropdown` the trigger looks like a `select`, and the popup is as

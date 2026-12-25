@@ -4,6 +4,8 @@ import { html, TemplateResult } from "lit";
 /** Texts that show a picture as an icon instead of the name of a registered icon. */
 const PICTURE = /^(https?:|blob:|data:image\/|\.{0,2}\/)/i
 
+const ROW_THEMES = ["muted", "success", "warning", "danger"]
+
 export type SortDirection = "ascending" | "descending"
 export type FieldColumn = { column: Column, field: FieldDefinition }
 
@@ -50,6 +52,12 @@ export function matches(record: any, paths: (string | undefined)[], query: strin
 /** The icon of a record: the name of a registered one or the URL of a picture. */
 export function recordIcon(icon: any): TemplateResult | undefined {
   return typeof icon == "string" && PICTURE.test(icon) ? html`<img src=${icon} alt="" loading="lazy" referrerpolicy="no-referrer">` : icon ? resolveIcon(icon) : undefined
+}
+
+/** The theme of a row, empty for the default one and everything unknown. */
+export function themeOf(record: any, { rowTheme }: TableLayout): string {
+  const name = rowTheme ? getPath(record, rowTheme) : undefined
+  return ROW_THEMES.includes(name) ? name : ""
 }
 
 /** The heading above a record, undefined if it belongs to the group of the previous one. */

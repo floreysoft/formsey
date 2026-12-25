@@ -1,10 +1,11 @@
-import { ButtonFieldDefinition, createField, customField, FieldClickEvent, getLibrary, LabeledField, PopupSectionFieldDefinition, resolveIcon, showFailure, translate } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, FieldClickEvent, getLibrary, joinPath, LabeledField, MenuItem, PopupSectionFieldDefinition, resolveIcon, showFailure, translate } from '@formsey/core';
 import { html, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { ICON_EXPAND } from './helpers';
 import './LabelField';
+import { Menu, openMenu } from './Menu';
 import './PopupSectionField';
 
 /** How long the button waits for the second click. */
@@ -16,7 +17,7 @@ const DOUBLE_CLICK_TIME = 300
  * `<formsey-button>`, field type `button`: A button. Fires a click event with
  * its path and submits or resets the form depending on `buttonType`. With
  * `confirm` the user has to confirm the action first, in a popup or with a
- * second click.
+ * second click. With `buttonType: "menu"` it opens a menu with its `items`.
  *
  * The button shows that it is busy as long as the listeners of the event need,
  * see `FieldClickEvent.waitUntil`, and an error if they fail.
@@ -28,6 +29,10 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   /** The next click confirms the action. */
   @state()
   protected confirming = false
+
+  /** Whether the menu is open. */
+  @state()
+  protected menuOpen = false
 
   /** What the button is waiting for. */
   @state()
@@ -49,7 +54,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   renderField() {
     if (this.definition) {
-      if (this.definition.confirm && !this.confirmsItself) {
+      if (this.definition.confirm && !this.confirmsItself && !this.menuItems) {
         return createField({ library: this.library, context: this.context, settings: this.settings, definition: this.createConfirmation(), parentPath: this.parentPath, clickHandler: this.popupClicked })
       }
       return this.renderButton()
@@ -59,12 +64,12 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   /** Renders the button itself. Overridden by other libraries. */
   protected renderButton(): TemplateResult {
     const { align, theme, buttonType, autofocus, icon, iconPosition, expanded } = this.definition!
-    const dropdown = expanded !== undefined
+    const dropdown = expanded !== undefined, menu = !!this.menuItems
     const image = this.busy ? html`<span class="spinner"></span>` : resolveIcon(icon)
     const type = buttonType == "submit" || buttonType == "reset" ? buttonType : "button"
     const { text, busy, confirming } = this
     const content = !text ? undefined : dropdown ? html`<span class="text">${text}</span>` : html`<span>${text}</span>`
-    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(dropdown ? (expanded ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
+    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
   }
 
   /** Tells screen readers that a second click is needed. */
@@ -86,7 +91,13 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   }
 
   protected get confirmsItself(): boolean {
-    return this.definition?.confirm === "click"
+    return this.definition?.confirm === "click" && !this.menuItems
+  }
+
+  /** What the button shows in its menu, undefined if it has none. */
+  protected get menuItems(): MenuItem[] | (() => MenuItem[]) | undefined {
+    const { buttonType, items } = this.definition || {}
+    return buttonType == "menu" ? items : undefined
   }
 
   protected get text(): string | TemplateResult | undefined {
@@ -106,6 +117,10 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     if (this.confirming && (this.disabled || !this.confirmsItself)) {
       this.stopConfirming()
     }
+    if (this.menuOpen && (this.disabled || this.busy || !this.menuItems)) {
+      // Nothing can be chosen anymore
+      this.querySelector<Menu>("formsey-menu")?.close(true)
+    }
   }
 
   disconnectedCallback() {
@@ -124,8 +139,20 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     e.stopPropagation()
     if (this.busy || !this.confirmed()) {
       e.preventDefault()
+    } else if (this.menuItems) {
+      this.openMenu(this.menuItems)
     } else {
       this.send()
+    }
+  }
+
+  /** Opens the menu, or closes it if it is open. */
+  private async openMenu(items: MenuItem[] | (() => MenuItem[])) {
+    this.menuOpen = true
+    const item = await openMenu(items, this.button!, { container: this })
+    this.menuOpen = false
+    if (item) {
+      this.send(item)
     }
   }
 
@@ -160,6 +187,10 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   }
 
   protected keyDown(e: KeyboardEvent) {
+    if (this.menuItems && (e.key == "ArrowDown" || e.key == "ArrowUp")) {
+      e.preventDefault()
+      this.clicked(e)
+    }
     if (!this.confirming) {
       return
     }
@@ -174,9 +205,10 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     }
   }
 
-  private send() {
+  /** Tells the application about a click on the button or on an item of its menu. */
+  private send(item?: MenuItem) {
     this.failure = undefined
-    const event = new FieldClickEvent(this.path())
+    const event = item ? new FieldClickEvent(joinPath(this.path(), item.name), item) : new FieldClickEvent(this.path())
     this.dispatchEvent(event)
     const { pending } = event
     if (pending) {

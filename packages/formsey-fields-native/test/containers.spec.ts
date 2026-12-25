@@ -702,7 +702,7 @@ describe("dialog and popup", () => {
     expect(trigger.getAttribute("aria-expanded")).to.equal("false")
   })
 
-  for (const dropdown of [true, false]) it(`${dropdown ? "the second click of a double click does not reach" : "a second click reaches"} what is below a popup`, async () => {
+  for (const dropdown of [true, false]) it(`the second click of a double click does not reach what is below a popup${dropdown ? " with a trigger like a select" : ""}`, async () => {
     const form = await createForm([{ type: "popupSection", name: "x", dropdown, trigger: { type: "button", text: "Open" }, fields: [{ type: "button", name: "a", text: "A" }] }])
     const field = find<PopupSectionField>(form, "x")
     const reached: string[] = []
@@ -724,17 +724,16 @@ describe("dialog and popup", () => {
     below.addEventListener("touchstart", note)
     await choose()
     below.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, changedTouches: [new Touch({ identifier: 1, target: below, clientX: 50, clientY: 52 })] }))
-    expect(reached.splice(0)).to.deep.equal(dropdown ? [] : ["touchstart"])
+    expect(reached.splice(0)).to.deep.equal([])
     send(below, 52, 2)
-    expect(reached).to.deep.equal(dropdown ? [] : ["mousedown", "mouseup", "click", "dblclick"])
-    reached.length = 0
+    expect(reached).to.deep.equal([])
     send(below, 150)
     expect(reached, "somewhere else").to.deep.equal(["mousedown", "mouseup", "click"])
     await choose()
     reached.length = 0
     await new Promise(resolve => setTimeout(resolve, 600))
     send(below, 50, 2)
-    expect(reached.length, "a slow double click").to.equal(dropdown ? 0 : 4)
+    expect(reached.length, "a slow double click").to.equal(0)
     send(below, 50)
     expect(reached.slice(-3), "a later click").to.deep.equal(["mousedown", "mouseup", "click"])
     below.remove()

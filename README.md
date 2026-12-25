@@ -90,6 +90,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
 | `--formsey-error-text-color` | `#b91c1c` | Label, border and message of a field with an error |
 | `--formsey-error-background` | a light tint of the error color | Lies over the background of a control with an error |
+| `--formsey-success-color`, `--formsey-warning-color`, `--formsey-confirm-color` | `#15803d`, `#b45309`, `#b91c1c` | The `theme` `success`, `warning` and `danger` of texts, bars and rows, the last two also of buttons. The red of bars and rows is mixed with a bit of the color of the text, unless you set the variable |
 | `--formsey-focus-shadow` | an inner line in the color of the focus | Shadow of the focused input, `none` switches it off |
 | `--formsey-label-padding` | `--formsey-space-narrow` | Space around labels |
 | `--formsey-label-font`, `--formsey-label-color` | those of the form | Labels |
@@ -204,6 +205,7 @@ defined in [Events.ts](packages/formsey-core/Events.ts).
 | `input` | on every edit | `{ name, value }`: path of the edited field, value of the form |
 | `change` | a value has been committed | `{ name, value }` |
 | `click` | a named button has been clicked | `{ name, value }` |
+| `drag` | an item is dragged out of a `tree` with `draggable` | `{ name, value, phase, x, y }`: the item, `start`, `move`, `drop` or `cancel`, and the position in the window |
 | `focus` / `blur` | a field received or lost focus | `{ name }` |
 | `invalid` | validation found errors | `InvalidErrors`: a `Map` from field path to error |
 | `submit` | a valid form is submitted | `{ value }`. Cancel it to prevent the native submit of a form with an `action` |
@@ -269,6 +271,59 @@ element that has been registered before. The registry
 ([Registry.ts](packages/formsey-core/Registry.ts)) also holds icons
 (`registerIcon`), layout formatters, translations and the editors used by the
 form designer.
+
+### Menus and sorting in your own fields
+
+`openMenu` shows a menu next to an element or at the position of an event. It
+resolves to the chosen item, or to `undefined`. The `contextmenu` event also comes
+from the menu key, Shift+F10 and a long press on Android. It does not come from a long
+press on an iPhone or iPad, nor on something that can be dragged, because a finger
+that is held starts to drag it. Always offer a visible button as well.
+
+```ts
+import { openMenu } from '@formsey/fields-native'
+
+element.addEventListener('contextmenu', async e => {
+  e.preventDefault()
+  const item = await openMenu([
+    { name: 'copy', text: 'Copy', shortcut: 'Ctrl+C' },
+    { separator: true },
+    { name: 'remove', text: 'Remove' }
+  ], e, { container: this })
+  if (item?.name == 'remove') this.remove(entry)
+})
+```
+
+The menu is added to the `container` and uses its theme. Without one it is added
+next to the element, or for a position to the page or the modal dialog around the
+target of the event. Within a modal dialog a `container` has to be a part of it.
+
+`rowActions` of a `table` and `itemActions` of a `tree` are buttons that do not open
+menus themselves. Open one when they are clicked:
+
+```ts
+form.addEventListener('click', async e => {
+  if (e instanceof FieldClickEvent && e.detail.name == 'files.more') {
+    const table = form.findField('files')
+    const item = await openMenu(items, table.querySelector(':focus') ?? table)
+    if (item) run(item.name, e.detail.value)
+  }
+})
+```
+
+A `Sorter` changes the order of entries by drag and drop. The options are
+described in [Sorter.ts](packages/formsey-fields-native/Sorter.ts), the example
+"Menus and dragging" of the playground uses all of them
+([StepsField.ts](demo/src/StepsField.ts)):
+
+- The field sets the attribute `dragged` on the entry `sorter.dragged` and styles
+  it. The list has the attribute `sorting` meanwhile.
+- The button of `sorter.handle(index, label)` can be used with the arrow keys. An
+  own `handle` can't: offer the same in a menu that opens with a visible button.
+- `offer()` takes the `detail` of a `drag` event and adds the item with `insert`
+  if it is dropped on the list. An empty list needs a height. The page is not
+  scrolled meanwhile, so the tree and the list both have to be visible. On a phone
+  let users also add an item with a click, see `accept` of a `tree`.
 
 ## Notes for integrators
 

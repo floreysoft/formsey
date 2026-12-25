@@ -71,6 +71,27 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
 }
 
 /**
+ * An item of a menu, see `items` of a button and the function `openMenu`.
+ *
+ * - `name`: tells the application what has been chosen
+ * - `checked`: `true` shows a checkmark. With `false` there is room for one
+ * - `shortcut`: shown after the text, e.g. "Ctrl+C". The key itself is up to the application
+ * - `group`: neighbouring items with the same group get a common heading
+ * - `separator`: a line instead of an item. Lines at the ends and next to each other are left out
+ */
+export interface MenuItem {
+  name?: string
+  text?: string
+  icon?: IconReference
+  checked?: boolean
+  disabled?: boolean
+  shortcut?: string
+  tooltip?: string
+  group?: string
+  separator?: boolean
+}
+
+/**
  * A button. `icon` is the name of a registered icon, a picked one or a template, shown before
  * the text or with `iconPosition: "end"` after it.
  *
@@ -78,6 +99,10 @@ export interface InputFieldDefinition extends InteractiveFieldDefinition {
  * `"popup"` in a popup, `"click"` by the button itself, which blinks in red and
  * needs a second click. `confirmationMessage` is the question, in the second case
  * the text of the button until then.
+ *
+ * With `buttonType: "menu"` the button opens a menu with its `items`. They are read when the menu opens, a function is
+ * asked for them each time. Choosing an item fires the click event with its name after the one of the button, e.g. `file.copy`, and the
+ * item as value.
  *
  * `theme`: `primary` for the main action, `warning` and `danger` for actions with consequences, e.g. deleting.
  */
@@ -87,6 +112,7 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   iconPosition?: "start" | "end"
   tooltip?: string
   buttonType?: "button" | "submit" | "reset" | "menu"
+  items?: MenuItem[] | (() => MenuItem[])
   align?: "left" | "center"
   theme?: "default" | "primary" | "warning" | "danger",
   classes?: string
@@ -162,11 +188,16 @@ export interface StringFieldDefinition extends InputFieldDefinition {
   autoselect?: boolean
 }
 
-/** A read only field that displays its value. With the `theme` `warning` or `danger` in a box of that color. */
+/**
+ * A read only field that displays its value.
+ *
+ * - `theme`: with `success`, `warning` or `danger` in a box of that color
+ * - `wrap`: `wrap` breaks long texts, `lines` also keeps the line breaks of the text
+ */
 export interface LabelFieldDefinition extends FieldDefinition {
-  theme?: "default" | "warning" | "danger"
+  theme?: "default" | "success" | "warning" | "danger"
   locale?: string
-  wrap?: "wrap" | "nowrap"
+  wrap?: "wrap" | "nowrap" | "lines"
 }
 
 /** Displays a number formatted with `Intl.NumberFormat`. */
@@ -183,6 +214,7 @@ export interface NumberFormatFieldDefinition extends LabelFieldDefinition {
  *
  * - `max`: the value of a full bar, 1 by default
  * - `format`: the text next to the bar: "percent" (default), "count" like "3 of 10" or "none"
+ * - `theme`: the color of the bar, e.g. `warning` if little is left
  */
 export interface ProgressFieldDefinition extends LabelFieldDefinition {
   max?: number
@@ -378,6 +410,9 @@ export interface TableRecord {
  *   with `cursor`, like for the next page
  * - `selectable`: `false` for items that only group others
  * - `color`: color of the icon
+ * - `draggable`: `false` for an item that cannot be dragged, `true` for one with children. Needs `draggable` of the tree
+ * - `itemActions`: buttons at the end of the line. They fire the click event of their name with the item as value.
+ *   They do not open a menu with `items`, the application can do it with `openMenu`
  */
 export interface TreeItem {
   [key: string]: any
@@ -392,6 +427,8 @@ export interface TreeItem {
   more?: boolean
   cursor?: string
   selectable?: boolean
+  draggable?: boolean
+  itemActions?: ButtonFieldDefinition[]
 }
 
 /**
@@ -405,6 +442,9 @@ export interface TreeItem {
  * - `height`: the tree scrolls in a box of this height, otherwise with the page
  * - `selectOnFocus`: with `false` the arrow keys only move the focus. A click, Enter or the space bar chooses an item
  *   and fires the click event `accept` with it, also if it is selected already, e.g. to close a popup
+ * - `draggable`: items without children can be dragged out of the tree, by a finger after it has been held for a moment.
+ *   Fires the event `drag`, see `FieldDragEvent`, also if the tree is removed meanwhile. Offer the same without
+ *   dragging, e.g. with `accept`
  */
 export interface TreeFieldDefinition extends InputFieldDefinition {
   items?: TreeItem[]
@@ -415,6 +455,7 @@ export interface TreeFieldDefinition extends InputFieldDefinition {
   height?: string
   emptyText?: string
   selectOnFocus?: boolean
+  draggable?: boolean
 }
 
 /** Selects any number of the options. `other` adds a free text choice, `selectAll` a checkbox for all options. */
@@ -537,6 +578,8 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * - `mode`: `edit` (default) shows inputs, `readonly` only the values. The value has the same format
  * - `selectable`: rows can be selected, one of them with `readonly`, unless there is `multiselect`.
  *   `preselect` selects the first one
+ * - `selectOnFocus`: with `false` the arrow keys only move the focus. A click, Enter or the space bar chooses a row
+ *   and fires the click event `accept` with it, also if it is selected already. Not with several selected rows
  * - `required`: there has to be at least one row or, with `readonly`, a selected one
  *
  * Only for `edit`:
@@ -561,7 +604,10 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * - `group`: path of a text. Neighbouring rows with the same text get a common heading
  * - `paging`: `scroll` shows more rows at the end, `buttons` one page at a time. By default `scroll` with a `source`
  * - `height`: the table scrolls in a box of this height, otherwise with the page
- * - `rowActions`: buttons in each row. `rowActions` of a record changes them
+ * - `followEnd`: for logs and messages in a box with a `height`. It starts at the end, and as long as the last row is
+ *   visible, it stays visible when rows are added. Nothing moves if the user has scrolled up
+ * - `rowActions`: buttons in each row. `rowActions` of a record changes them. They do not open a menu with `items`, the
+ *   application can do it with `openMenu`
  * - `actions`: buttons below the table, `selections` the ones for the selected rows. See {@link SelectionRule}
  */
 export interface TableFieldDefinition extends InputFieldDefinition {
@@ -580,12 +626,14 @@ export interface TableFieldDefinition extends InputFieldDefinition {
   selectable?: boolean
   multiselect?: boolean
   preselect?: boolean
+  selectOnFocus?: boolean
   search?: boolean
   query?: string
   group?: string
   paging?: "scroll" | "buttons"
   pageLength?: number
   height?: string
+  followEnd?: boolean
   emptyText?: string
   rowActions?: ButtonFieldDefinition[]
   actions?: ((ButtonFieldDefinition | DialogSectionFieldDefinition) & SelectionRule)[]
@@ -611,8 +659,7 @@ export interface OptionalSectionFieldDefinition extends InputFieldDefinition {
  * A form that opens in a popup next to a trigger button.
  *
  * - `dropdown`: the trigger looks like a `select`. It fills the width, has an arrow and cuts off a long text. The label
- *   is read in front of its text. The popup is as wide as the trigger, unless there is a `width`. If a click in the
- *   popup closes it, a double click does not reach what is below
+ *   is read in front of its text. The popup is as wide as the trigger, unless there is a `width`
  * - `maxHeight`: a higher popup is scrolled, e.g. `"60vh"`. By default it uses the whole room next to the trigger
  */
 export interface PopupSectionFieldDefinition extends FormDefinition, InteractiveFieldDefinition {

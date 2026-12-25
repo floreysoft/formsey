@@ -348,11 +348,16 @@ The arrow keys select an item at once. With `"selectOnFocus": false` they only m
 focus until a click or Enter chooses an item, which also fires a click event with
 `<name>.accept`. Use it for a tree in a popup and close the popup then.
 
+`itemActions` of an item are buttons at the end of its line. They fire a click event with
+`<name>.<name of the button>`, `detail.value` is the item. With `"draggable": true` items
+without children can be dragged out of the tree. It fires the event `drag`, and the
+application decides what happens. Users also need a way without dragging, e.g. `accept`.
+
 ```json
 {
   "definition": { "type": "form", "fields": [
     { "type": "tree", "name": "folder", "label": "Folder", "required": true, "items": [
-      { "id": "f1", "label": "Documents", "open": true, "children": [{ "id": "f2", "label": "Invoices" }, { "id": "f3", "label": "Offers" }] },
+      { "id": "f1", "label": "Documents", "open": true, "children": [{ "id": "f2", "label": "Invoices", "itemActions": [{ "type": "button", "name": "rename", "text": "Rename" }] }, { "id": "f3", "label": "Offers" }] },
       { "id": "f4", "label": "Pictures" }
     ] }
   ] },
@@ -423,11 +428,11 @@ types display the value stored under their `name`, or their `default`.
 |------|-------|----------------|
 | `title` | `label` as heading, `helpText` below it | |
 | `markdown` | Formatted text from `default`. Scripts and styles are removed | |
-| `label` | Text | `wrap`: `"wrap"` for long texts. `theme`: `"warning"` or `"danger"` for a colored box |
+| `label` | Text | `wrap`: `"wrap"` for long texts, `"lines"` also keeps their line breaks. `theme`: `"success"`, `"warning"` or `"danger"` for a colored box |
 | `numberFormat` | A formatted number | `locale`, `style` (`"decimal"`, `"percent"`), `useGrouping`, `signDisplay` |
 | `currencyFormat` | An amount | `currency` (`"EUR"`), `locale`, `currencyDisplay` |
 | `dateFormat` | A date | `dateStyle`, `timeStyle` (`"short"`, `"medium"`, `"long"`, `"full"`), `locale` |
-| `progress` | A bar, e.g. how many files have been copied. Without a value it shows that something is going on | `max`: value of a full bar, default `1`. `format`: text next to it, `"percent"` (default), `"count"` ("3 of 10") or `"none"`. `locale` |
+| `progress` | A bar, e.g. how many files have been copied. Without a value it shows that something is going on | `max`: value of a full bar, default `1`. `format`: text next to it, `"percent"` (default), `"count"` ("3 of 10") or `"none"`. `theme`: color of the bar, `"success"`, `"warning"` or `"danger"`. `locale` |
 | `image` | A picture | `url`, `alt`, `width`, `height` (with both the picture fills this area), `align`. With a `name` the value of the form is the address, `url` is shown as long as there is none |
 | `youtube` | A video | `url` (required), `width`, `align` |
 | `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
@@ -439,6 +444,13 @@ for the main action, `"warning"` or `"danger"` for one with consequences, `icon`
 `"click"` needs a second click on the button, which blinks in red, `true` asks in a
 popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.
+
+With `"buttonType": "menu"` a button opens a menu with its `items`:
+`{ "name", "text", "icon", "checked", "disabled", "shortcut", "tooltip", "group" }`.
+Choosing one fires a click event with `<name of the button>.<name of the item>`,
+`detail.value` is the item. `group` is the heading above neighbouring items, `shortcut` is only
+shown. `{ "separator": true }` is a line. `checked` is not changed by Formsey. `confirm` does
+not apply to menus. `rowActions` of a `table` and `itemActions` of a `tree` cannot have a menu.
 
 ```json
 {
@@ -453,6 +465,11 @@ buttons with `form.addEventListener('click', e => e.detail.name)`, so they need 
     { "type": "image", "url": "data:image/gif;base64,R0lGODlhAQABAAAAACw=", "alt": "Our shop", "width": "200px", "align": "center" },
     { "type": "button", "name": "delete", "text": "Delete", "confirm": true, "confirmationMessage": "Delete the order?" },
     { "type": "button", "name": "clear", "text": "Remove all", "confirm": "click" },
+    { "type": "button", "name": "more", "text": "More", "buttonType": "menu", "items": [
+      { "name": "print", "text": "Print", "shortcut": "Ctrl+P" },
+      { "separator": true },
+      { "name": "archive", "text": "Archive" }
+    ] },
     { "type": "button", "text": "Start over", "buttonType": "reset" },
     { "type": "button", "text": "Order", "buttonType": "submit", "theme": "primary" }
   ] },
@@ -557,6 +574,7 @@ picking records.
 | `paging` | `"scroll"` loads more while scrolling, `"buttons"` shows one page at a time. By default `"scroll"` with a `source`, otherwise `"buttons"` if there is a `pageLength` |
 | `pageLength` | Records per page |
 | `height` | The rows scroll in a box of this height, e.g. `"300px"`. Without it the page scrolls |
+| `followEnd` | `true` for logs and messages in a box with a `height`: it starts at the end, and the last row stays visible when rows are added, unless the user has scrolled up |
 | `group` | Field with the heading. Records of a group have to follow each other |
 | `rowActions` | Buttons in each row. A record changes them with `"rowActions": { "run": { "text": "Resume" }, "remove": false }` |
 | `actions` | Buttons below the table |
@@ -564,6 +582,7 @@ picking records.
 | Only `edit`: `addRows`, `min`, `max` | `"addRows": true` lets users add and remove rows. New rows start with the defaults of the fields |
 | Only `edit`: `sortable` | Users can move the rows in `data` by dragging. `false` switches it off |
 | Only `readonly`: `multiselect`, `preselect` | Select several rows, select the first one at the beginning |
+| Only `readonly`: `selectOnFocus` | `false`: the arrow keys only move the focus. A click, Enter or the space bar chooses a row and fires `<name>.accept` each time, also if it is selected already. For lists where choosing does something, e.g. shows the record. Not with `multiselect` |
 
 `required` asks for at least one row with `edit` and for a selection with
 `readonly`. The value is the same in both modes:
@@ -633,10 +652,34 @@ columns on a phone.
 | `horizontal` | `"left"`, `"center"` or `"right"` |
 | `width` | `{ "selection": "minmax", "value": { "minWidth": 5, "minWidthUnit": "em", "maxWidth": 10, "maxWidthUnit": "em" } }` |
 | `icon`, `badge`, `description` | Names of fields of the record that are shown in front of, next to and below the text. An icon is the name of a registered one or the URL of a picture |
+| `color` | Name of a field of the record with a CSS color, e.g. `"#16a34a"`: the icon has this color, a picture is round and has a ring in it |
 
 The layout itself has `rowHeight` (`"s"` to `"xl"`), `vertical` (`"top"`,
 `"middle"`, `"bottom"`), `fill` (`"shrink"` makes the table as narrow as possible)
-and `fixedColumns`, the number of columns that stay visible while scrolling.
+and `fixedColumns`, the number of columns that stay visible while scrolling. `rowTheme` is
+the name of a field of the record, which contains the color of the row: `"muted"`,
+`"success"`, `"warning"`, `"danger"` or `"default"`. Add an icon or a text that says the
+same, because not everybody sees the color.
+
+A log that shows the latest entries. A click or Enter chooses one of them:
+
+```json
+{
+  "definition": { "type": "form", "fields": [
+    { "type": "progress", "name": "storage", "label": "Storage", "max": 100, "theme": "warning" },
+    { "type": "table", "mode": "readonly", "name": "log", "label": "Log", "height": "160px", "followEnd": true, "selectable": true, "selectOnFocus": false,
+      "fields": [{ "type": "label", "name": "text", "wrap": "lines" }],
+      "layout": { "xs": { "formatter": "table", "rowTheme": "level", "columns": [
+        { "field": "text", "visible": true, "icon": "icon", "color": "color", "description": "time" }
+      ] } },
+      "items": [
+        { "id": "1", "text": "Backup started", "time": "8:00", "icon": "Play", "color": "#16a34a", "level": "muted" },
+        { "id": "2", "text": "2 files could not be read:\nreport.pdf\nnotes.txt", "time": "8:02", "icon": "Cancel", "level": "danger" }
+      ] }
+  ] },
+  "value": { "storage": 80, "log": { "selections": ["2"] } }
+}
+```
 
 ## Reference: compound fields
 
@@ -722,6 +765,7 @@ Paths address nested answers: `address.city`, `guests[0].name`.
 | `submit` event | `detail.value`. Only for valid forms |
 | `change` event | `detail.name` is the path of the changed field, `detail.value` the value of the form |
 | `click` event | `detail.name` is the path of the button |
+| `drag` event | An item is dragged out of a `tree`: `detail.value` is the item, `detail.phase` is `start`, `move`, `drop` or `cancel`, `detail.x` and `detail.y` the position in the window |
 
 ### Waiting for the server
 

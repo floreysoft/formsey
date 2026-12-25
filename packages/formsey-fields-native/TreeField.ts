@@ -1,13 +1,15 @@
-import { customField, DataSource, FieldClickEvent, getLibrary, joinPath, LabeledField, resolveIcon, translate, TreeFieldDefinition, TreeItem } from '@formsey/core';
+import { createField, customField, DataSource, DragDetail, FieldClickEvent, FieldDragEvent, getLibrary, joinPath, LabeledField, resolveIcon, translate, TreeFieldDefinition, TreeItem } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
 import { guard } from 'lit/directives/guard.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { styleMap } from 'lit/directives/style-map.js';
-import { appear, cssSize } from './helpers';
+import './ButtonField';
+import { followPointer, keepStill } from './Dragging';
+import { appear, colorStyle, cssSize } from './helpers';
 import { PageLoader } from './PageLoader';
+import { rowButtons } from './records';
 import { ICON_EXPAND } from './SelectField';
 
 interface Node {
@@ -34,7 +36,8 @@ type Line = { node: Node, state?: "loading" | "failed", position: number }
  * the opened item as `parent`.
  *
  * With `selectOnFocus: false` it fires a click event with its path and `accept`
- * if the user chooses an item.
+ * if the user chooses an item. With `draggable` it fires a `FieldDragEvent` while
+ * an item is dragged.
  */
 @customField("formsey-tree")
 export class TreeField extends LabeledField<TreeFieldDefinition, string> {
@@ -128,14 +131,14 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     if (!this.definition) {
       return
     }
-    const { height, emptyText } = this.definition
+    const { height, emptyText, draggable } = this.definition
     const { loading, failed } = this.root.loader
     const nodes = this.lines.filter(line => !line.state || line.state == "failed")
     const selected = this.selectedNode
     const current = [this.current, selected?.path].find(path => path !== undefined && nodes.some(line => keyOf(line) === path)) ?? (nodes[0] && keyOf(nodes[0]))
     const empty = !this.root.children?.length
     return html`<div class=${classMap({ tree: true, scroll: !!height })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
-        ${empty ? undefined : html`<div class="nodes" role="tree" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-required=${ifDefined(this.required || undefined)} @keydown=${this.keyDown}>
+        ${empty ? undefined : html`<div class="nodes" role="tree" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-required=${ifDefined(this.required || undefined)} @keydown=${this.keyDown} @pointerdown=${draggable ? this.pressed : undefined} @touchmove=${draggable ? keepStill : undefined}>
           ${repeat(this.lines, keyOf, line => {
             const { node } = line, key = keyOf(line), isSelected = !line.state && node === selected, isCurrent = key === current
             return guard([node.item, this.definition, node.open, this.isParent(node), line.position, node.parent?.children?.length, isSelected, isCurrent], () => line.state ? this.renderState(line, isCurrent) : this.renderNode(line, isSelected, isCurrent))
@@ -152,9 +155,10 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     const icon = resolveIcon(item.icon)
     return html`<div class=${classMap({ node: true, selected, selectable: item.selectable !== false })} role="treeitem" data-path=${path} tabindex=${current ? "0" : "-1"} style="--formsey-level:${level}" aria-level=${level + 1} aria-setsize=${parent!.loader.more ? -1 : parent!.children!.length} aria-posinset=${position + 1} aria-expanded=${ifDefined(isParent ? (open ? "true" : "false") : undefined)} aria-selected=${ifDefined(item.selectable !== false ? (selected ? "true" : "false") : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} title=${item.label} @focusin=${() => this.current = path} @click=${(e: Event) => this.clickedNode(e, node)} @dblclick=${(e: Event) => this.doubleClicked(e, node)}>
       <span class="toggle">${isParent ? ICON_EXPAND : undefined}</span>
-      ${icon ? html`<span class="icon" style=${styleMap({ color: item.color })}>${icon}</span>` : undefined}
+      ${icon ? html`<span class="icon" style=${ifDefined(colorStyle(item.color))}>${icon}</span>` : undefined}
       <span class="text">${item.label}</span>
       ${item.badge ? html`<span class="badge">${item.badge}</span>` : undefined}
+      ${item.itemActions?.length ? html`<span class="actions">${rowButtons(item.itemActions, undefined, this.disabled).map(definition => createField({ library: this.library, context: this.context, settings: this.settings, definition, parentPath: this.path(), clickHandler: e => this.actionClicked(e, definition.name, item) }))}</span>` : undefined}
     </div>`
   }
 
@@ -353,8 +357,56 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     }
   }
 
+  private actionClicked(e: FieldClickEvent, name: string | undefined, item: TreeItem) {
+    if (e instanceof CustomEvent) {
+      e.stopPropagation()
+      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), name), item, undefined, undefined, e))
+    }
+  }
+
+  /** An item can be dragged. A picture of it follows the pointer. */
+  private pressed(e: PointerEvent) {
+    const target = e.target as Element, line = target.closest<HTMLElement>(".node")
+    const node = this.nodes.get(line?.dataset.path ?? "")
+    if (!line || !node || this.disabled || !(node.item.draggable ?? !this.isParent(node)) || target.closest(".actions")) {
+      return
+    }
+    const picture = line.cloneNode(true) as HTMLElement
+    picture.querySelectorAll(".toggle, .actions").forEach(element => element.remove());
+    ["role", "data-path", "tabindex", "title"].forEach(name => picture.removeAttribute(name))
+    picture.className = "node dragging"
+    picture.ariaHidden = "true"
+    picture.popover = "manual"
+    const name = this.path(), around = e.composedPath() as Element[]
+    const tell = (phase: DragDetail["phase"], { clientX: x, clientY: y }: PointerEvent) => {
+      picture.style.translate = `${x}px ${y}px`
+      const send = (target: Element | undefined) => target?.dispatchEvent(new FieldDragEvent<TreeItem>({ name, value: node.item, phase, x, y }))
+      send(this)
+      if (!this.isConnected) {
+        // The application has removed the tree meanwhile, e.g. to show where the item can be dropped
+        send(around.find(element => element.isConnected))
+      }
+    }
+    followPointer(e, {
+      start: e => {
+        if (this.isConnected) {
+          this.append(picture)
+          picture.showPopover()
+        }
+        line.toggleAttribute("dragged", true)
+        tell("start", e)
+      },
+      move: e => tell("move", e),
+      end: (accept, e) => {
+        picture.remove()
+        line.toggleAttribute("dragged", false)
+        tell(accept ? "drop" : "cancel", e)
+      }
+    })
+  }
+
   private doubleClicked(e: Event, node: Node) {
-    if (!(<Element>e.target).closest(".toggle") && node.item.selectable !== false) {
+    if (!(<Element>e.target).closest(".toggle, .actions") && node.item.selectable !== false) {
       this.toggle(node)
     }
   }

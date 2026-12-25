@@ -50,4 +50,16 @@ describe("progress", () => {
     expect(text(form, "c")).to.be.undefined
     await accessible(form)
   })
+
+  it("has the color of its theme", async () => {
+    const themes = [undefined, "default", "success", "warning", "danger", "other"]
+    const form = await createForm(themes.map((theme, i) => ({ type: "progress", name: "p" + i, label: "Used", theme })), Object.fromEntries(themes.map((_, i) => ["p" + i, 0.5])))
+    const color = (name: string) => getComputedStyle(find(form, name).querySelector(".p")!).getPropertyValue("--fs-bar-color")
+    const colors = themes.map((_, i) => color("p" + i))
+    expect([colors[0], colors[1], colors[5]], "the accent color").to.deep.equal(["", "", ""])
+    expect(new Set(colors).size).to.equal(4)
+    form.style.setProperty("--formsey-success-color", "#123456")
+    expect(color("p2")).to.equal("#123456")
+    await accessible(form)
+  })
 })

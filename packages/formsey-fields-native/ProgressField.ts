@@ -1,5 +1,6 @@
 import { customField, getLanguage, getLibrary, ProgressFieldDefinition, translate } from '@formsey/core';
 import { html } from "lit";
+import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { LabelField } from './LabelField';
 
@@ -24,9 +25,9 @@ export class ProgressField extends LabelField<ProgressFieldDefinition> {
   }
 
   protected renderField() {
-    const ratio = this.ratio
+    const ratio = this.ratio, { theme } = this.definition!
     const text = ratio === undefined ? undefined : this.format(this.value)
-    return html`<div class="p"><progress id=${this.controlId} max="1" value=${ifDefined(ratio)} aria-label=${ifDefined(this.accessibleName)}
+    return html`<div class=${classMap({ p: true, success: theme == "success", warning: theme == "warning", danger: theme == "danger" })}><progress id=${this.controlId} max="1" value=${ifDefined(ratio)} aria-label=${ifDefined(this.accessibleName)}
       aria-describedby=${ifDefined(this.describedBy)} aria-valuetext=${ifDefined(text)}></progress>${text ? html`<span aria-hidden="true">${text}</span>` : undefined}</div>`
   }
 

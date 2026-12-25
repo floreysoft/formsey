@@ -9,6 +9,8 @@ export interface PopupOptions {
   popup: () => HTMLElement | null
   /** The element the popup is attached to. */
   anchor: () => HTMLElement | null | undefined
+  /** A position within the window instead of an element. */
+  point?: () => { x: number, y: number } | undefined
   /** Called when the popup should be closed. `restoreFocus` is true if the focus belongs back to the anchor. */
   close: (restoreFocus: boolean) => void
   /** Makes the popup at least as wide as the anchor. */
@@ -17,21 +19,45 @@ export interface PopupOptions {
   maxHeight?: () => string | undefined
   /** Called after a click outside has closed the popup. */
   clickedOutside?: () => void
-  /** If a click in the popup closes it, a second one at the same place does not reach what has been below the popup. */
+  /** @deprecated Has no effect anymore: the second click of a double click is always ignored. */
   ignoreDoubleClick?: () => boolean
 }
 
-/** What belongs to the first click if it follows within this time in ms and distance in px. */
-const DOUBLE_CLICK_TIME = 500, DOUBLE_CLICK_DISTANCE = 30
+/** The press of a mouse, a finger or a pen. */
+type Press = Pick<PointerEvent, "button" | "pointerType" | "clientX" | "clientY" | "timeStamp">
 
-/** Swallows the second click of a double click or double tap at this place. */
-function ignoreSecondClick({ clientX, clientY }: MouseEvent) {
+/** The last one anywhere on the page. */
+let lastPress: Press | undefined
+globalThis.window?.addEventListener?.("pointerdown", ({ button, pointerType, clientX, clientY, timeStamp }) => lastPress = { button, pointerType, clientX, clientY, timeStamp }, true)
+
+/** Whether something happens because of a mouse, a finger or a pen instead of a key. */
+export function pressedRecently(time = 1000): boolean {
+  return !!lastPress && performance.now() - lastPress.timeStamp < time
+}
+
+/** What belongs to the first click if it follows within this time in ms and distance in px. */
+const DOUBLE_CLICK_TIME = 500, DOUBLE_CLICK_DISTANCE = 5
+/** Fingers are less precise, and what the browser counts as a second click is one. */
+const DOUBLE_TAP_DISTANCE = 30
+
+/**
+ * Swallows the second click of a double click or double tap at this place, so
+ * that it does not reach what has been below a popup that has been closed by the
+ * first one. If a popup has been opened, the user may choose something in it at
+ * once: then only what the browser counts as a second click is swallowed.
+ */
+function ignoreSecondClick({ clientX, clientY, pointerType }: Press, opened: boolean) {
+  const counted = opened && pointerType != "touch"
   const types = ["touchstart", "touchend", "mousedown", "mouseup", "click", "dblclick"] as const
   const start = performance.now()
   const ignore = (e: MouseEvent | TouchEvent) => {
+    if (!(e instanceof UIEvent)) {
+      // The click event of a field
+      return
+    }
     const place = "changedTouches" in e ? e.changedTouches[0] : e
     // The system may allow more time for a double click, then it is counted as one
-    if ((e.detail > 1 || performance.now() - start < DOUBLE_CLICK_TIME) && Math.hypot(place.clientX - clientX, place.clientY - clientY) < DOUBLE_CLICK_DISTANCE) {
+    if ((e.detail > 1 || !counted && performance.now() - start < DOUBLE_CLICK_TIME) && Math.hypot(place.clientX - clientX, place.clientY - clientY) < (e.detail > 1 || pointerType == "touch" ? DOUBLE_TAP_DISTANCE : DOUBLE_CLICK_DISTANCE)) {
       e.stopImmediatePropagation()
       if (place === e) {
         // Neither a focus nor a selected word. The listeners of touches are passive
@@ -47,7 +73,7 @@ function ignoreSecondClick({ clientX, clientY }: MouseEvent) {
 }
 
 /** The shadow roots around an element. */
-function shadowRoots(element: Element): ShadowRoot[] {
+export function shadowRoots(element: Element): ShadowRoot[] {
   const root = element.getRootNode()
   return root instanceof ShadowRoot ? [root, ...shadowRoots(root.host)] : []
 }
@@ -66,12 +92,16 @@ function isVisible(element: Element, scrolled: EventTarget | null): boolean {
  * Shows a popup next to an element. The popup is placed in the top layer, so it
  * is neither clipped nor covered by its surroundings. It closes on Escape, on a
  * click outside, when the focus moves elsewhere and when its anchor is scrolled
- * out of view.
+ * out of view. At a position it closes when the user turns the wheel outside of
+ * it, because it would lie next to something else.
+ *
+ * A double click counts as one click if the first one opens the popup or closes
+ * it by something in the popup.
  */
 export class PopupController implements ReactiveController {
   private shown: HTMLElement | undefined
   /** The last click or tap, if it was in the popup. */
-  private pressed: MouseEvent | undefined
+  private pressed: Press | undefined
   /** Where scrolling is noticed: events within a shadow root do not leave it. */
   private roots: Node[] = []
   private readonly resizeObserver = new ResizeObserver(() => requestAnimationFrame(this.position))
@@ -100,9 +130,15 @@ export class PopupController implements ReactiveController {
       this.detach()
       this.shown = popup
       popup.showPopover?.()
+      if (lastPress?.button === 0 && pressedRecently(DOUBLE_CLICK_TIME)) {
+        ignoreSecondClick(lastPress, true)
+      }
       document.addEventListener("pointerdown", this.pointerDown, true)
       window.addEventListener("resize", this.position)
-      this.roots = shadowRoots(this.host)
+      if (this.options.point?.()) {
+        document.addEventListener("wheel", this.wheel, { capture: true, passive: true })
+      }
+      this.roots = shadowRoots(this.options.anchor() ?? this.host)
       for (const root of [window, ...this.roots]) {
         root.addEventListener("scroll", this.scrolled, true)
       }
@@ -127,12 +163,13 @@ export class PopupController implements ReactiveController {
   private detach() {
     if (this.shown) {
       this.shown = undefined
-      if (this.pressed && this.options.ignoreDoubleClick?.()) {
-        ignoreSecondClick(this.pressed)
+      if (this.pressed && this.pressed === lastPress && pressedRecently()) {
+        ignoreSecondClick(this.pressed, false)
       }
       this.pressed = undefined
       this.resizeObserver.disconnect()
       document.removeEventListener("pointerdown", this.pointerDown, true)
+      document.removeEventListener("wheel", this.wheel, true)
       window.removeEventListener("resize", this.position)
       for (const root of [window, ...this.roots]) {
         root.removeEventListener("scroll", this.scrolled, true)
@@ -143,15 +180,22 @@ export class PopupController implements ReactiveController {
   private pointerDown = (e: MouseEvent) => {
     const path = e.composedPath()
     const anchor = this.options.anchor()
-    this.pressed = this.shown && path.includes(this.shown) ? e : undefined
+    this.pressed = this.shown && path.includes(this.shown) ? lastPress : undefined
     if (this.shown && !this.pressed && !(anchor && path.includes(anchor))) {
       this.options.close(false)
       this.options.clickedOutside?.()
     }
   }
 
+  private wheel = (e: Event) => {
+    if (this.shown && !e.composedPath().includes(this.shown)) {
+      this.options.close(true)
+    }
+  }
+
   private focusOut = (e: FocusEvent) => {
-    if (this.shown && e.relatedTarget instanceof Node && !this.host.contains(e.relatedTarget)) {
+    // The anchor may be outside of the host. A click on it has its own meaning
+    if (this.shown && e.relatedTarget instanceof Node && !this.host.contains(e.relatedTarget) && !this.options.anchor()?.contains(e.relatedTarget)) {
       this.options.close(false)
     }
   }
@@ -166,7 +210,7 @@ export class PopupController implements ReactiveController {
   }
 
   private scrolled = (e: Event) => {
-    if (this.shown && !(e.target instanceof Node && this.shown.contains(e.target))) {
+    if (this.shown && !this.options.point?.() && !(e.target instanceof Node && this.shown.contains(e.target))) {
       const anchor = this.options.anchor()
       !anchor || isVisible(anchor, e.target) ? this.position() : this.options.close(false)
     }
@@ -174,14 +218,19 @@ export class PopupController implements ReactiveController {
 
   /** Places the popup below the anchor or, if there is more room, above it. */
   private position = () => {
-    const anchor = this.options.anchor()
-    if (!this.shown || !anchor) {
+    const point = this.options.point?.(), anchor = this.options.anchor()
+    // The window may have become smaller, e.g. because a phone has been turned
+    const rect = point ? new DOMRect(point.x, Math.min(point.y, window.innerHeight)) : anchor?.getBoundingClientRect()
+    if (!this.shown || !rect) {
+      return
+    }
+    if (!point && !anchor!.isConnected) {
+      this.options.close(true)
       return
     }
     const { style, scrollTop } = this.shown
     const { matchWidth } = this.options
     const maxHeight = this.options.maxHeight?.()
-    const rect = anchor.getBoundingClientRect()
     const below = window.innerHeight - rect.bottom
     // Long entries may use the whole width
     style.left = "0"

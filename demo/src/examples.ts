@@ -36,6 +36,28 @@ const ONE_COLUMN = {
   xs: { formatter: "columns", columns: [1], gaps: "narrow", padding: "wide" }
 }
 
+/** An entry of the log. Its level is the color of the row. */
+export function logEntry(i: number) {
+  const id = String(i), time = `8:${String(i % 60).padStart(2, "0")}`
+  switch (i % 8) {
+    case 0:
+      return { id, time, icon: "Play", color: "#2563eb", level: "muted", text: "Backup started" }
+    case 3:
+      return { id, time, icon: "Light mode", level: "warning", text: "Warning: the disk is almost full" }
+    case 6:
+      return { id, time, icon: "Cancel", level: "danger", text: "Error: 2 files could not be read\n  report.pdf\n  notes.txt" }
+    case 7:
+      return { id, time, icon: "Checkmark", level: "success", text: "Backup finished" }
+    default:
+      return { id, time, icon: "Copy", text: `Folder ${i} copied` }
+  }
+}
+
+/** A drawing instead of the photo of a person. */
+function portrait(color: string): string {
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="${color}" d="M0 0h24v24H0z"/><circle cx="12" cy="9" r="4.5"/><path d="M3 24a9 8 0 0 1 18 0"/></svg>`)
+}
+
 export const EXAMPLES: Example[] = [
   {
     title: "Contact form",
@@ -251,6 +273,80 @@ export const EXAMPLES: Example[] = [
         { type: "table", mode: "readonly", name: "offline", label: "The server cannot be reached", source: "offline" }
       ]
     })
+  },
+  {
+    title: "Log and colors",
+    definition: define({
+      type: "form",
+      layout: ONE_COLUMN,
+      fields: [
+        {
+          // The button adds an entry, see main.ts. The last one stays visible, unless you scroll up
+          type: "table", mode: "readonly", name: "log", label: "Log", height: "220px", followEnd: true, selectable: true, selectOnFocus: false,
+          fields: [{ type: "label", name: "text", wrap: "lines" }],
+          layout: { xs: { formatter: "table", rowTheme: "level", columns: [{ field: "text", visible: true, icon: "icon", color: "color", description: "time" }] } },
+          items: Array.from({ length: 24 }, (_, i) => logEntry(i))
+        },
+        { type: "button", name: "addEntry", text: "Add an entry" },
+        {
+          type: "table", mode: "readonly", name: "people", label: "People", fields: [{ type: "label", name: "name" }],
+          layout: { xs: { formatter: "table", columns: [{ field: "name", visible: true, icon: "photo", color: "color", description: "text" }] } },
+          items: [
+            { id: "ada", name: "Ada Lovelace", photo: portrait("#93c5fd"), color: "#2563eb", text: "Writes a note" },
+            { id: "grace", name: "Grace Hopper", photo: portrait("#fcd34d"), color: "#db2777", text: "Is reading" }
+          ]
+        },
+        { type: "label", name: "address", label: "A text with line breaks", wrap: "lines" },
+        { type: "progress", name: "used", label: "Default", max: 100 },
+        { type: "progress", name: "free", label: "Success", max: 100, theme: "success" },
+        { type: "progress", name: "low", label: "Warning", max: 100, theme: "warning" },
+        { type: "progress", name: "empty", label: "Danger", max: 100, theme: "danger" },
+        { type: "label", default: "Everything has been saved", theme: "success" }
+      ]
+    }),
+    value: { address: "Ada Lovelace\nMain Street 1\n12345 London", used: 60, free: 75, low: 20, empty: 5 }
+  },
+  {
+    title: "Menus and dragging",
+    definition: define({
+      type: "form",
+      layout: { ...ONE_COLUMN, m: { formatter: "areas", columns: [1, 1], areas: ["bar bar", "parts steps"], gaps: "wide", padding: "wide", alignments: [{ area: "parts", vertical: "top" }] } },
+      fields: [
+        {
+          type: "form", name: "bar", layout: { xs: { formatter: "flex", horizontal: "left", wrap: "wrap", gaps: "narrow" } },
+          fields: [
+            {
+              type: "button", name: "edit", text: "Edit", buttonType: "menu", items: [
+                { name: "undo", text: "Undo", shortcut: "Ctrl+Z", icon: "Back" },
+                { name: "redo", text: "Redo", shortcut: "Ctrl+Y", icon: "Forward", disabled: true, tooltip: "There is nothing to redo" },
+                { separator: true },
+                { name: "copy", text: "Copy", shortcut: "Ctrl+C", icon: "Copy" },
+                { name: "paste", text: "Paste", shortcut: "Ctrl+V", icon: "Paste" }
+              ]
+            },
+            {
+              type: "button", name: "view", text: "View", buttonType: "menu", items: [
+                { name: "grid", text: "Grid", checked: true, group: "Show" },
+                { name: "ruler", text: "Ruler", checked: false, group: "Show" },
+                { name: "open", text: "Open all", group: "Steps" },
+                { name: "close", text: "Close all", group: "Steps" }
+              ]
+            },
+            { type: "button", name: "more", icon: "Plus", tooltip: "Add a step", buttonType: "menu", items: [{ name: "text", text: "Text" }, { name: "picture", text: "Picture" }] }
+          ]
+        },
+        {
+          // Drag them into the steps, or add them with a click or Enter, see main.ts
+          type: "tree", name: "parts", label: "Parts", draggable: true, selectOnFocus: false, items: [
+            { id: "content", label: "Content", open: true, selectable: false, children: ["Text", "Picture", "Table"].map(label => ({ id: label, label, icon: "Copy", color: "#16a34a", itemActions: [{ name: "help", icon: "Search", tooltip: "Help" }] })) },
+            { id: "control", label: "Control", open: true, selectable: false, children: ["Wait", "Repeat"].map(label => ({ id: label, label, icon: "Play" })) }
+          ]
+        },
+        // A field of this application, see StepsField.ts
+        { type: "steps", name: "steps", label: "Steps" }
+      ]
+    }),
+    value: { steps: ["Start", "Read a file", "Send a message", "Wait for an answer", "Write a report", "Clean up"].map((label, i) => ({ id: String(i), label })) }
   },
   {
     title: "Pickers",

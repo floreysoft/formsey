@@ -458,8 +458,12 @@ export const FORM_STYLES = css`
   formsey-label .l.w span {
     white-space: normal;
   }
+  formsey-label .l.lines span, formsey-table .title>.text.lines {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 
-  formsey-label .l:is(.warning, .danger) {
+  formsey-label .l:is(.success, .warning, .danger) {
     --formsey-label-tint: var(--formsey-warning-color, #b45309);
     padding: var(--formsey-space-narrow, 8px);
     border-radius: var(--formsey-border-radius, 4px);
@@ -467,10 +471,13 @@ export const FORM_STYLES = css`
     border-inline-start: 4px solid var(--formsey-label-tint);
     background: color-mix(in srgb, var(--formsey-label-tint) 10%, transparent);
   }
+  formsey-label .l.success {
+    --formsey-label-tint: var(--formsey-success-color, #15803d);
+  }
   formsey-label .l.danger {
     --formsey-label-tint: var(--formsey-confirm-color, #b91c1c);
   }
-  formsey-label:has(.l:is(.warning, .danger)) .lfw {
+  formsey-label:has(.l:is(.success, .warning, .danger)) .lfw {
     flex-grow: 1;
   }
 
@@ -480,6 +487,17 @@ export const FORM_STYLES = css`
     align-items: center;
     gap: var(--formsey-space-narrow, 8px);
     min-height: var(--formsey-input-height, 2em);
+  }
+
+  formsey-progress .p.success {
+    --fs-bar-color: var(--formsey-success-color, #15803d);
+  }
+  formsey-progress .p.warning {
+    --fs-bar-color: var(--formsey-warning-color, #b45309);
+  }
+  formsey-progress .p.danger {
+    /* A bit of the color of the text: lighter on a dark background */
+    --fs-bar-color: var(--formsey-confirm-color, color-mix(in srgb, #b91c1c 75%, currentColor));
   }
 
   formsey-progress .p span {
@@ -507,11 +525,11 @@ export const FORM_STYLES = css`
   }
 
   formsey-progress progress::-webkit-progress-value, formsey-upload progress::-webkit-progress-value {
-    background: var(--formsey-accent-color, #1d4ed8);
+    background: var(--fs-bar-color, var(--formsey-accent-color, #1d4ed8));
   }
 
   formsey-progress progress::-moz-progress-bar, formsey-upload progress::-moz-progress-bar {
-    background: var(--formsey-accent-color, #1d4ed8);
+    background: var(--fs-bar-color, var(--formsey-accent-color, #1d4ed8));
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -521,7 +539,7 @@ export const FORM_STYLES = css`
   }
 
   formsey-progress progress:indeterminate {
-    background: linear-gradient(90deg, transparent 30%, var(--formsey-accent-color, #1d4ed8) 50%, transparent 70%) 50% 0 / 200% 100% var(--formsey-shade, #80808040);
+    background: linear-gradient(90deg, transparent 30%, var(--fs-bar-color, var(--formsey-accent-color, #1d4ed8)) 50%, transparent 70%) 50% 0 / 200% 100% var(--formsey-shade, #80808040);
     animation: formsey-progress 1.6s linear infinite;
   }
 
@@ -1914,12 +1932,33 @@ export const FORM_STYLES = css`
   }
   @media (hover: hover) {
     formsey-table .row.selectable:hover:not([aria-disabled]) {
-      background-color: color-mix(in srgb, currentColor 5%, var(--formsey-background, Canvas));
+      background-color: color-mix(in srgb, currentColor 5%, var(--fs-row-background, var(--formsey-background, Canvas)));
     }
+  }
+  /* The color of a record. Opaque, because columns that stay visible cover the others */
+  formsey-table .row.success {
+    --fs-row-color: var(--formsey-success-color, #15803d);
+  }
+  formsey-table .row.warning {
+    --fs-row-color: var(--formsey-warning-color, #b45309);
+  }
+  formsey-table .row.danger {
+    --fs-row-color: var(--formsey-confirm-color, color-mix(in srgb, #b91c1c 75%, currentColor));
+  }
+  formsey-table .row:is(.success, .warning, .danger) {
+    --fs-row-background: color-mix(in srgb, var(--fs-row-color) 10%, var(--formsey-background, Canvas));
+    background-color: var(--fs-row-background);
+    box-shadow: inset 3px 0 0 var(--fs-row-color);
+  }
+  formsey-table .row.muted .cell:not(.actions) {
+    color: color-mix(in srgb, currentColor 75%, transparent);
+  }
+  formsey-table .row.muted .description {
+    color: inherit;
   }
   formsey-table .row.selected.selected {
     background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, var(--formsey-background, Canvas));
-    box-shadow: inset 3px 0 0 var(--formsey-accent-color, #1d4ed8);
+    box-shadow: inset 3px 0 0 var(--fs-row-color, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-table .row.row:focus {
     box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
@@ -1942,6 +1981,12 @@ export const FORM_STYLES = css`
     height: 1.5em;
     object-fit: contain;
   }
+  formsey-table .icon.colored img {
+    border-radius: 50%;
+    object-fit: cover;
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
   formsey-table .texts {
     min-width: 0;
   }
@@ -1957,7 +2002,7 @@ export const FORM_STYLES = css`
     min-width: 0;
     overflow: hidden;
   }
-  formsey-table .title>.text:not(.wrap) {
+  formsey-table .title>.text:not(.wrap, .lines) {
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -2122,6 +2167,57 @@ export const FORM_STYLES = css`
       width: 2.75em;
       height: 2.75em;
     }
+  }
+  formsey-tree .node>.actions {
+    display: flex;
+    margin-left: auto;
+  }
+  formsey-tree .node>.actions button {
+    height: 1.75em;
+    min-width: 1.75em;
+    justify-content: center;
+    padding: 0 calc(var(--formsey-space-narrow, 8px) / 2);
+    background: none;
+  }
+  formsey-tree .node>.actions button:not(:focus, :hover, .confirming) {
+    border-color: transparent;
+  }
+  /* With a mouse or a keyboard only those of one line, which is also why the tree remains a single tab stop */
+  @media (hover: hover) {
+    formsey-tree .node:not(:hover, :focus-within)>.actions {
+      visibility: hidden;
+    }
+  }
+  @media (pointer: coarse) {
+    formsey-tree .node>.actions button {
+      height: 2.75em;
+      min-width: 2.75em;
+    }
+  }
+  formsey-tree .node[dragged] {
+    outline: 1px dashed var(--formsey-border, #80808099);
+    outline-offset: -1px;
+  }
+  /* The picture of the dragged item is next to the pointer, so that it does not cover the place below */
+  formsey-tree>.dragging {
+    position: fixed;
+    inset: 0 auto auto 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 16em;
+    height: auto;
+    margin: 12px 0 0 12px;
+    padding: var(--formsey-space-narrow, 8px);
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--formsey-color, inherit);
+    background: var(--formsey-background, Canvas);
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+    box-shadow: var(--formsey-elevation-2-shadow, none);
+  }
+  formsey-tree>.dragging:not(:popover-open) {
+    display: none;
   }
 
   /* Sourcecode field */

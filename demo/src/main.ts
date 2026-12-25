@@ -8,8 +8,9 @@ import '@formsey/fields-icon';
 import '@formsey/fields-native-extended';
 import '@formsey/fields-compound';
 import type { Form } from '@formsey/core';
-import { EXAMPLES } from './examples';
+import { EXAMPLES, logEntry } from './examples';
 import { createSettings } from './settings';
+import { StepsField } from './StepsField';
 
 const form = document.querySelector<Form>('#form')!
 const nav = document.querySelector<HTMLElement>('#examples')!
@@ -75,6 +76,23 @@ form.addEventListener('change', e => {
 form.addEventListener('click', e => {
   const name = detail(e)?.name
   if (name) log(`click   ${name}`)
+  if (name == "addEntry") {
+    const definition = structuredClone(form.definition!) as any
+    const { items } = definition.fields[0]
+    items.push(logEntry(items.length))
+    form.definition = definition
+  }
+  if (name == "parts.accept") {
+    (form.findField("steps") as StepsField).add(detail(e).value.label)
+  }
+})
+// Fired by a tree with `draggable`. The steps show where the item would be added
+form.addEventListener('drag', e => {
+  const steps = form.findField("steps")
+  if (steps instanceof StepsField) {
+    const place = steps.sorter.offer(detail(e))
+    if (detail(e).phase == "drop") log(`drop    ${detail(e).value.id}: ${place}`)
+  }
 })
 // Fired by reportValidity()/checkValidity(); detail maps field paths to errors.
 form.addEventListener('invalid', e => {

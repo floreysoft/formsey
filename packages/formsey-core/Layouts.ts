@@ -95,6 +95,7 @@ export interface AreasLayout extends BoxLayout {
  * A column of a `table`. `field` is the name of the field that is displayed.
  *
  * - `icon`: path of an icon in front of the text, the name of a registered icon or the URL of a picture
+ * - `color`: path of a CSS color for the icon. Pictures get a ring in this color
  * - `badge`, `description`: names of fields or paths of texts next to and below the text
  */
 export type Column = {
@@ -113,6 +114,7 @@ export type Column = {
     }
   }
   icon?: string
+  color?: string
   badge?: string
   description?: string
 }
@@ -131,12 +133,17 @@ export function rowHeight(layout: TableLayout): string {
   return { s: "2.5em", m: "3em", l: "4em", xl: "5em" }[layout.rowHeight || "s"] || "2.5em"
 }
 
-/** Layout of a `table`. The first `fixedColumns` stay visible when it is scrolled horizontally, `fill: "shrink"` makes it as narrow as possible. */
+/**
+ * Layout of a `table`. The first `fixedColumns` stay visible when it is scrolled horizontally, `fill: "shrink"` makes it
+ * as narrow as possible. `rowTheme` is the path of the theme of a row within its record: `default`, `muted`, `success`,
+ * `warning` or `danger`. Colors are not read by screen readers, so a text or an icon should say the same.
+ */
 export interface TableLayout extends BoxLayout {
   formatter: "table"
   vertical?: "top" | "middle" | "bottom"
   rowHeight?: "s" | "m" | "l" | "xl"
   fill?: "grow" | "shrink"
   fixedColumns?: number
+  rowTheme?: string
   columns: Column[]
 }

@@ -128,7 +128,8 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   public nestedFields(): Field<any, any>[] {
     const fields: Field<any, any>[] = []
     const collect = (parent: Element | DocumentFragment) => {
-      for (const child of parent.children) {
+      // Much faster than going through `children`, and tables have thousands of elements
+      for (let child = parent.firstElementChild; child; child = child.nextElementSibling) {
         if (isField(child)) {
           fields.push(child)
         } else {

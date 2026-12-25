@@ -94,6 +94,25 @@ export class FieldClickEvent extends CustomEvent<{ name?: string, value: any, cl
   }
 }
 
+/**
+ * What a {@link FieldDragEvent} tells: the path of the field, the dragged item, the position in the window, and whether
+ * the user begins, moves, drops the item or changes the mind.
+ */
+export interface DragDetail<T = any> {
+  name: string
+  value: T
+  phase: "start" | "move" | "drop" | "cancel"
+  x: number
+  y: number
+}
+
+/** The user drags an item out of a field, e.g. a `tree`. The application decides where it can be dropped. */
+export class FieldDragEvent<T = any> extends CustomEvent<DragDetail<T>> {
+  constructor(detail: DragDetail<T>) {
+      super("drag", { bubbles: true, composed: true, detail });
+  }
+}
+
 /** A field received focus. `detail.name` is the path of the field. */
 export class FieldFocusEvent extends CustomEvent<{ name?: string}> {
   constructor(name: string | undefined) {

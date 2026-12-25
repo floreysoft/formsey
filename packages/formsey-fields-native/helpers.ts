@@ -41,9 +41,9 @@ export class Typeahead {
   }
 }
 
-/** Renders options in a listbox. Neighbouring options with the same `group` get a common heading. */
-export function renderOptions(options: Option[], id: string, render: (option: Option, index: number) => TemplateResult): TemplateResult[] {
-  const groups: { name?: string, start: number, options: Option[] }[] = []
+/** Renders the options of a listbox or the items of a menu. Neighbouring ones with the same `group` get a common heading. */
+export function renderOptions<T extends { group?: string }>(options: T[], id: string, render: (option: T, index: number) => TemplateResult): TemplateResult[] {
+  const groups: { name?: string, start: number, options: T[] }[] = []
   options.forEach((option, i) => {
     const last = groups[groups.length - 1]
     last && last.name === option.group ? last.options.push(option) : groups.push({ name: option.group, start: i, options: [option] })
@@ -142,6 +142,11 @@ export function moveFocus(e: KeyboardEvent, controls: HTMLElement[], vertical = 
 /** A size without a unit is meant in pixels. */
 export function cssSize(size: string): string {
   return /^[\d.]+$/.test(size) ? size + "px" : size
+}
+
+/** The style for the color of a record, undefined if it is not a color. A record must not set any other style. */
+export function colorStyle(color: unknown): string | undefined {
+  return typeof color == "string" && CSS.supports("color", color) ? `color:${color}` : undefined
 }
 
 /** The style that aligns a block within its field. */

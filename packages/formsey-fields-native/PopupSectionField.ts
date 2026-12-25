@@ -30,8 +30,7 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
       close: restoreFocus => this.hide(restoreFocus),
       matchWidth: () => !!this.definition?.dropdown,
       maxHeight: () => this.definition?.maxHeight,
-      clickedOutside: () => this.keepFocus(),
-      ignoreDoubleClick: () => !!this.definition?.dropdown
+      clickedOutside: () => this.keepFocus()
     })
   }
 

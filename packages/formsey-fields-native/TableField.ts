@@ -8,9 +8,10 @@ import { repeat } from 'lit/directives/repeat.js';
 import './ButtonField';
 import './DateFormatField';
 import './DialogSectionField';
-import { boxStyles, cssSize, optionLabel, optionValue } from './helpers';
+import { EndFollower } from './EndFollower';
+import { boxStyles, colorStyle, cssSize, optionLabel, optionValue } from './helpers';
 import { PageLoader } from './PageLoader';
-import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, selectionFits, SortDirection, sortOrder, tableLayout, visibleColumns, recordIcon } from './records';
+import { FieldColumn, groupHeading, matches, nextDirection, rowButtons, selectionFits, SortDirection, sortOrder, tableLayout, themeOf, visibleColumns, recordIcon } from './records';
 import './SearchField';
 import { Sorter } from './Sorter';
 
@@ -26,8 +27,11 @@ type RowKey = string | number
 type Line = (first: TemplateResult | undefined, cells: TemplateResult[], last: TemplateResult | undefined) => TemplateResult
 /** A record of the source or the definition. */
 type Given = { key: RowKey, record: TableRecord }
-/** `index` is the position within `data` of the value, undefined for given records. `path` is the one of the record within the value. */
-type Row = Given & { id: string, path: string, index?: number }
+/**
+ * `index` is the position within `data` of the value, undefined for given records. `path` is the one of the record
+ * within the value. `number` counts all records from 1, for screen readers.
+ */
+type Row = Given & { id: string, path: string, number: number, index?: number }
 
 /**
  * `<formsey-table>`, field type `table`: Records in rows and columns with
@@ -45,7 +49,8 @@ type Row = Given & { id: string, path: string, index?: number }
  * Fires click events with the path of the field and
  *
  * - the name of an action. For `rowActions` the value is the record
- * - `accept` if a record that can only be selected is double-clicked or confirmed with Enter
+ * - `accept` if a record that can only be selected is double-clicked or confirmed with Enter. With
+ *   `selectOnFocus: false` each time the user chooses a record
  */
 @customField("formsey-table")
 export class TableField extends LabeledField<TableFieldDefinition, Records> {
@@ -98,10 +103,13 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   private searchTimer: ReturnType<typeof setTimeout> | undefined
   private endObserver: IntersectionObserver | undefined
   private layoutController = new LayoutController(this)
+  /** As long as there are more rows to load, the last one is not the end. */
+  private endFollower = new EndFollower(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.results"), () => !!this.definition?.followEnd && !this.pagedByButtons && !this.loader.more && !this.canShowMore)
 
   constructor() {
     super()
     this.addController(this.layoutController)
+    this.addController(this.endFollower)
   }
 
   /** The records shown so far, with the changes of the user. */
@@ -142,8 +150,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   /** The records of the definition that have not been removed. The number of records of a source is not known. */
   private get givenCount(): number {
     const { source, items = [] } = this.definition!
-    const removed = this.value?.removed || []
-    return source ? 0 : items.filter((record, index) => !removed.includes(this.givenKey(record, index))).length
+    const removed = new Set(this.value?.removed)
+    return source ? 0 : items.filter((record, index) => !removed.has(this.givenKey(record, index))).length
   }
 
   /** The records of the value including empty ones to reach the minimum. */
@@ -162,9 +170,11 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
       this.ids.push(this.nextId++)
     }
     const { source, query } = this.definition!
-    const { changes = {}, removed = [] } = this.value || {}
-    const given = this.given.filter(({ key }) => !removed.includes(key)).map(({ key, record }) => ({ key, record: changes[key] ?? record, id: "given-" + key, path: `changes.${key}` }))
-    let own: Row[] = data.map((record, index) => ({ key: this.dataKey(record, index), record, id: "own-" + this.ids[index], path: `data[${index}]`, index }))
+    const { changes = {} } = this.value || {}
+    const removed = new Set(this.value?.removed)
+    const given: Row[] = this.given.map(({ key, record }, i) => ({ key, record: changes[key] ?? record, id: "given-" + key, path: `changes.${key}`, number: i + 1 })).filter(({ key }) => !removed.has(key))
+    const before = source ? 0 : this.given.length
+    let own: Row[] = data.map((record, index) => ({ key: this.dataKey(record, index), record, id: "own-" + this.ids[index], path: `data[${index}]`, number: before + index + 1, index }))
     if (!this.editing && this.sorting) {
       own = sortOrder(own.map(row => row.record), this.sorting.name, this.sorting.direction, this.definition!.group).map(index => own[index])
     }
@@ -309,13 +319,13 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     return html`<section style="${outer};${inner};${background}"><div class="fbg" style=${elevation}></div>
       <div class=${classMap({ results: true, editing, busy: loading && replacing, shrink: layout.fill == "shrink" })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
         ${head || visible.length ? html`<div class="rows" role=${editing ? "table" : "grid"} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-multiselectable=${ifDefined(multiple && !editing ? "true" : undefined)} aria-busy=${loading ? "true" : "false"} aria-rowcount=${ifDefined(more ? "-1" : undefined)} style="grid-template-columns:${tracks.join(" ")}${rowStyle}" @keydown=${this.keyDown}>
-          ${head ? html`<div class="head"><div class="line" role="row">${line(html`${movable ? empty : undefined}${multiple ? this.renderSelectAll(rows) : undefined}`, columns.map(column => this.renderHeaderCell(column)), tools ? html`<div class="cell tools" role=${searchable ? "columnheader" : cell}>${searchable ? html`<button type="button" class=${classMap({ "fs-search": true, active: this.searching })} aria-label=${translate("formsey.search")} title=${translate("formsey.search")} aria-expanded=${this.searching ? "true" : "false"} @click=${this.toggleSearch}>${getIcon("Search")}</button>` : undefined}</div>` : undefined)}</div>
+          ${head ? html`<div class="head"><div class="line" role="row">${line(html`${movable ? empty : undefined}${multiple ? this.renderSelectAll(rows, selected) : undefined}`, columns.map(column => this.renderHeaderCell(column)), tools ? html`<div class="cell tools" role=${searchable ? "columnheader" : cell}>${searchable ? html`<button type="button" class=${classMap({ "fs-search": true, active: this.searching })} aria-label=${translate("formsey.search")} title=${translate("formsey.search")} aria-expanded=${this.searching ? "true" : "false"} @click=${this.toggleSearch}>${getIcon("Search")}</button>` : undefined}</div>` : undefined)}</div>
             ${searchable && this.searching ? html`<div class="line filters" role="row" @keydown=${this.searchKeyDown}>${columnSearch ? line(html`${movable ? empty : undefined}${multiple ? empty : undefined}`, columns.map(column => html`<div class="cell" role=${cell}>${column.column.searchable ? this.renderSearch(column) : undefined}</div>`), empty) : html`<div class="cell all" role=${cell}>${this.renderSearch()}</div>`}</div>` : undefined}</div>` : undefined}
           ${repeat(visible, row => row.id, (row, i) => {
             const name = groupHeading(row.record, visible[i - 1]?.record, group)
             const heading = name ? html`<div class="group" role="row"><div role=${cell} aria-colspan=${tracks.length}>${name}</div></div>` : undefined
             const isSelected = selected.has(row.key), isCurrent = row.id === current
-            const content = () => this.renderRow(row, columns, line, { editing, selectable, multiple, movable, position: movable && !filtered && row.index !== undefined ? i - firstMovable : undefined, removable, buttons, tools, selected: isSelected, current: isCurrent })
+            const content = () => this.renderRow(row, columns, line, { theme: themeOf(row.record, layout), editing, selectable, multiple, movable, position: movable && !filtered && row.index !== undefined ? i - firstMovable : undefined, removable, buttons, tools, selected: isSelected, current: isCurrent })
             // Only the rows that have changed are rendered, there may be thousands of them
             return html`${heading}${editing ? content() : guard([row.record, this.definition, this.layoutController.layout, isSelected, isCurrent], content)}`
           })}
@@ -353,26 +363,26 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     return html`<span class=${classMap({ mark: true, checked: !!checked })}>${checked == "mixed" ? html`<span class="mixed"></span>` : checked ? getIcon("Checkmark") : undefined}</span>`
   }
 
-  private renderSelectAll(rows: Row[]): TemplateResult {
+  private renderSelectAll(rows: Row[], selected: Set<RowKey>): TemplateResult {
     const count = this.selected.length
-    const all = rows.length > 0 && rows.every(row => this.selected.includes(row.key))
+    const all = rows.length > 0 && rows.every(row => selected.has(row.key))
     const label = `${translate("formsey.table.selectAll")}${count ? ` (${translate("formsey.table.selected", { count })})` : ""}`
     return html`<div class="cell" role="columnheader"><button type="button" class="fs-check" role="checkbox" aria-checked=${all ? "true" : count ? "mixed" : "false"} aria-label=${label} title=${label} ?disabled=${rows.length == 0 || this.locked} @click=${(e: Event) => { e.stopPropagation(); this.selectRows(rows, !all) }}>${this.renderMark(all || (count ? "mixed" : false))}${count ? html`<span class="count" aria-hidden="true">${count}</span>` : undefined}</button></div>`
   }
 
-  private renderRow(row: Row, columns: FieldColumn[], line: Line, state: { editing: boolean, selectable: boolean, multiple: boolean, movable: boolean, position: number | undefined, removable: boolean, buttons: boolean, tools: boolean, selected: boolean, current: boolean }): TemplateResult {
-    const { editing, selectable, multiple, movable, position, removable, buttons, tools, selected, current } = state
+  private renderRow(row: Row, columns: FieldColumn[], line: Line, state: { theme: string, editing: boolean, selectable: boolean, multiple: boolean, movable: boolean, position: number | undefined, removable: boolean, buttons: boolean, tools: boolean, selected: boolean, current: boolean }): TemplateResult {
+    const { theme, editing, selectable, multiple, movable, position, removable, buttons, tools, selected, current } = state
     const role = editing ? "cell" : "gridcell"
-    const number = this.rowNumber(row)
+    const { number } = row
     const mark = !multiple ? undefined : html`<div class="cell" role=${role}>${editing ?
       html`<button type="button" class="fs-check" role="checkbox" aria-checked=${selected ? "true" : "false"} aria-label=${translate("formsey.table.selectRow", { number })} @click=${(e: Event) => { e.stopPropagation(); this.selectRows([row], !selected) }}>${this.renderMark(selected)}</button>` : this.renderMark(selected)}</div>`
     const cells = columns.map(column => html`<div class="cell ${column.column.horizontal || ""} ${column.column.width?.selection == "minmax" ? "" : "auto"}" role=${role}>${this.renderCell(column, row, editing)}</div>`)
     const last = !tools ? undefined : html`<div class="cell actions" role=${role}>${buttons ? html`${rowButtons(this.definition!.rowActions, row.record, this.disabled).map(definition => createField({ library: this.library, context: this.context, settings: this.settings, definition, parentPath: this.path(), clickHandler: e => this.rowActionClicked(e, definition.name, row) }))}${removable ? html`<button type="button" class="fs-remove" aria-label=${translate("formsey.table.remove", { number })} title=${translate("formsey.table.remove", { number })} @click=${(e: Event) => this.removeRow(e, row)}>${getIcon("Minus")}</button>` : undefined}` : undefined}</div>`
     if (editing) {
       const handle = movable ? html`<div class="cell move" role=${role}>${position === undefined ? undefined : this.sorter.handle(position, translate("formsey.table.move", { number }))}</div>` : undefined
-      return html`<div class=${classMap({ row: true, selected, "fs-sortable": position !== undefined })} role="row" data-key=${row.key} ?dragged=${position !== undefined && this.sorter.dragged === position}>${line(html`${handle}${mark}`, cells, last)}</div>`
+      return html`<div class=${classMap({ row: true, selected, "fs-sortable": position !== undefined, [theme]: !!theme })} role="row" data-key=${row.key} ?dragged=${position !== undefined && this.sorter.dragged === position}>${line(html`${handle}${mark}`, cells, last)}</div>`
     }
-    return html`<div class=${classMap({ row: true, selected, selectable })} role="row" tabindex=${current ? "0" : "-1"} data-key=${row.key} aria-selected=${ifDefined(selectable ? (selected ? "true" : "false") : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} @focusin=${() => this.current = row.id} @click=${(e: Event) => this.rowClicked(e, row)} @dblclick=${(e: Event) => this.rowDoubleClicked(e, row)}>${line(mark, cells, last)}</div>`
+    return html`<div class=${classMap({ row: true, selected, selectable, [theme]: !!theme })} role="row" tabindex=${current ? "0" : "-1"} data-key=${row.key} aria-selected=${ifDefined(selectable ? (selected ? "true" : "false") : undefined)} aria-disabled=${ifDefined(this.disabled ? "true" : undefined)} @focusin=${() => this.current = row.id} @click=${(e: Event) => this.rowClicked(e, row)} @dblclick=${(e: Event) => this.rowDoubleClicked(e, row)}>${line(mark, cells, last)}</div>`
   }
 
   /** Rules refer to the other values of the row. */
@@ -381,7 +391,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   }
 
   private renderCell({ column, field }: FieldColumn, row: Row, editing: boolean): unknown {
-    if (!isVisible(field.visible, this.rowContext(row).scopes)) {
+    if (field.visible !== undefined && !isVisible(field.visible, this.rowContext(row).scopes)) {
       return undefined
     }
     const content = editing ? this.renderInput(field, row) : this.renderValue(field.name, row)
@@ -391,8 +401,16 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const badge = this.renderValue(column.badge, row)
     const description = this.renderValue(column.description, row)
     const icon = column.icon ? getPath(row.record, column.icon) : undefined
-    return html`${column.icon ? html`<div class="icon">${recordIcon(icon)}</div>` : undefined}
-      <div class="texts"><div class="title"><div class="text ${(<LabelFieldDefinition>field).wrap == "wrap" ? "wrap" : ""}">${content}</div>${badge ? html`<div class="badge">${badge}</div>` : undefined}</div>${description ? html`<div class="description">${description}</div>` : undefined}</div>`
+    const color = column.icon && column.color ? colorStyle(getPath(row.record, column.color)) : undefined
+    const { wrap } = field as LabelFieldDefinition
+    const text = `text ${wrap == "wrap" || wrap == "lines" ? wrap : ""}`
+    if (!column.icon && !column.badge && !column.description) {
+      // Most cells are like this. Without the places for the rest thousands of them are drawn faster. The record must not
+      // matter: another template replaces the content, and the user could not go on typing
+      return html` <div class="texts"><div class="title"><div class=${text}>${content}</div></div></div>`
+    }
+    return html`${column.icon ? html`<div class=${color ? "icon colored" : "icon"} style=${ifDefined(color)}>${recordIcon(icon)}</div>` : undefined}
+      <div class="texts"><div class="title"><div class=${text}>${content}</div>${badge ? html`<div class="badge">${badge}</div>` : undefined}</div>${description ? html`<div class="description">${description}</div>` : undefined}</div>`
   }
 
   /** The field without the texts that are shown in the header. */
@@ -492,7 +510,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     this.observe()
     // Only the buttons of the current row are reached with the tab key
     if (!this.editing && this.definition?.rowActions?.length) {
-      this.updateComplete.then(() => this.rowElements.forEach(row => row.querySelectorAll<HTMLElement>(".actions button").forEach(button => button.tabIndex = row.tabIndex)))
+      // Asks once for all rows: within each of them it takes the browser longer the more rows there are
+      this.updateComplete.then(() => this.renderRoot.querySelectorAll<HTMLElement>(":scope>.lfw>section>.results>.rows>.row>.actions button").forEach(button => button.tabIndex = button.closest<HTMLElement>(".row")!.tabIndex))
     }
   }
 
@@ -644,10 +663,6 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
   }
 
-  private rowNumber(row: Row): number {
-    return row.index !== undefined ? (this.definition!.source ? 0 : this.given.length) + row.index + 1 : this.given.findIndex(({ key }) => key === row.key) + 1
-  }
-
   /** Adds an empty row and shows it, even if there is a search. */
   protected async addRow(e: Event) {
     e.stopPropagation()
@@ -744,8 +759,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   private selectRows(rows: Row[], select: boolean) {
     if (!this.locked) {
-      const keys = rows.map(row => row.key)
-      const others = this.selected.filter(key => !keys.includes(key))
+      const keys = new Set(rows.map(row => row.key))
+      const others = this.selected.filter(key => !keys.has(key))
       this.commit({ ...this.value, selections: select ? [...others, ...keys] : others })
     }
   }
@@ -762,6 +777,20 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
   }
 
+  /** Whether selecting a row is something else than reaching it with the arrow keys, see `selectOnFocus`. */
+  private get choosing(): boolean {
+    const { selectable, selectOnFocus } = this.definition!
+    return !!selectable && selectOnFocus === false && !this.multiple
+  }
+
+  /** Selects a row with a click or a key that does not only move the focus. */
+  private choose(row: Row) {
+    this.select(row)
+    if (this.choosing && !this.locked) {
+      this.accept(row)
+    }
+  }
+
   private accept(row: Row) {
     if (!this.disabled && !this.loader.replacing) {
       this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "accept"), row.record))
@@ -772,12 +801,13 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     if (!isAction(e)) {
       e.stopPropagation();
       (<HTMLElement>e.currentTarget).focus()
-      this.select(row)
+      this.choose(row)
     }
   }
 
   private rowDoubleClicked(e: Event, row: Row) {
-    if (!isAction(e) && !this.multiple) {
+    // If the user chooses, the clicks have done it already
+    if (!isAction(e) && !this.multiple && !this.choosing) {
       this.accept(row)
     }
   }
@@ -806,10 +836,10 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
         next = elements.length - 1
         break;
       case " ":
-        this.select(row)
+        this.choose(row)
         break;
       case "Enter":
-        this.accept(row)
+        this.choosing ? this.choose(row) : this.accept(row)
         break;
       default:
         return;
@@ -821,7 +851,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     } else if (next !== undefined && elements[next]) {
       elements[next].focus()
       const target = rowOf(elements[next])
-      if (!this.multiple && target) {
+      if (!this.multiple && !this.choosing && target) {
         this.select(target)
       }
     }

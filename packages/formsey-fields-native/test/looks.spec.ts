@@ -86,9 +86,9 @@ describe("fixed texts, descriptions and warnings", () => {
   })
 
   it("buttons and texts warn", async () => {
-    const form = await createForm([{ type: "label", name: "l", default: "This cannot be undone", theme: "danger" }, { type: "label", name: "w", default: "Careful", theme: "warning" },
+    const form = await createForm([{ type: "label", name: "l", default: "This cannot be undone", theme: "danger" }, { type: "label", name: "w", default: "Careful", theme: "warning" }, { type: "label", name: "s", default: "Done", theme: "success" },
       { type: "button", name: "b", text: "Delete", theme: "danger" }, { type: "button", name: "v", text: "Request", theme: "warning" }])
-    expect(query(form, "l", ".l").classList.contains("danger")).to.be.true
+    expect(["l", "w", "s"].map(name => query(form, name, ".l").className.trim().split(/\s+/))).to.deep.equal([["l", "w", "danger"], ["l", "w", "warning"], ["l", "w", "success"]])
     const clicks = record(form, "click")
     query(form, "b", "button.danger").click()
     query(form, "v", "button.warning").click()
