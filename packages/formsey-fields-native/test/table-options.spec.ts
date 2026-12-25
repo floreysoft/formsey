@@ -242,6 +242,34 @@ describe("colors of a table", () => {
 })
 
 describe("texts next to and below a cell", () => {
+  const PLAN = { id: "a", name: "Ada", badge: "<b>Pro</b>", text: "Since May" }
+  const below = (items: object[], column = {}) => createForm([{ ...LOG, items, layout: columns({ badge: "badge", badgePosition: "description", description: "text", ...column }) }])
+  const at = (element: Element) => element.getBoundingClientRect()
+
+  it("the badge can be in front of the description", async () => {
+    const form = await below([PLAN, { ...PLAN, id: "b", text: undefined }, { ...PLAN, id: "c", badge: undefined }, { id: "d", name: "Dan" }])
+    const [title, badge, description] = [".title", ".badge", ".description"].map(selector => rows(form)[0].querySelector(selector)!)
+    expect(badge.textContent, "text, not HTML").to.equal("<b>Pro</b>")
+    expect(at(badge).top).to.be.at.least(at(title).bottom)
+    expect(at(badge).left).to.equal(at(title).left)
+    expect(at(description).left).to.be.within(at(badge).right + 1, at(badge).right + 20)
+    expect(Math.abs(at(description).bottom - at(badge).bottom), "the same line").to.be.lessThan(4)
+    expect(rows(form).map(row => [".badge", ".description"].map(selector => row.querySelector(selector)?.textContent))).to.deep.equal([["<b>Pro</b>", "Since May"], ["<b>Pro</b>", undefined], [undefined, "Since May"], [undefined, undefined]])
+    await accessible(form)
+    form.definition = { type: "form", fields: [{ ...LOG, items: [PLAN], layout: columns({ badge: "badge", description: "text" }) }] } as any
+    await settled(form)
+    expect(rows(form)[0].querySelector(".title>.badge"), "next to the text by default").to.exist
+  })
+
+  it("a long badge is cut off, and the description comes below it", async () => {
+    const form = await below([{ ...PLAN, badge: "x".repeat(400) }], { width: { selection: "minmax", value: { minWidth: 100, minWidthUnit: "px", maxWidth: 200, maxWidthUnit: "px" } } })
+    const badge = rows(form)[0].querySelector<HTMLElement>(".badge")!, description = rows(form)[0].querySelector(".description")!
+    expect(at(badge).right).to.be.at.most(at(rows(form)[0].querySelector(".cell")!).right)
+    expect(badge.scrollWidth).to.be.greaterThan(badge.clientWidth)
+    expect(badge.title).to.equal("x".repeat(400))
+    expect(at(description).top).to.be.at.least(at(badge).bottom - 1)
+  })
+
   it("appear and disappear while the user types", async () => {
     const fields = [{ type: "string", name: "a", label: "A" }]
     const form = await createForm([{ type: "table", name: "x", label: "X", fields, layout: { xs: { formatter: "table", columns: [{ field: "a", visible: true, badge: "b", description: "a" }] } } }], { x: { data: [{ a: "" }] } })

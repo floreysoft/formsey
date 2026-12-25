@@ -79,7 +79,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   protected get classes(): Record<string, boolean> {
     const { align, theme, expanded } = this.definition!, { confirming, busy } = this
-    return { left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown: expanded !== undefined }
+    return { left: align == "left", primary: theme == "primary", success: theme == "success", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown: expanded !== undefined }
   }
 
   /** Tells screen readers that a second click is needed. */

@@ -18,7 +18,7 @@ export class ButtonField extends NativeButtonField {
     const { theme, autofocus, icon, iconPosition } = this.definition!
     const { text, busy, confirming } = this
     const image = resolveIcon(icon)
-    const variants = [theme && theme != "default" || confirming ? "primary" : "", theme == "danger" || confirming ? "error" : theme == "warning" ? "warning" : "", text ? "" : "icon"].filter(Boolean).join(" ")
+    const variants = [theme && theme != "default" || confirming ? "primary" : "", theme == "danger" || confirming ? "error" : theme == "warning" || theme == "success" ? theme : "", text ? "" : "icon"].filter(Boolean).join(" ")
     return html`<vaadin-button theme=${ifDefined(variants || undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-busy=${ifDefined(busy || undefined)} aria-haspopup=${ifDefined(this.menuItems ? "menu" : undefined)} aria-expanded=${ifDefined(this.menuItems ? this.menuOpen ? "true" : "false" : undefined)} title=${ifDefined(this.tooltip)} ?autofocus=${autofocus} .disabled=${this.disabled} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${image ? html`<span slot=${ifDefined(text ? iconPosition == "end" ? "suffix" : "prefix" : undefined)} class="icon">${image}</span>` : undefined}${text}</vaadin-button>${this.renderStatus()}`
   }
 

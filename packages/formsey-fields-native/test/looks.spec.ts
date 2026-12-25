@@ -1,6 +1,6 @@
 import { expect } from "@open-wc/testing";
 import "../index";
-import { accessible, createForm, find, query, record, settled, type, waitUntil } from "./helpers";
+import { accessible, createForm, find, finishAnimations, query, record, settled, type, waitUntil } from "./helpers";
 
 const picture = (color: string) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="${color}"/></svg>`)
 
@@ -94,6 +94,18 @@ describe("fixed texts, descriptions and warnings", () => {
     query(form, "v", "button.warning").click()
     expect(clicks.map(click => click.name)).to.deep.equal(["b", "v"])
     await accessible(form)
+  })
+
+  it("buttons and links show that something has worked", async () => {
+    const form = await createForm([{ type: "button", name: "b", text: "Sent", theme: "success" }, { type: "link", name: "a", text: "Sent", theme: "success" }, { type: "button", name: "c", text: "Send", theme: "success", confirm: true }])
+    const { color, backgroundColor } = getComputedStyle(query(form, "b", "button"))
+    expect([color, backgroundColor]).to.deep.equal(["rgb(255, 255, 255)", "rgb(21, 128, 61)"])
+    expect(getComputedStyle(query(form, "a", "button")).color).to.equal("rgb(21, 128, 61)")
+    expect(getComputedStyle(query(form, "c", "button")).backgroundColor, "with a question").to.equal(backgroundColor)
+    await accessible(form)
+    form.style.setProperty("--formsey-success-color", "#006600")
+    finishAnimations(form)
+    expect(getComputedStyle(query(form, "b", "button")).backgroundColor).to.equal("rgb(0, 102, 0)")
   })
 
   it("a table offers records that can be selected and renamed", async () => {

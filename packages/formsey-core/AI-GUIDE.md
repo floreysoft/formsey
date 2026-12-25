@@ -441,7 +441,7 @@ types display the value stored under their `name`, or their `default`.
 | `link` | Text that can be clicked, for less important actions, e.g. "More settings" | those of a button, `align`: `"left"` (default), `"center"` or `"right"`. It fires a click event and has no address: links to other pages belong into a `markdown` |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
-for the main action, `"warning"` or `"danger"` for one with consequences, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`. `confirm` asks before the action:
+for the main action, `"warning"` or `"danger"` for one with consequences, `"success"` for one that shows that it has worked, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`. `confirm` asks before the action:
 `"click"` needs a second click on the button, which blinks in red, `true` asks in a
 popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.
@@ -657,6 +657,7 @@ columns on a phone.
 | `horizontal` | `"left"`, `"center"` or `"right"` |
 | `width` | `{ "selection": "minmax", "value": { "minWidth": 5, "minWidthUnit": "em", "maxWidth": 10, "maxWidthUnit": "em" } }` |
 | `icon`, `badge`, `description` | Names of fields of the record that are shown in front of, next to and below the text. An icon is the name of a registered one or the URL of a picture |
+| `badgePosition` | `"description"`: the badge is below the text, in front of the description |
 | `color` | Name of a field of the record with a CSS color, e.g. `"#16a34a"`: the icon has this color, a picture is round and has a ring in it |
 
 The layout itself has `rowHeight` (`"s"` to `"xl"`), `vertical` (`"top"`,

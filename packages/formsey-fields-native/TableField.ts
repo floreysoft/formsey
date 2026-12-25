@@ -403,14 +403,16 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const icon = column.icon ? getPath(row.record, column.icon) : undefined
     const color = column.icon && column.color ? colorStyle(getPath(row.record, column.color)) : undefined
     const { wrap } = field as LabelFieldDefinition
+    const below = column.badgePosition == "description"
     const text = `text ${wrap == "wrap" || wrap == "lines" ? wrap : ""}`
     if (!column.icon && !column.badge && !column.description) {
       // Most cells are like this. Without the places for the rest thousands of them are drawn faster. The record must not
       // matter: another template replaces the content, and the user could not go on typing
       return html` <div class="texts"><div class="title"><div class=${text}>${content}</div></div></div>`
     }
+    const about = description ? html`<div class="description">${description}</div>` : undefined
     return html`${column.icon ? html`<div class=${color ? "icon colored" : "icon"} style=${ifDefined(color)}>${recordIcon(icon)}</div>` : undefined}
-      <div class="texts"><div class="title"><div class=${text}>${content}</div>${badge ? html`<div class="badge">${badge}</div>` : undefined}</div>${description ? html`<div class="description">${description}</div>` : undefined}</div>`
+      <div class="texts"><div class="title"><div class=${text}>${content}</div>${badge && !below ? html`<div class="badge">${badge}</div>` : undefined}</div>${badge && below ? html`<div class="about"><div class="badge" title=${ifDefined(typeof badge == "string" ? badge : undefined)}>${badge}</div>${about}</div>` : about}</div>`
   }
 
   /** The field without the texts that are shown in the header. */

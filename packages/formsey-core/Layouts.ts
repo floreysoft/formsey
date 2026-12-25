@@ -97,6 +97,7 @@ export interface AreasLayout extends BoxLayout {
  * - `icon`: path of an icon in front of the text, the name of a registered icon or the URL of a picture
  * - `color`: path of a CSS color for the icon. Pictures get a ring in this color
  * - `badge`, `description`: names of fields or paths of texts next to and below the text
+ * - `badgePosition`: with `description` the badge is below the text as well, in front of the description
  */
 export type Column = {
   field: string
@@ -116,6 +117,7 @@ export type Column = {
   icon?: string
   color?: string
   badge?: string
+  badgePosition?: "text" | "description"
   description?: string
 }
 

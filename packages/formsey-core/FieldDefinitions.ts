@@ -104,7 +104,8 @@ export interface MenuItem {
  * asked for them each time. Choosing an item fires the click event with its name after the one of the button, e.g. `file.copy`, and the
  * item as value.
  *
- * `theme`: `primary` for the main action, `warning` and `danger` for actions with consequences, e.g. deleting.
+ * `theme`: `primary` for the main action, `warning` and `danger` for actions with consequences, e.g. deleting,
+ * `success` for a button that shows for a moment that its action has worked.
  */
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
@@ -114,7 +115,7 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   buttonType?: "button" | "submit" | "reset" | "menu"
   items?: MenuItem[] | (() => MenuItem[])
   align?: "left" | "center"
-  theme?: "default" | "primary" | "warning" | "danger",
+  theme?: "default" | "primary" | "success" | "warning" | "danger",
   classes?: string
   confirm?: boolean | "popup" | "click"
   confirmationMessage?: string

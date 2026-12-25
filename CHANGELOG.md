@@ -26,6 +26,10 @@
 - The mark of a tab with errors does not make the tab wider, except with `line`.
 - `pages`: with `cancelPosition: "end"` the button to cancel is the last one on the right and
   the dots are on the left.
+- `button` and `link`: `theme: "success"`, e.g. for a button that shows for a moment that its
+  action has worked.
+- `table`: with `badgePosition: "description"` the badge of a column is below the text, in front
+  of the description.
 
 ## 0.7.5 (25 December 2026)
 

@@ -289,6 +289,10 @@ export const FORM_STYLES = css`
     background: var(--formsey-warning-color, #b45309);
     color: #ffffff;
   }
+  button.success {
+    background: var(--formsey-success-color, #15803d);
+    color: #ffffff;
+  }
   button:active:not([disabled])::before {
     opacity: 0.1;
   }
@@ -336,12 +340,18 @@ export const FORM_STYLES = css`
   formsey-link>.lfw>button.link.link.warning {
     color: var(--formsey-warning-color, #b45309);
   }
+  formsey-link>.lfw>button.link.link.success {
+    color: var(--formsey-success-color, #15803d);
+  }
   formsey-link>.lfw>button.link.link:is(.danger, .confirming) {
     color: var(--formsey-confirm-color, #b91c1c);
   }
   /* These colors are made for white text on them. On a dark background they have to be lighter */
   .dark formsey-link>.lfw>button.link.link.warning {
     color: color-mix(in srgb, var(--formsey-warning-color, #b45309) 50%, currentColor);
+  }
+  .dark formsey-link>.lfw>button.link.link.success {
+    color: color-mix(in srgb, var(--formsey-success-color, #15803d) 50%, currentColor);
   }
   .dark formsey-link>.lfw>button.link.link:is(.danger, .confirming) {
     color: color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 50%, currentColor);
@@ -2307,6 +2317,20 @@ export const FORM_STYLES = css`
     border: 1px solid var(--formsey-border, #80808099);
     border-radius: 1em;
     font-size: smaller;
+  }
+  /* The badge in front of the description. If there is not enough room the description is in the next line */
+  formsey-table .about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-table .about>.badge {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   formsey-table .description {
     display: -webkit-box;
