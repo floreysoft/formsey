@@ -14,9 +14,13 @@ import { overlap, parentOf, shiftInto, textOf, visibleArea } from './ErrorArea'
 
 /** The message in the top layer. */
 let shown: HTMLElement | undefined
+/** Notices that its field moves, e.g. because something appears above the table. */
+let observer: IntersectionObserver | undefined
 /** The field or cell below the mouse, if it has been moved after the focus. */
 let pointed: Element | undefined
 let byMouse = false
+/** Called when the mouse is over another field. */
+let pointedChanged = () => { }
 
 /** Whether a message belongs to a cell of a table. Popups and dialogs of a cell contain fields like everywhere else. */
 export function isInCell(message: HTMLElement): boolean {
@@ -24,13 +28,15 @@ export function isInCell(message: HTMLElement): boolean {
 }
 
 /** Shows the messages of cells below the mouse. Adding the same listeners again has no effect. */
-export function followMouse(root: Node) {
+export function followMouse(root: Node, changed: () => void) {
+  pointedChanged = changed
   root.addEventListener("pointermove", mouseMoved as EventListener)
   root.addEventListener("pointerover", mouseMoved as EventListener)
   root.addEventListener("pointerout", mouseLeft as EventListener)
-  // A list or a menu has been opened, or closed with a key
+  // A list has been opened. When it is closed there is only the key or the click that has done it
   root.addEventListener("toggle", updateTip, true)
   root.addEventListener("keyup", updateTip)
+  root.addEventListener("click", clicked, true)
   // Events within a shadow root do not leave it
   for (let node: Node | undefined = root; node; node = node instanceof ShadowRoot ? node.host.getRootNode() : undefined) {
     node.addEventListener("scroll", updateTip, true)
@@ -52,6 +58,11 @@ function mouseMoved({ type, pointerType, target }: PointerEvent) {
   }
 }
 
+/** What has been clicked reacts to it first. */
+function clicked() {
+  requestAnimationFrame(updateTip)
+}
+
 function mouseLeft({ currentTarget, relatedTarget }: PointerEvent) {
   if (!(currentTarget as Node).contains(relatedTarget as Node | null)) {
     point(undefined)
@@ -62,7 +73,13 @@ function point(element: Element | undefined) {
   if (pointed !== element) {
     pointed = element
     updateTip()
+    pointedChanged()
   }
+}
+
+/** The message of the field below the mouse, unless it belongs to a cell. */
+export function pointedMessage(): HTMLElement | undefined {
+  return pointed?.querySelector<HTMLElement>(":scope>.lfet:not(.tip)") ?? undefined
 }
 
 /** Shows the message of the current cell, moves it to its place or hides it. */
@@ -73,6 +90,8 @@ export function updateTip() {
     hide(shown)
   }
   shown = next
+  observer?.disconnect()
+  observer = undefined
   if (shown) {
     show(shown)
   }
@@ -96,11 +115,16 @@ function messageAt(element: Element | null | undefined): HTMLElement | undefined
   }
 }
 
-/** Not if the cell is scrolled out of view, a row is dragged or a list or menu is open. */
+/** Not if the cell is scrolled out of view, a row is dragged or a list or menu is open. An open menu has the focus. */
 function canBeShown(message: HTMLElement): boolean {
   const field = message.parentElement!, rows = message.closest(".rows")!, area = visibleArea(field)
   area.top = Math.max(area.top, rows.querySelector(":scope>.head")?.getBoundingClientRect().bottom ?? 0)
-  return overlap(field.getBoundingClientRect(), area) && !rows.hasAttribute("sorting") &&
+  const fixed = message.closest(".row")?.querySelector(":scope>.fixed")
+  // From right to left the fixed columns are scrolled like the others
+  if (fixed && !fixed.contains(message) && getComputedStyle(fixed).direction == "ltr") {
+    area.left = Math.max(area.left, fixed.getBoundingClientRect().right)
+  }
+  return overlap(field.getBoundingClientRect(), area) && !rows.hasAttribute("sorting") && !focusedElement()?.closest("[role=menu]") &&
     [...(message.getRootNode() as ShadowRoot).querySelectorAll("[popover]")].every(popup => popup.contains(message) || popup.parentElement!.matches(".tip"))
 }
 
@@ -121,6 +145,24 @@ function show(message: HTMLElement) {
     top: bottom + space > innerHeight && field.top >= space ? field.top - space : bottom
   })
   message.classList.add("open")
+  observe(message.parentElement!, field)
+}
+
+/** Only the place where the field is now is observed: less of it is visible there as soon as it moves. */
+function observe(field: HTMLElement, { left, top, right, bottom }: DOMRect) {
+  const { clientWidth, clientHeight } = document.documentElement
+  observer = new IntersectionObserver(() => {
+    // There is always a first call, also without a movement
+    const box = field.getBoundingClientRect()
+    if (box.left != left || box.bottom != bottom) {
+      updateTip()
+    }
+  }, {
+    root: document,
+    rootMargin: [top, clientWidth - right, clientHeight - bottom, left].map(space => -Math.floor(space) + "px").join(" "),
+    threshold: Array.from({ length: 101 }, (_, i) => i / 100)
+  })
+  observer.observe(field)
 }
 
 function setVariables({ style }: HTMLElement, values: { [name: string]: number }) {

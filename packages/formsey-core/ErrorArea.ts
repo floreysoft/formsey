@@ -41,8 +41,7 @@ export function scrollersOf(elements: Element[]): Set<HTMLElement> {
     for (let parent = parentOf(element); parent && !isPage(parent) && !seen.has(parent); parent = parentOf(parent)) {
       seen.add(parent)
       const { overflowX, overflowY } = getComputedStyle(parent)
-      // An area that has been opened is not scrolled for the moment
-      if (isScrolled(overflowX) || isScrolled(overflowY) || isPane(parent) || parent.hasAttribute("data-open")) {
+      if (isScrolled(overflowX) || isScrolled(overflowY) || isPane(parent)) {
         scrollers.add(parent as HTMLElement)
       }
     }
@@ -88,7 +87,7 @@ export function areaAround(element: Element, areas: Map<Element, Bounds>, limits
   }
   const style = getComputedStyle(parent), { overflowX, overflowY, position, direction } = style
   const scrolled = isScrolled(overflowX) || isScrolled(overflowY)
-  if (scrolled || parent.hasAttribute("data-open")) {
+  if (scrolled || isPane(parent) || parent.hasAttribute("data-open")) {
     // What is in it can grow without the element itself. Then an area that has been opened has to be scrolled again
     limits.add(parent)
     Array.from(parent.children).forEach(child => limits.add(child))

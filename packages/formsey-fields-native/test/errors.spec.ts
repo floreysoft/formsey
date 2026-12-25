@@ -309,6 +309,36 @@ describe("messages of errors as pills", () => {
     expect(opacity("b")).to.equal("1")
   })
 
+  it("the mouse neither hides the field the user is in nor a message", async () => {
+    const form = await createForm([group(["a", "b", "c", "d", "e", "f", "g", "h"].map(name => string(name, { label: undefined, customValidity: name == "a" ? LONG : "Please enter a name" })), 4)])
+    form.style.cssText = "display:block;width:420px"
+    await showErrors(form)
+    const message = text(form, "g.a"), focused = query(form, "g.f", "input"), narrow = message.offsetWidth
+    const state = () => [getComputedStyle(message).opacity, overlap(message, focused), message.offsetWidth > narrow]
+    try {
+      await hover(query(form, "g.a", "input"))
+      await placed(form)
+      expect(state(), "wider with the mouse").to.deep.equal(["1", true, true])
+      focused.focus()
+      await placed(form)
+      expect(state(), "the mouse only lies there").to.deep.equal(["1", false, false])
+      await hover(query(form, "g.b", "input"))
+      await hover(query(form, "g.a", "input"))
+      await placed(form)
+      expect(state(), "not as wide as it could be").to.deep.equal(["1", false, false])
+      focused.blur()
+      await placed(form)
+      await hover(query(form, "g.b", "input"))
+      await hover(query(form, "g.a", "input"))
+      await placed(form)
+      expect(state()).to.deep.equal(["1", true, true])
+    } finally {
+      await sendMouse({ type: "move", position: [0, 0] })
+    }
+    await placed(form)
+    expect(state()).to.deep.equal(["1", false, false])
+  })
+
   it("first and last field of a scrolled area", async () => {
     const form = await createForm([group(["a", "b", "c", "d", "e"].map(name => string(name)), 1)])
     const area = document.createElement("div")
@@ -557,6 +587,71 @@ describe("messages of errors as pills", () => {
       await waitUntil(() => root(form).querySelector(".popup") && tips(form).length == 0)
       await sendKeys({ press: "Escape" })
       await waitUntil(() => !root(form).querySelector(".popup") && tips(form).length == 1)
+      // The mouse does not move between the two clicks
+      const click = async () => {
+        await sendMouse({ type: "down" })
+        await sendMouse({ type: "up" })
+      }
+      await hover(button)
+      await click()
+      await waitUntil(() => root(form).querySelector(".popup") && tips(form).length == 0)
+      // It would be a double click
+      await new Promise(resolve => setTimeout(resolve, 600))
+      await click()
+      await waitUntil(() => !root(form).querySelector(".popup") && tips(form).length == 1)
+    })
+
+    it("no message on top of the menu of a button", async () => {
+      const more = { type: "button", name: "b", label: "b", text: "More", buttonType: "menu", items: ["Open", "Copy", "Rename"].map(text => ({ text, name: text })) }
+      const form = await createForm([table({ fields: [string("a", { customValidity: LONG }), more] })], rows(2))
+      await showErrors(form)
+      const button = root(form).querySelector<HTMLElement>("formsey-table formsey-button button")!
+      button.click()
+      await waitUntil(() => root(form).activeElement?.localName == "formsey-menu")
+      await hover(input(form, 0, 0))
+      await placed(form)
+      expect(root(form).querySelector("formsey-menu"), "still open").to.exist
+      expect(tips(form).length).to.equal(0)
+      await sendKeys({ press: "Escape" })
+      await waitUntil(() => !root(form).querySelector("formsey-menu"))
+      await hover(input(form, 1, 0))
+      await placed(form)
+      expect(tips(form).length).to.equal(1)
+    })
+
+    it("the message moves with its cell", async () => {
+      const form = await createForm([table(), string("z")], rows(2))
+      expect(form.reportValidity()).to.be.false
+      await placed(form)
+      const distance = () => tips(form)[0].getBoundingClientRect().top - input(form, 0, 0).getBoundingClientRect().bottom
+      const before = distance(), banner = document.createElement("div")
+      for (const height of [60, 61, 20]) {
+        banner.style.height = height + "px"
+        document.body.prepend(banner)
+        await waitUntil(() => Math.abs(distance() - before) < 0.5, height + "px above the form")
+      }
+      banner.remove()
+      await waitUntil(() => Math.abs(distance() - before) < 0.5, "without it")
+    })
+
+    it("the message hides with a cell that is scrolled below a fixed column", async () => {
+      const names = ["a", "b", "c", "d"]
+      const form = await createForm([table({ fields: names.map(name => string(name)), layout: { xs: { formatter: "table", fixedColumns: 1, columns: names.map(field => ({ field, visible: true })) } } })], rows(2))
+      form.style.cssText = "display:block;width:320px"
+      await showErrors(form)
+      const results = root(form).querySelector<HTMLElement>("formsey-table .results")!, fixed = root(form).querySelector("formsey-table .row>.fixed")!
+      input(form, 0, 1).focus()
+      await placed(form)
+      expect(tips(form).length).to.equal(1)
+      results.scrollLeft = input(form, 0, 1).closest(".cell")!.getBoundingClientRect().right - fixed.getBoundingClientRect().right
+      await placed(form)
+      const cell = input(form, 0, 1).getBoundingClientRect()
+      expect(cell.right, "still within the table").to.be.greaterThan(results.getBoundingClientRect().left)
+      expect(cell.right, "but covered").to.be.at.most(fixed.getBoundingClientRect().right)
+      expect(tips(form).length).to.equal(0)
+      input(form, 0, 0).focus({ preventScroll: true })
+      await placed(form)
+      expect(tips(form).length, "the fixed cell").to.equal(1)
     })
 
     it("the message disappears with the error", async () => {

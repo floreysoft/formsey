@@ -1,5 +1,5 @@
 import { areaAround, isPage, overlap, scrollersOf, shiftInto, textOf, type Bounds } from './ErrorArea'
-import { followMouse, forgetMouse, isInCell, updateTip } from './ErrorTip'
+import { followMouse, forgetMouse, isInCell, pointedMessage, updateTip } from './ErrorTip'
 
 /**
  * Finds the best place for the messages of fields with an error.
@@ -11,7 +11,8 @@ import { followMouse, forgetMouse, isInCell, updateTip } from './ErrorTip'
  * - how wide the area around the field is (`--fs-error-area`), and how far a message has to move to stay in it
  *   (`--fs-error-shift`)
  * - whether it would lie on another message. Then it ends before the next one (class `tight`, `--fs-error-room`) as
- *   long as the user is not in the field
+ *   long as the user is not in the field. The mouse gives it its full width (class `wide`), unless it would hide the
+ *   focused field then
  * - whether there is room below. If not, e.g. for the last field of a scrolled area, the message is above the control
  *   (class `up`), beside the label. Without enough room there it gets a line of its own (class `room`)
  * - where a table ends that is less high than its place in the layout (`--fs-error-offset`)
@@ -51,9 +52,11 @@ const added = new Set<HTMLElement>()
 const placed = new Map<Element, string | null>()
 /** The messages that are visible all the time. */
 let visible: HTMLElement[] = []
+/** The one that is wider because of the mouse. */
+let wide: HTMLElement | undefined
 /**
- * Areas that do not have to be scrolled. Their attribute `data-open` contains `x` and `y` for the directions without
- * anything to scroll. With both the style sheet lets messages lie across the edges of some of them.
+ * Areas in which there is nothing to scroll. They have the attribute `data-open`, with which the style sheet lets
+ * messages lie across the edges of some of them.
  */
 let opened: HTMLElement[] = []
 /** Everything whose size has an influence on the messages. */
@@ -97,7 +100,7 @@ function place() {
     // Adding the same listener again has no effect
     root.addEventListener("focusin", focusMoved)
     root.addEventListener("focusout", focusMoved)
-    followMouse(root)
+    followMouse(root, widen)
   })
   added.clear()
   updateTip()
@@ -134,11 +137,8 @@ function measureAll(scrollers: Set<HTMLElement>, limits: Set<Element>): Pill[] {
     // Without a box it would appear again
     textOf(message).style.position = "fixed"
   })
-  const directions = [...scrollers].map(element => ({ element, open: [element.scrollWidth <= element.clientWidth && "x", element.scrollHeight <= element.clientHeight && "y"].filter(Boolean).join(" ") }))
-  opened = directions.filter(({ open }) => open).map(({ element, open }) => {
-    element.setAttribute("data-open", open)
-    return element
-  })
+  opened = [...scrollers].filter(({ scrollWidth, clientWidth, scrollHeight, clientHeight }) => scrollWidth <= clientWidth && scrollHeight <= clientHeight)
+  opened.forEach(element => element.setAttribute("data-open", ""))
   const areas = new Map<Element, Bounds>()
   const pills = visible.map(message => ({ message, text: textOf(message), area: areaAround(message, areas, limits), edge: message.getBoundingClientRect(), offset: offsetOf(message, limits) }))
   pills.forEach(({ message, text, area, offset }) => {
@@ -253,16 +253,32 @@ function focusMoved() {
   })
 }
 
-/** The field the user is in must not be hidden by the message of another one. */
+/** Whether a message lies on the focused field, if that is not its own one. */
+function hidesFocus(message: HTMLElement): boolean {
+  const focused = focusedElement(message), field = focused?.closest(".lfw")
+  if (!focused || isPage(focused) || message.parentElement!.contains(focused)) {
+    return false
+  }
+  return overlap((field && !field.contains(message) ? field : focused).getBoundingClientRect(), textOf(message).getBoundingClientRect())
+}
+
+/** The field the user is in must not be hidden by the message of another one. The mouse has no influence on that. */
 function fade() {
-  const covers = visible.map(message => {
-    const focused = focusedElement(message), field = focused?.closest(".lfw")
-    if (!focused || isPage(focused) || message.parentElement!.contains(focused)) {
-      return false
-    }
-    return overlap((field && !field.contains(message) ? field : focused).getBoundingClientRect(), textOf(message).getBoundingClientRect())
-  })
+  wide && setClass(wide, "wide", false)
+  const covers = visible.map(hidesFocus)
   visible.forEach((message, i) => setClass(message, "away", covers[i]))
+  widen()
+}
+
+/** With the mouse over its field a message gets its full width, but not on top of the field the user is in. */
+function widen() {
+  wide && setClass(wide, "wide", false)
+  const message = pointedMessage()
+  wide = message?.matches(".tight") ? message : undefined
+  if (wide) {
+    setClass(wide, "wide", true)
+    setClass(wide, "wide", !hidesFocus(wide))
+  }
 }
 
 /** The messages are placed again if the size of a field, of its message or of anything around them changes. */

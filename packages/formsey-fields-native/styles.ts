@@ -1647,7 +1647,7 @@ export const FORM_STYLES = css`
     z-index: var(--fs-error-line, 10000);
   }
   /* There is another message beside it */
-  .lfw:not(:hover, :focus-within)>.lfet.tight>div, .lfet.up>div {
+  .lfw:not(:focus-within)>.lfet.tight:not(.wide)>div, .lfet.up>div {
     max-width: var(--fs-error-line, var(--fs-error-room));
     translate: none;
   }
@@ -1712,7 +1712,7 @@ export const FORM_STYLES = css`
   /* Everything around a field cuts off what is outside of it. Here a pill can lie across the edges. In areas that
      are scrolled that is only possible as long as there is nothing to scroll (see ErrorPlacement.ts) */
   :where(fs-theme, .themed, form, .ffg, .fff, .lfw, .lfw>section, formsey-form-field, formsey-list, formsey-toggle, formsey-table, formsey-text, formsey-sourcecode, formsey-template-text, formsey-signature, formsey-panel, formsey-panel>div, formsey-responsive-panel, formsey-split-panel, formsey-split-panel>fs-splitter, formsey-tabs, formsey-tabs>.container, formsey-pages, formsey-pages>.container, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section):has(.lfet:not(.line, .tip)),
-  :is(formsey-panel>div>.panel, formsey-split-panel>fs-splitter>div, .dialog>.form, formsey-pages>.container>.page)[data-open="x y"]:has(.lfet:not(.line, .tip)) {
+  :is(formsey-panel>div>.panel, formsey-split-panel>fs-splitter>div, .dialog>.form, formsey-pages>.container>.page)[data-open]:has(.lfet:not(.line, .tip)) {
     --fs-error-line: initial;
     --fs-error-overflow: visible;
     overflow: var(--fs-error-overflow);

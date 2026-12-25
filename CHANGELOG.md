@@ -11,8 +11,9 @@
   there until the user is in the field or the mouse is over it. A message fades out as long
   as it lies on the focused field. Buttons still show what went wrong in a line of its own.
 - `table`: a cell with an error only has a red frame. Its message appears while the mouse
-  is over the cell or the user is in it. It lies on top of everything and is not cut off by
-  a scrolled table. Screen readers announce the messages of all cells as before.
+  is over the cell or the user is in it, unless a list or menu is open. It lies on top of
+  everything and is not cut off by a scrolled table. Screen readers announce the messages
+  of all cells as before.
 - New variable `--formsey-error-layout`: `line` brings back the messages in lines of their
   own exactly as before, e.g. `spacing: { "--formsey-error-layout": "line" }`. The default
   is `pill`. It works in the settings and in the style sheet of the page.
