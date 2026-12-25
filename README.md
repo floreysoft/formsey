@@ -91,6 +91,10 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
 | `--formsey-error-text-color` | `#b91c1c` | Label, border and message of a field with an error |
 | `--formsey-error-background` | a light tint of the error color | Lies over the background of a control with an error |
+| `--formsey-error-layout` | `pill` | Where the message of an error is. `pill`: below the control, on top of what comes next, so that nothing moves. `line`: a text in a line of its own |
+| `--formsey-error-pill-color`, `--formsey-error-pill-background`, `--formsey-error-pill-border` | the error color mixed with the one of the text, on a light tint of it, `1px solid` | Text, background and border of the pill. The background must not be transparent |
+| `--formsey-error-pill-font`, `--formsey-error-pill-padding`, `--formsey-error-pill-radius` | `--formsey-help-font`, `.2em .75em` (less in a `table`), `1em` | Font, space and corners of the pill |
+| `--formsey-error-pill-shadow`, `--formsey-error-pill-gap` | a soft shadow, `3px` (`1px` in a `table`) | Shadow of the pill, and its distance to the control |
 | `--formsey-success-color`, `--formsey-warning-color`, `--formsey-confirm-color` | `#15803d`, `#b45309`, `#b91c1c` | The `theme` `success`, `warning` and `danger` of texts, bars and rows, the last two also of buttons. The red of bars and rows is mixed with a bit of the color of the text, unless you set the variable. In dark forms the color of a `link` with a `theme` is always mixed with the one of the text |
 | `--formsey-focus-shadow` | an inner line in the color of the focus | Shadow of the focused input, `none` switches it off |
 | `--formsey-label-padding` | `--formsey-space-narrow` | Space around labels |
@@ -109,6 +113,10 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-table-border`, `--formsey-table-line` | `1px solid` in the color of borders | Borders around a `table` and between its rows, `none` for a table without lines |
 | `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table`. The background lies above the one of the form. The font is the one of the texts, a relative size like `.9em` refers to the default size of the header |
 | `--formsey-table-cell-padding`, `--formsey-table-row-gap` | `--formsey-input-padding`, `.5em` | Space within the cells of a `table`, and between rows with inputs |
+
+`spacing: { "--formsey-error-layout": "line" }` in the settings brings back the error messages of version 0.7.5. So
+does `formsey-form { --formsey-error-layout: line }` in the style sheet of the page. The variable can also be set
+for a part of the page and changed at any time.
 
 ## Packages
 

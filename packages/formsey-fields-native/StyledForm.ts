@@ -29,6 +29,13 @@ export class StyledForm extends Form {
       overflow: hidden;
     }
 
+    /* The elements in it cut off everything that is too large, except for the messages of errors */
+    :host {
+      min-width: 0;
+      min-height: 0;
+      overflow: visible;
+    }
+
     .themed {
       color: var(--formsey-color, inherit);
       background: var(--styled-form-background, var(--formsey-background, inherit));

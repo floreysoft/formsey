@@ -1,5 +1,7 @@
 import { html, PropertyValues, TemplateResult } from "lit";
 import { classMap } from 'lit/directives/class-map.js';
+import { ref } from 'lit/directives/ref.js';
+import { placeError } from './ErrorPlacement';
 import { Field } from './Field';
 import { renderHelpText } from './HelpText';
 import type { FieldDefinition, InputFieldDefinition } from './FieldDefinitions';
@@ -99,7 +101,7 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   protected renderFooter(): TemplateResult | undefined {
     const message = this.error?.validityMessage
     const { helpText } = this.definition || {}
-    return message || helpText ? html`${message ? html`<div class="lfet" id=${this.errorId} role="alert"><div>${message}</div></div>` : undefined}${helpText ? html`<div class="lfht" id=${this.footerId}><div>${renderHelpText(this.definition!)}</div></div>` : undefined}` : undefined
+    return message || helpText ? html`${message ? html`<div class="lfet" id=${this.errorId} role="alert" ${ref(placeError)}><div>${message}</div></div>` : undefined}${helpText ? html`<div class="lfht" id=${this.footerId}><div>${renderHelpText(this.definition!)}</div></div>` : undefined}` : undefined
   }
 
   /** Whether the value counts as missing for `required`. */

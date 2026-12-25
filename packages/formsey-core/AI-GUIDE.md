@@ -794,6 +794,10 @@ below the button. Other errors are logged, the user sees a general message. `wai
 has to be called by the listener itself, not after an `await`. If the user cancels, `signal`
 is aborted.
 
+The message of a field is a pill below the control. It takes no room and may lie on top of
+what is below. With the CSS variable `--formsey-error-layout: line` it is a text in a line
+of its own.
+
 Set `form.definition` and `form.value` to new objects to change them. Formsey does
 not notice changes inside of an object that is already set.
 

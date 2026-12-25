@@ -7,8 +7,11 @@ import type { Settings } from '@formsey/core';
  * `colors[mode]`, `fonts` and `spacing` into the form as CSS custom
  * properties. The native styles have no built-in palette, so a host
  * application always has to provide one — this is a neutral example.
+ *
+ * The messages of errors are pills on top of what is below the fields, or
+ * with `errorLayout` "line" texts in lines of their own.
  */
-export function createSettings(mode: "light" | "dark"): Settings {
+export function createSettings(mode: "light" | "dark", errorLayout: "pill" | "line" = "pill"): Settings {
   const shared = {
     "--formsey-accent-color": "#d97706",
     "--formsey-accent-contrast": "#ffffff",
@@ -54,7 +57,8 @@ export function createSettings(mode: "light" | "dark"): Settings {
       "--formsey-space-narrow": "8px",
       "--formsey-space-wide": "16px",
       "--formsey-border-radius": "4px",
-      "--formsey-input-height": "2.25em"
+      "--formsey-input-height": "2.25em",
+      "--formsey-error-layout": errorLayout
     }
   }
 }

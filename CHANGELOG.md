@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.6
+
+- Native fields: the message of an error is a small pill below the control now. It lies on
+  top of what comes next, so that the layout does not change when errors appear. Where
+  there is no room below, e.g. for the last field of a scrolled area, it is above the
+  control. A long message is cut off at the width of the field and shown completely while
+  the user is in the field or the mouse is over it. A message fades out as long as it lies
+  on the focused field. Buttons still show what went wrong in a line of its own.
+- New variable `--formsey-error-layout`: `line` brings back the messages in lines of their
+  own exactly as before, e.g. `spacing: { "--formsey-error-layout": "line" }`. The default
+  is `pill`. It works in the settings and in the style sheet of the page.
+- New variables for the look of the pill: `--formsey-error-pill-color`,
+  `--formsey-error-pill-background`, `--formsey-error-pill-border`,
+  `--formsey-error-pill-radius`, `--formsey-error-pill-padding`,
+  `--formsey-error-pill-shadow`, `--formsey-error-pill-font` and
+  `--formsey-error-pill-gap`.
+
 ## 0.7.5 (25 December 2026)
 
 - New field type `link`: text that can be clicked. It does the same as a `button`, but

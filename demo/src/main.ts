@@ -18,9 +18,11 @@ const valueView = document.querySelector<HTMLElement>('#value')!
 const eventView = document.querySelector<HTMLElement>('#events')!
 const definitionView = document.querySelector<HTMLElement>('#definition')!
 const validateButton = document.querySelector<HTMLButtonElement>('#validate')!
+const errorsButton = document.querySelector<HTMLButtonElement>('#errors')!
 const modeButton = document.querySelector<HTMLButtonElement>('#mode')!
 
 let mode: "light" | "dark" = "light"
+let errorLayout: "pill" | "line" = "pill"
 const eventLog: string[] = []
 
 /** Formsey events are CustomEvents that reuse native event names. */
@@ -49,9 +51,10 @@ function show(index: number) {
   showValue()
 }
 
-function applyMode() {
+function applySettings() {
   document.documentElement.dataset.mode = mode
-  form.settings = createSettings(mode)
+  form.settings = createSettings(mode, errorLayout)
+  errorsButton.textContent = errorLayout == "pill" ? "Errors as lines" : "Errors as pills"
   modeButton.textContent = mode == "light" ? "Dark mode" : "Light mode"
 }
 
@@ -108,10 +111,14 @@ validateButton.addEventListener('click', () => {
   // Marks the invalid fields, moves the focus to the first one and fires "invalid"
   if (form.reportValidity()) log("valid")
 })
+errorsButton.addEventListener('click', () => {
+  errorLayout = errorLayout == "pill" ? "line" : "pill"
+  applySettings()
+})
 modeButton.addEventListener('click', () => {
   mode = mode == "light" ? "dark" : "light"
-  applyMode()
+  applySettings()
 })
 
-applyMode()
+applySettings()
 show(Math.min(Number(location.hash.slice(1)) || 0, EXAMPLES.length - 1))

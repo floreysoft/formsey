@@ -88,7 +88,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   }
 
   protected renderFooter(): TemplateResult | undefined {
-    return this.failure ? html`<div class="lfet" id=${this.footerId} role="alert"><div>${this.failure}</div></div>` : super.renderFooter()
+    return this.failure ? html`<div class="lfet line" id=${this.footerId} role="alert"><div>${this.failure}</div></div>` : super.renderFooter()
   }
 
   protected get describedBy(): string | undefined {
