@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.6
+## 0.7.6 (25 December 2026)
 
 - Native fields: the message of an error is a small pill below the control now. It lies on
   top of what comes next, so that the layout does not change when errors appear. Where
