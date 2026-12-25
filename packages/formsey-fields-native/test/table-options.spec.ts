@@ -88,27 +88,28 @@ describe("followEnd", () => {
     expect(missing(form)).to.be.lessThan(2)
   })
 
-  it("lets the user scroll up slowly", async () => {
-    // The next entry may also be faster than the scroll event
-    for (const wait of [true, false]) {
-      let count = 50
-      const form = await createForm([{ ...LOG, followEnd: true, items: entries(0, count) }])
-      await frames(form)
-      for (const pixels of [1, 3, 2]) {
+  // One test for each case: they wait for many frames, and slow machines only draw one or two per second.
+  // The next entry may also be faster than the scroll event
+  for (const wait of [true, false]) {
+    for (const pixels of [1, 3, 2]) {
+      it(`lets the user scroll up slowly: ${pixels} px${wait ? "" : ", the next entry is faster than the event"}`, async () => {
+        let count = 50
+        const form = await createForm([{ ...LOG, followEnd: true, items: entries(0, count) }])
+        await frames(form)
         const { scrollTop } = box(form)
         box(form).scrollTop = scrollTop - pixels
         if (wait) {
           await frames(form)
         }
         await show(form, { items: entries(0, ++count) })
-        expect(box(form).scrollTop, pixels + " px").to.be.closeTo(scrollTop - pixels, 0.5)
+        expect(box(form).scrollTop).to.be.closeTo(scrollTop - pixels, 0.5)
         box(form).scrollTop = 100000
         await frames(form)
         await show(form, { items: entries(0, ++count) })
         expect(missing(form), "at the end again").to.be.lessThan(2)
-      }
+      })
     }
-  })
+  }
 
   it("does not load page after page", async () => {
     let count = 0
