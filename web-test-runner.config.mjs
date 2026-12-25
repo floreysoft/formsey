@@ -78,8 +78,10 @@ export default {
       tsconfig: fileURLToPath(new URL('./tsconfig.json', import.meta.url))
     })
   ],
+  // On GitHub a page only draws about one frame per second: files that wait for many frames take minutes
+  testsFinishTimeout: 300000,
   testFramework: {
     // Several files run at the same time, so that a test can take much longer than on its own
-    config: { timeout: 30000 }
+    config: { timeout: 60000 }
   }
 };
