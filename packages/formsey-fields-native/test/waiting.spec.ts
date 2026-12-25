@@ -139,6 +139,34 @@ describe("button that waits for the application", () => {
     })
   }
 
+  for (const type of ["button", "link"]) {
+    it(`${type}: the application can say that it is busy, also in a table, and the focus stays`, async () => {
+      const definition = (busy: boolean) => ({ type: "form", fields: [{ type, name: "save", text: "Save", busy },
+        { type: "table", name: "t", mode: "readonly", rowActions: [{ type: "button", name: "test", text: "Test" }], fields: [{ type: "label", name: "name" }], items: [{ id: "a", name: "Ada", rowActions: busy ? { test: { busy } } : undefined }] }] })
+      const form = await createForm(definition(false).fields)
+      const clicks = onClick(form)
+      const buttons = () => [query<HTMLButtonElement>(form, "save", "button"), query<HTMLButtonElement>(form, "t", ".actions button")]
+      for (const i of [0, 1]) {
+        const button = buttons()[i], count = clicks.length
+        button.focus()
+        for (const busy of [true, false]) {
+          form.definition = definition(busy) as any
+          await settled(form)
+          expect(buttons()[i], "the same element").to.equal(button)
+          expect((button.getRootNode() as ShadowRoot).activeElement).to.equal(button)
+          expect([button.disabled, button.getAttribute("aria-busy"), button.getAttribute("aria-disabled")]).to.deep.equal(busy ? [false, "true", "true"] : [false, null, null])
+          expect(!!button.querySelector(".spinner")).to.equal(busy)
+          await accessible(form)
+          button.click()
+          await settled(form)
+          expect(clicks.length - count).to.equal(busy ? 0 : 1)
+        }
+        clicks.at(-1)!.resolve()
+        await settled(form)
+      }
+    })
+  }
+
   it("does not show technical errors", async () => {
     const form = await createForm([{ type: "button", name: "save", text: "Save" }])
     const clicks = onClick(form)

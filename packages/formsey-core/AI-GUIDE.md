@@ -441,7 +441,7 @@ types display the value stored under their `name`, or their `default`.
 | `link` | Text that can be clicked, for less important actions, e.g. "More settings" | those of a button, `align`: `"left"` (default), `"center"` or `"right"`. It fires a click event and has no address: links to other pages belong into a `markdown` |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
-for the main action, `"warning"` or `"danger"` for one with consequences, `"success"` for one that shows that it has worked, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`. `confirm` asks before the action:
+for the main action, `"warning"` or `"danger"` for one with consequences, `"success"` for one that shows that it has worked, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`, `busy` (the action is still going on: it cannot be clicked but keeps the focus). `confirm` asks before the action:
 `"click"` needs a second click on the button, which blinks in red, `true` asks in a
 popup. `confirmationMessage` is the question. The application handles other
 buttons with `form.addEventListener('click', e => e.detail.name)`, so they need a `name`.

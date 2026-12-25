@@ -28,6 +28,9 @@
   the dots are on the left.
 - `button` and `link`: `theme: "success"`, e.g. for a button that shows for a moment that its
   action has worked.
+- `button` and `link`: `busy: true` shows that the action is still going on, for applications
+  that change the definition instead of using `waitUntil`. Other than with `disabled` the
+  button keeps the focus.
 - `table`: with `badgePosition: "description"` the badge of a column is below the text, in front
   of the description.
 

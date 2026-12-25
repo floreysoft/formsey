@@ -106,6 +106,9 @@ export interface MenuItem {
  *
  * `theme`: `primary` for the main action, `warning` and `danger` for actions with consequences, e.g. deleting,
  * `success` for a button that shows for a moment that its action has worked.
+ *
+ * `busy` shows that the action is still going on. Clicks do nothing, but other than with `disabled` the button keeps the focus.
+ * With `FieldClickEvent.waitUntil` the button does this by itself.
  */
 export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   text?: string | TemplateResult
@@ -117,6 +120,7 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   align?: "left" | "center"
   theme?: "default" | "primary" | "success" | "warning" | "danger",
   classes?: string
+  busy?: boolean
   confirm?: boolean | "popup" | "click"
   confirmationMessage?: string
   /** The button opens something: `false` while it is closed, `true` while it is open. Set by a `popupSection` with `dropdown`. */

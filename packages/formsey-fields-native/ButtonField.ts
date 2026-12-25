@@ -95,9 +95,9 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     return this.failure ? this.footerId : super.describedBy
   }
 
-  /** The button is waiting for the listeners of the last click. */
+  /** The button is waiting for the listeners of the last click, or the application says so. */
   protected get busy(): boolean {
-    return !!this.work
+    return !!this.work || !!this.definition?.busy
   }
 
   protected get confirmsItself(): boolean {
