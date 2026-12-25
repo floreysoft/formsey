@@ -5,8 +5,9 @@
  * next, and takes no room. This file only adds what CSS cannot know:
  *
  * - whether there is room below. If not, e.g. for the last field of a scrolled area, the message is above the control
- *   (class `up`), or only while its whole text is shown (class `turn`). Without any room there either it gets a line
- *   of its own (class `room`)
+ *   (class `up`), beside the label. Without any room there either it gets a line of its own (class `room`)
+ * - whether the whole text has to be on the other side (class `turn`)
+ * - where a table ends that is less high than its place in the layout (`--fs-error-offset`)
  * - how wide the whole text can be if the field is narrow (`--fs-error-width` and `--fs-error-shift`)
  * - whether the user is in a field below the message, which fades out meanwhile (class `away`)
  *
@@ -15,6 +16,10 @@
 
 /** What is left between a message and the end of the area, in pixels. */
 const MARGIN = 2
+/** What is left between a message above the control and the label or another message, in pixels. */
+const GAP = 6
+/** A long message above the control that would be narrower gets a line of its own, in pixels. */
+const MIN_WIDTH = 120
 
 interface Bounds { left: number, top: number, right: number, bottom: number }
 
@@ -28,10 +33,16 @@ interface Pill {
   short: Bounds
   /** The message with its whole text, as it is shown while the user is in the field. */
   whole: Bounds
-  /** The whole message above the control. Only known if one of the messages needs it. */
-  above?: Bounds
-  place: "" | "up" | "turn" | "room"
+  /** The message above the control, as it is shown first and with its whole text. Only known if one of the messages needs it. */
+  shortAbove?: Bounds
+  wholeAbove?: Bounds
+  /** The classes of the message. */
+  place: Place
+  /** The width above the control if there is less than the message needs. */
+  beside?: number
 }
+
+type Place = "" | "turn" | "up" | "up turn" | "room"
 
 const messages = new Set<HTMLElement>()
 /** Messages that have not been placed yet. */
@@ -77,12 +88,14 @@ function place() {
   if (visible.length) {
     const pills = measureAll(visible, scrollers, limits)
     choosePlaces(pills)
-    pills.forEach(({ message, area, whole, above, place }, i) => {
-      const { left, right } = place == "up" || place == "turn" ? above! : whole
+    pills.forEach((pill, i) => {
+      const { message, area, whole, wholeAbove, place, beside } = pill
+      const { left, right } = place == "up" || place == "turn" ? wholeAbove! : whole
       message.style.setProperty("--fs-error-shift", `${Math.max(Math.min(0, area.right - right), area.left - left)}px`)
-      place && message.classList.add(place)
+      place && message.classList.add(...place.split(" "))
+      beside && message.style.setProperty("--fs-error-beside", `${beside}px`)
       // The cells of a column that stays visible cover each other. The one with the message has to be on top
-      message.closest<HTMLElement>(".fixed")?.style.setProperty("--fs-error-rank", String(place == "up" ? i + 1 : pills.length - i))
+      message.closest<HTMLElement>(".fixed")?.style.setProperty("--fs-error-rank", String(isUp(pill) ? i + 1 : pills.length - i))
     })
     // Without the messages the content was shorter for a moment
     positions.filter(({ element, top, left }) => element.scrollTop != top || element.scrollLeft != left).forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: "instant" }))
@@ -107,6 +120,7 @@ function displayed(): HTMLElement[] {
 function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits: Set<Element>): Pill[] {
   visible.forEach(message => {
     removeClasses(message, "up", "turn", "room")
+    message.style.removeProperty("--fs-error-beside")
     if (message.parentElement!.matches(":hover, :focus-within")) {
       message.classList.add("short")
     }
@@ -120,8 +134,10 @@ function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits:
   })
   const areas = new Map<Element, Bounds>()
   const pills = visible.map(message => ({ message, text: textOf(message), area: areaAround(message, areas, limits), place: "" }) as Pill)
-  pills.forEach(({ message, text, area }) => {
+  const offsets = visible.map(message => offsetOf(message, limits))
+  pills.forEach(({ message, text, area }, i) => {
     message.style.setProperty("--fs-error-width", `${area.right - area.left}px`)
+    offsets[i] ? message.style.setProperty("--fs-error-offset", `${offsets[i]}px`) : message.style.removeProperty("--fs-error-offset")
     text.style.position = ""
   })
   const cut = pills.filter(pill => {
@@ -133,7 +149,11 @@ function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits:
   cut.forEach(pill => pill.whole = measure(pill))
   if (pills.some(pill => !fitsBelow(pill, pill.whole))) {
     pills.forEach(({ message }) => message.classList.add("up"))
-    pills.forEach(pill => pill.above = measure(pill))
+    pills.forEach(pill => {
+      const { short, whole } = pill, { left, right, bottom, top } = pill.wholeAbove = measure(pill)
+      const width = short.right - short.left, atStart = getComputedStyle(pill.message).direction == "rtl"
+      pill.shortAbove = short == whole ? pill.wholeAbove : { left: atStart ? left : right - width, right: atStart ? left + width : right, top: Math.max(top, bottom - (short.bottom - short.top)), bottom }
+    })
     pills.forEach(({ message }) => message.classList.remove("up"))
   }
   cut.forEach(({ message }) => message.classList.remove("whole"))
@@ -141,16 +161,67 @@ function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits:
 }
 
 function choosePlaces(pills: Pill[]) {
-  pills.forEach(pill => pill.place = fitsBelow(pill, pill.whole) ? "" : !fitsAbove(pill) ? "room" : fitsBelow(pill, pill.short) ? "turn" : "up")
-  // One that is above its control, e.g. in the last row of a table, must not hide the one of the row before
-  const moved = pills.filter(({ place }) => place == "up")
-  for (const { short, above } of moved) {
-    const { right, bottom } = above!
-    const taken = { left: right - (short.right - short.left), top: bottom - (short.bottom - short.top), right, bottom }
-    pills.filter(pill => (!pill.place || pill.place == "turn") && overlap(taken, pill.short) && fitsAbove(pill)).forEach(pill => {
-      pill.place = "up"
+  pills.forEach(pill => pill.place = fitsBelow(pill, pill.short) ? placeBelow(pill) : placeAbove(pill))
+  pills.filter(isUp).forEach(pill => rowsOf(pill) ? moveRows(pill, pills) : stayBeside(pill, pills))
+}
+
+/** Only the whole text may have to be on the other side. */
+function placeBelow(pill: Pill): Place {
+  return fitsBelow(pill, pill.whole) ? "" : fitsAbove(pill, pill.wholeAbove!) ? "turn" : "room"
+}
+
+function placeAbove(pill: Pill): Place {
+  return !fitsAbove(pill, pill.shortAbove!) ? "room" : fitsAbove(pill, pill.wholeAbove!) ? "up" : fitsBelow(pill, pill.whole) ? "up turn" : "room"
+}
+
+function isUp({ place }: Pill): boolean {
+  return place == "up" || place == "up turn"
+}
+
+function isBelow({ place }: Pill): boolean {
+  return !place || place == "turn"
+}
+
+function rowsOf({ message }: Pill): Element | null {
+  return message.closest("formsey-table .rows")
+}
+
+/**
+ * The cells of a table have no label and are close to each other: a message above its cell would hide the one of the row
+ * before, which moves up as well. So the messages of a column are all on the same side. If that is not possible the last
+ * one gets a line of its own.
+ */
+function moveRows(last: Pill, pills: Pill[]) {
+  const rows = rowsOf(last), moved = [last], before = new Map<Pill, Place>()
+  for (const { shortAbove } of moved) {
+    for (const pill of pills.filter(pill => isBelow(pill) && overlap(shortAbove!, pill.short) && rowsOf(pill) === rows)) {
+      before.set(pill, pill.place)
+      pill.place = placeAbove(pill)
+      if (pill.place == "room") {
+        before.forEach((place, pill) => pill.place = place)
+        last.place = "room"
+        return
+      }
       moved.push(pill)
-    })
+    }
+  }
+}
+
+/** A message above its control must neither hide the label nor the message of the field before. */
+function stayBeside(pill: Pill, pills: Pill[]) {
+  const { message, short } = pill, { top, bottom } = pill.shortAbove!, { left, right } = message.getBoundingClientRect()
+  const label = message.parentElement!.querySelector(":scope>.lfl"), range = document.createRange()
+  label && range.selectNodeContents(label)
+  const line = { left, right, top, bottom }
+  const taken = [...label ? range.getClientRects() : [], ...pills.filter(isBelow).map(({ short }) => short)].filter(bounds => overlap(line, bounds))
+  const free = Math.floor(getComputedStyle(message).direction == "rtl" ?
+    Math.min(right, ...taken.map(({ left }) => left - GAP)) - left :
+    right - Math.max(left, ...taken.map(({ right }) => right + GAP)))
+  const width = short.right - short.left, cut = short != pill.whole
+  if (free < (cut ? Math.min(width, MIN_WIDTH) : width)) {
+    pill.place = "room"
+  } else if (free < width) {
+    pill.beside = free
   }
 }
 
@@ -158,8 +229,8 @@ function fitsBelow({ area }: Pill, { bottom }: Bounds): boolean {
   return bottom + MARGIN <= area.bottom
 }
 
-function fitsAbove({ area, above }: Pill): boolean {
-  return above!.top >= area.top
+function fitsAbove({ area }: Pill, { top }: Bounds): boolean {
+  return top >= area.top
 }
 
 function overlap(a: Bounds, b: Bounds): boolean {
@@ -169,6 +240,17 @@ function overlap(a: Bounds, b: Bounds): boolean {
 /** Every change of an attribute costs time, because the style of all elements around it depends on the messages. */
 function removeClasses({ classList }: HTMLElement, ...names: string[]) {
   names.filter(name => classList.contains(name)).forEach(name => classList.remove(name))
+}
+
+/** How far a message has to move up to be directly below its table. */
+function offsetOf(message: HTMLElement, limits: Set<Element>): number {
+  const { parentElement, previousElementSibling } = message
+  if (parentElement!.parentElement?.localName != "formsey-table" || !previousElementSibling) {
+    return 0
+  }
+  const parts = [...previousElementSibling.children].filter(part => !part.matches(".fbg"))
+  parts.forEach(part => limits.add(part))
+  return parts.length ? Math.min(0, Math.max(...parts.map(part => part.getBoundingClientRect().bottom)) - message.getBoundingClientRect().top) : 0
 }
 
 function textOf(message: HTMLElement): HTMLElement {
@@ -194,7 +276,12 @@ function isScrolled(overflow: string): boolean {
   return overflow == "auto" || overflow == "scroll"
 }
 
-/** The scrolled areas around the messages, except for the page. */
+/** Panes with a size chosen by the user cut off what is too large. They can be opened like areas that are scrolled. */
+function isPane(element: Element): boolean {
+  return element.parentElement?.localName == "fs-splitter"
+}
+
+/** The scrolled areas and panes around the messages, except for the page. */
 function scrollersOf(elements: Element[]): Set<HTMLElement> {
   const scrollers = new Set<HTMLElement>(), seen = new Set<Element>()
   for (const element of elements) {
@@ -202,7 +289,7 @@ function scrollersOf(elements: Element[]): Set<HTMLElement> {
       seen.add(parent)
       const { overflowX, overflowY } = getComputedStyle(parent)
       // An area that has been opened is not scrolled for the moment
-      if (isScrolled(overflowX) || isScrolled(overflowY) || parent.hasAttribute("data-open")) {
+      if (isScrolled(overflowX) || isScrolled(overflowY) || isPane(parent) || parent.hasAttribute("data-open")) {
         scrollers.add(parent as HTMLElement)
       }
     }
@@ -222,9 +309,10 @@ function areaAround(element: Element, areas: Map<Element, Bounds>, limits: Set<E
   }
   const { overflowX, overflowY, position, direction } = getComputedStyle(parent)
   const scrolled = isScrolled(overflowX) || isScrolled(overflowY)
-  if (scrolled) {
-    // What is in it can grow without the element itself
-    limits.add(parent).add(element)
+  if (scrolled || parent.hasAttribute("data-open")) {
+    // What is in it can grow without the element itself. Then an area that has been opened has to be scrolled again
+    limits.add(parent)
+    Array.from(parent.children).forEach(child => limits.add(child))
   }
   const known = areas.get(parent)
   if (known) {

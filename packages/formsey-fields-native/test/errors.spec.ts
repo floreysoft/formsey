@@ -87,12 +87,31 @@ function luminance([red, green, blue]: number[]): number {
 
 /** The contrast between the text of a message and its background, see https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio */
 function contrast(message: HTMLElement): number {
-  const { color, backgroundColor, backgroundImage } = getComputedStyle(message)
-  expect(paint(backgroundColor)[3], "nothing shines through").to.equal(255)
+  const { color, webkitTextFillColor, backgroundColor, backgroundImage } = getComputedStyle(message)
+  // Below the background of the form is the opposite of its text
+  const { content, filter, backgroundColor: base } = getComputedStyle(message, "::before")
+  expect([content, filter, base]).to.deep.equal(['""', "grayscale(1) contrast(99) brightness(0.88) invert(1)", color])
+  const [red, green, blue, alpha] = paint(color)
+  expect(alpha, "nothing shines through").to.equal(255)
   const tint = backgroundImage.match(/(color\([^)]*\)|rgba?\([^)]*\))/)
-  const background = paint(backgroundColor, ...tint ? [tint[1]] : [])
-  const [light, dark] = [luminance(paint(color)), luminance(background)].sort((a, b) => b - a)
+  const background = paint(0.2126 * red + 0.7152 * green + 0.0722 * blue < 127.5 ? "#ffffff" : "#1f1f1f", backgroundColor, ...tint ? [tint[1]] : [])
+  const [light, dark] = [luminance(paint(webkitTextFillColor)), luminance(background)].sort((a, b) => b - a)
   return (light + 0.05) / (dark + 0.05)
+}
+
+/** Whether two messages lie on each other. */
+function overlap(a: Element, b: Element): boolean {
+  const [r, s] = [a.getBoundingClientRect(), b.getBoundingClientRect()]
+  return r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5
+}
+
+/** A scrolled area around the form. */
+function scrolledArea(form: Form, style: string): HTMLElement {
+  const area = document.createElement("div")
+  area.style.cssText = "overflow:auto;" + style
+  form.before(area)
+  area.append(form)
+  return area
 }
 
 describe("messages of errors as pills", () => {
@@ -141,13 +160,21 @@ describe("messages of errors as pills", () => {
       "light with another color": error({ colors: { light: { "--formsey-color": "#1f2933", "--formsey-background": "#ffffff" } } }, "#dc2626"),
       "dark with another color": error(dark, "#dc2626"),
       "dark with a light color": error(dark, "#fca5a5"),
-      "colored background": { colors: { light: { "--formsey-color": "#222222", "--formsey-background": "#f3f4f6" } } }
+      "colored background": { colors: { light: { "--formsey-color": "#222222", "--formsey-background": "#f3f4f6" } } },
+      "grey background": { colors: { light: { "--formsey-color": "#111111", "--formsey-background": "#9ca3af" } } },
+      "orange errors": error({ colors: { light: { "--formsey-color": "#1f2933", "--formsey-background": "#ffffff" } } }, "#f59e0b"),
+      "dark grey": { mode: "dark", colors: { dark: { "--formsey-color": "#d1d5db", "--formsey-background": "#374151" } } } as Settings,
+      "no background": { colors: { light: { "--formsey-color": "#eeeeee" } } },
+      "translucent background": { mode: "dark", colors: { dark: { "--formsey-color": "#eeeeee", "--formsey-background": "transparent" } } } as Settings
     }
     for (const [name, settings] of Object.entries(themes)) {
       const form = await createForm([string("a"), string("b")], {}, "native", settings)
       await showErrors(form)
       expect(contrast(text(form, "a")), name).to.be.at.least(4.5)
-      await accessible(form)
+      if (!/grey|orange|translucent|no background/.test(name)) {
+        // The labels of the others are not easy to read
+        await accessible(form)
+      }
     }
   })
 
@@ -159,7 +186,7 @@ describe("messages of errors as pills", () => {
     })
     await showErrors(form)
     const style = getComputedStyle(text(form, "a"))
-    expect([style.color, style.backgroundColor, style.backgroundImage, style.fontSize, style.borderTopWidth, style.borderTopLeftRadius, style.paddingLeft, style.boxShadow]).to.deep.equal(["rgb(255, 255, 255)", "rgb(150, 0, 0)", "none", "20px", "2px", "5px", "6px", "none"])
+    expect([style.webkitTextFillColor, style.backgroundColor, style.backgroundImage, style.fontSize, style.borderTopWidth, style.borderTopLeftRadius, style.paddingLeft, style.boxShadow]).to.deep.equal(["rgb(255, 255, 255)", "rgb(150, 0, 0)", "none", "20px", "2px", "5px", "6px", "none"])
     expect(text(form, "a").getBoundingClientRect().top - control(form, "a").bottom).to.be.within(3.5, 4.5)
   })
 
@@ -256,6 +283,74 @@ describe("messages of errors as pills", () => {
     area.remove()
   })
 
+  it("only the last message is above its control, beside the label", async () => {
+    const name = "Name of the person"
+    const form = await createForm([group([string("a"), string("b"), string("c", { label: name, customValidity: LONG })], 1)])
+    const area = scrolledArea(form, "height:120px;width:420px")
+    const before = boxes(form)
+    await showErrors(form)
+    const message = text(form, "g.c"), range = document.createRange()
+    range.selectNodeContents(query(form, "g.c", ".lfl"))
+    expect(["a", "b", "c"].map(name => text(form, "g." + name).getBoundingClientRect().top > control(form, "g." + name).top)).to.deep.equal([true, true, false])
+    expect(message.scrollWidth, "cut off").to.be.greaterThan(message.clientWidth)
+    expect(message.getBoundingClientRect().left, "the label can be read").to.be.greaterThan(range.getBoundingClientRect().right)
+    expect(overlap(message, text(form, "g.b"))).to.be.false
+    expect(boxes(form)).to.deep.equal(before)
+    area.remove()
+  })
+
+  it("the last message gets a line of its own if there is no room beside the others", async () => {
+    for (const [width, messages] of [[600, { a: LONG, b: LONG, c: LONG }], [600, { a: "Not possible", b: LONG, c: "Not possible" }], [200, { a: "Please enter a name", b: "Please enter a name", c: "Please enter a name" }]] as [number, { [name: string]: string }][]) {
+      const form = await createForm([group(Object.keys(messages).map(name => string(name)), 1)])
+      const area = scrolledArea(form, `height:120px;width:${width}px`)
+      const label = query(form, "g.c", ".lfl").getBoundingClientRect().top
+      await showErrors(form, Object.fromEntries(Object.entries(messages).map(([name, message]) => ["g." + name, message])))
+      const pills = Object.keys(messages).map(name => text(form, "g." + name))
+      expect(pills.map((pill, i) => pill.getBoundingClientRect().top - control(form, "g." + "abc"[i]).bottom > 0), "all below").to.deep.equal([true, true, true])
+      expect(pills.some((pill, i) => pills.some((other, k) => k > i && overlap(pill, other)))).to.be.false
+      expect(query(form, "g.c", ".lfl").getBoundingClientRect().top, "nothing before it moves").to.equal(label)
+      area.remove()
+    }
+  })
+
+  it("panes that can be resized", async () => {
+    for (const type of ["horizontalSplitPanel", "verticalSplitPanel"]) {
+      const form = await createForm([{ type, first: { fields: [string("a")] }, second: { fields: [string("b")] } }, string("c")])
+      const before = boxes(form)
+      await showErrors(form)
+      for (const name of ["a", "b"]) {
+        expect(text(form, name).getBoundingClientRect().top - control(form, name).bottom, type).to.be.within(2, 4)
+      }
+      expect(boxes(form)).to.deep.equal(before)
+      const pane = root(form).querySelector<HTMLElement>("fs-splitter>.first")!
+      expect(getComputedStyle(pane).overflow).to.equal("visible")
+      await showErrors(form, {})
+      form.value = { a: "1", b: "1", c: "1" }
+      await settled(form)
+      expect(form.reportValidity()).to.be.true
+      await placed(form)
+      expect(getComputedStyle(pane).overflow, "as before").to.equal("hidden")
+    }
+  })
+
+  it("tabs keep their size", async () => {
+    const form = await createForm([{ type: "tabs", name: "t", selections: ["one", "two"].map(name => ({ label: name, name, fields: [string("a")] })) }, string("c")])
+    const before = boxes(form)
+    await showErrors(form)
+    expect(all(form, ".terr").length).to.equal(2)
+    expect(boxes(form).filter(box => !box.startsWith("span"))).to.deep.equal(before.filter(box => !box.startsWith("span")))
+  })
+
+  it("the error of a dialog or popup is shown once", async () => {
+    for (const type of ["dialogSection", "popupSection"]) {
+      const form = await createForm([{ type, name: "x", label: "Details", trigger: { type: "button", text: "Open" }, fields: [string("a")] }, string("b")])
+      await showErrors(form, { x: "Not possible" })
+      const messages = all(form, ".lfet").filter(message => message.getClientRects().length)
+      expect(messages.length, type).to.equal(1)
+      expect(query(form, "x", "button").getAttribute("aria-describedby")).to.equal(messages[0].id)
+    }
+  })
+
   it("cells of a table", async () => {
     const form = await createForm([table(), string("z")], { t: { data: [{}, {}, {}] } })
     const before = boxes(form), scrolled = scrollable(form)
@@ -282,6 +377,51 @@ describe("messages of errors as pills", () => {
     const { top, bottom } = results.getBoundingClientRect(), message = all(form, "formsey-table .lfet>div").at(-1)!.getBoundingClientRect()
     expect(message.top).to.be.at.least(top)
     expect(message.bottom, "last row").to.be.at.most(bottom)
+  })
+
+  it("long messages in a scrolled table do not lie on each other", async () => {
+    const form = await createForm([table({ height: "130px", fields: [string("a"), string("b", { customValidity: LONG })] }), string("z")], { t: { data: [{}, {}, {}, {}] } })
+    form.style.cssText = "display:block;width:400px"
+    const before = boxes(form)
+    await showErrors(form)
+    const messages = all(form, "formsey-table .lfet>div")
+    expect(messages.length).to.equal(8)
+    messages.forEach((message, i) => messages.slice(i + 1).forEach(other => expect(overlap(message, other)).to.be.false))
+    expect(boxes(form)).to.deep.equal(before)
+    // The whole text of the first row has no room above
+    messages[1].closest(".lfw")!.querySelector("input")!.focus()
+    await placed(form)
+    const results = root(form).querySelector("formsey-table .results")!.getBoundingClientRect(), { top, bottom } = messages[1].getBoundingClientRect()
+    expect(messages[1].scrollWidth).to.be.at.most(messages[1].clientWidth)
+    expect(top).to.be.at.least(results.top)
+    expect(bottom).to.be.at.most(results.bottom)
+  })
+
+  it("a table with a height is scrolled if rows are added", async () => {
+    const form = await createForm([table({ height: "200px" }), string("z")], { t: { data: [{}, {}] } })
+    await showErrors(form)
+    const results = root(form).querySelector<HTMLElement>("formsey-table .results")!, add = root(form).querySelector<HTMLElement>("formsey-table .fs-add")!
+    expect(getComputedStyle(results).overflowY, "nothing to scroll").to.equal("visible")
+    for (let i = 0; i < 6; i++) {
+      add.click()
+      await settled(form)
+    }
+    await placed(form)
+    expect(getComputedStyle(results).overflowY).to.equal("auto")
+    expect(results.scrollHeight).to.be.greaterThan(results.clientHeight)
+    const { left, right, top, bottom } = add.getBoundingClientRect()
+    expect(add.contains(root(form).elementFromPoint((left + right) / 2, (top + bottom) / 2)), "can be clicked").to.be.true
+  })
+
+  it("the message of a table is directly below it", async () => {
+    const form = await createForm([group([{ type: "text", name: "x", label: "x" }, table({ addRows: false })])])
+    query(form, "g.x", "textarea").style.height = "300px"
+    await placed(form)
+    const before = boxes(form)
+    await showErrors(form, { "g.t": "Not possible" })
+    const results = root(form).querySelector("formsey-table .results")!.getBoundingClientRect()
+    expect(text(form, "g.t").getBoundingClientRect().top - results.bottom).to.be.within(2, 4)
+    expect(boxes(form)).to.deep.equal(before)
   })
 
   it("fields of a dialog", async () => {

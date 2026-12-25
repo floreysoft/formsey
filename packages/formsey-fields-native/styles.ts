@@ -1591,27 +1591,52 @@ export const FORM_STYLES = css`
   }
   .lfet>div {
     /* As dark or light as the text of the form, so that it can be read on every background */
-    --fs-error-contrast: 40%;
+    --fs-error-contrast: 60%;
     font: var(--fs-error-font, var(--formsey-help-font, inherit));
     position: var(--fs-error-line, absolute);
     inset-inline-start: var(--fs-error-line, 0);
     top: var(--fs-error-line, var(--formsey-error-pill-gap, var(--fs-error-gap)));
+    margin-top: var(--fs-error-line, var(--fs-error-offset, 0));
     box-sizing: var(--fs-error-line, border-box);
     width: var(--fs-error-line, max-content);
-    max-width: var(--fs-error-line, 100%);
+    max-width: var(--fs-error-line, var(--fs-error-beside, 100%));
     padding: var(--fs-error-line, var(--formsey-error-pill-padding, var(--fs-error-inset)));
     overflow: var(--fs-error-line, hidden);
     text-overflow: var(--fs-error-line, ellipsis);
     white-space: var(--fs-error-line, nowrap);
-    color: var(--fs-error-line, var(--formsey-error-pill-color, color-mix(in srgb, var(--formsey-color, currentColor) var(--fs-error-contrast), var(--formsey-error-text-color, #b91c1c))));
-    background: var(--fs-error-line, var(--formsey-error-pill-background, linear-gradient(color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 12%, transparent) 0 100%), var(--formsey-background, Canvas)));
+    /* The property color keeps the one of the form for what is below the text */
+    -webkit-text-fill-color: var(--fs-error-line, var(--formsey-error-pill-color, color-mix(in srgb, var(--formsey-color, currentColor) var(--fs-error-contrast), var(--formsey-error-text-color, #b91c1c))));
+    background: var(--fs-error-line, var(--formsey-error-pill-background, linear-gradient(color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 12%, transparent) 0 100%), var(--formsey-background, transparent)));
+    isolation: var(--fs-error-line, isolate);
     border: var(--fs-error-line, var(--formsey-error-pill-border, 1px solid color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 45%, transparent)));
     border-radius: var(--fs-error-line, var(--formsey-error-pill-radius, 1em));
     box-shadow: var(--fs-error-line, var(--formsey-error-pill-shadow, 0 1px 2px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .14)));
     transition: var(--fs-error-line, opacity .15s ease-out);
   }
   .dark .lfet>div {
-    --fs-error-contrast: 50%;
+    --fs-error-contrast: 75%;
+  }
+  /* The form may have no background or a translucent one, but nothing must shine through a message. So there is a solid
+     layer below its background: white if the text of the form is dark, almost black if it is light */
+  .lfet>div::before, .lfet>div::after {
+    content: var(--fs-error-line, "");
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: inherit;
+  }
+  .lfet>div::before {
+    background: currentColor;
+    filter: grayscale(1) contrast(99) brightness(.88) invert(1);
+  }
+  @media (forced-colors: active) {
+    .lfet>div {
+      -webkit-text-fill-color: currentColor;
+      background: var(--fs-error-line, Canvas);
+    }
+    .lfet>div::before, .lfet>div::after {
+      display: none;
+    }
   }
   /* The whole text while the user is in the field. In a narrow one it is wider than the field */
   .lfet.whole>div, .lfw:is(:hover, :focus-within)>.lfet:not(.short)>div {
@@ -1624,10 +1649,10 @@ export const FORM_STYLES = css`
     z-index: var(--fs-error-line, 11);
   }
   /* No room below: above the control, beside the label */
-  .lfet.up, .lfw:is(:hover, :focus-within)>.lfet.turn {
+  .lfet.up:not(.turn), .lfw:not(:hover, :focus-within)>.lfet.up, .lfw:is(:hover, :focus-within)>.lfet.turn:not(.up) {
     order: var(--fs-error-line, -1);
   }
-  .lfet.up>div, .lfw:is(:hover, :focus-within)>.lfet.turn>div {
+  .lfet.up:not(.turn)>div, .lfw:not(:hover, :focus-within)>.lfet.up>div, .lfw:is(:hover, :focus-within)>.lfet.turn:not(.up)>div {
     inset-block: var(--fs-error-line, auto var(--formsey-error-pill-gap, var(--fs-error-gap)));
     inset-inline: var(--fs-error-line, auto 0);
   }
@@ -1642,7 +1667,8 @@ export const FORM_STYLES = css`
     contain: var(--fs-error-line, inline-size);
   }
   .lfet.room>div {
-    position: var(--fs-error-line, static);
+    position: var(--fs-error-line, relative);
+    inset: var(--fs-error-line, auto);
     max-width: var(--fs-error-line, 100%);
     margin: var(--fs-error-line, var(--formsey-error-pill-gap, var(--fs-error-gap)) 0);
     white-space: var(--fs-error-line, normal);
@@ -1654,8 +1680,8 @@ export const FORM_STYLES = css`
   }
   /* Everything around a field cuts off what is outside of it. Here a pill can lie across the edges. In areas that
      are scrolled that is only possible as long as there is nothing to scroll (see ErrorPlacement.ts) */
-  :where(fs-theme, .themed, form, .ffg, .fff, .lfw, .lfw>section, formsey-form-field, formsey-list, formsey-toggle, formsey-table, formsey-text, formsey-sourcecode, formsey-template-text, formsey-signature, formsey-panel, formsey-panel>div, formsey-responsive-panel, formsey-split-panel, formsey-tabs, formsey-tabs>.container, formsey-pages, formsey-pages>.container, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section):has(.lfet:not(.line)),
-  :is(formsey-panel>div>.panel, .dialog>.form, formsey-pages>.container>.page, formsey-table>.lfw>section>.results)[data-open="x y"]:has(.lfet:not(.line)) {
+  :where(fs-theme, .themed, form, .ffg, .fff, .lfw, .lfw>section, formsey-form-field, formsey-list, formsey-toggle, formsey-table, formsey-text, formsey-sourcecode, formsey-template-text, formsey-signature, formsey-panel, formsey-panel>div, formsey-responsive-panel, formsey-split-panel, formsey-split-panel>fs-splitter, formsey-tabs, formsey-tabs>.container, formsey-pages, formsey-pages>.container, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section):has(.lfet:not(.line)),
+  :is(formsey-panel>div>.panel, formsey-split-panel>fs-splitter>div, .dialog>.form, formsey-pages>.container>.page, formsey-table>.lfw>section>.results)[data-open="x y"]:has(.lfet:not(.line)) {
     --fs-error-line: initial;
     --fs-error-overflow: visible;
     overflow: var(--fs-error-overflow);
@@ -1668,6 +1694,16 @@ export const FORM_STYLES = css`
   }
   .lfw:has(>.lfet:not(.line))>:is(.lfl, .lfht, .choices), formsey-toggle>.lfw:has(>.lfet:not(.line))>div {
     overflow-x: var(--fs-error-line, clip);
+  }
+  /* The button of a dialog or popup has the path of its section and so the same error, which is shown once */
+  :is(formsey-dialog-section, formsey-popup-section)>.lfw:has(>*>.lfw>.lfet:not(.line))>.lfet {
+    display: none;
+  }
+  /* The mark of a tab does not make it wider */
+  formsey-tabs>.container>.tabs>.tab>.terr {
+    position: var(--fs-error-line, absolute);
+    top: var(--fs-error-line, 0);
+    inset-inline-end: var(--fs-error-line, .3em);
   }
   /* The corners are not cut off by the element around them anymore */
   :is(.ffg, section):has(.lfet:not(.line))>.fbg {
