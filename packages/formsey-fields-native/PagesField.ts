@@ -58,7 +58,7 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
 
   render() {
     if (this.definition) {
-      const { progress, header, height, cancel, back, next, done } = this.definition
+      const { progress, header, height, cancel, cancelPosition, back, next, done } = this.definition
       const pages = this.shown
       const context = this.innerContext()
       const last = this.selectedIndex >= pages.length - 1
@@ -69,15 +69,19 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
         return html`<div class="page" id="${this.elementId}-page-${index}" role="group" aria-label=${this.position(index)} tabindex="-1" ?hidden=${index != this.selectedIndex} ?inert=${this.waiting.active} style=${background}><div class="fields" style=${inner}>${createField({ library: this.library, context, settings: this.settings, definition: { type: "form", label: header ? undefined : label, helpText, helpTextFormat, fields, layout, name, deferLayout: true } as FormDefinition, value: name ? this.value?.[name] : this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div></div>`
       })
       const steps = this.steps()
+      const dots = progress == "labels" ? undefined : steps
+      const cancelButton = cancel ? this.button("cancel", { text: translate("formsey.cancel"), ...cancel }, this.cancelClicked) : undefined
+      const cancelLast = cancelPosition == "end"
       const { icon, label } = pages[this.selectedIndex] || {}
       return html`<div class=${classMap({ container: true, framed: !!header, fixed: !!height })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)} aria-busy=${ifDefined(this.waiting.active || undefined)} @keydown=${this.keyDown}>${header ? html`<header part="header">${resolveIcon(icon)}<span>${label}</span></header>` : undefined}${progress == "labels" ? steps : undefined}${contents}
         ${this.waiting.renderFailure()}
-        <div part="actions" class="actions">
-          <div class="start">${cancel ? this.button("cancel", { text: translate("formsey.cancel"), ...cancel }, this.cancelClicked) : undefined}</div>
-          ${progress == "labels" ? undefined : steps}
+        <div part="actions" class=${classMap({ actions: true, cancelLast })}>
+          <div class="start">${cancelLast ? dots : cancelButton}</div>
+          ${cancelLast ? undefined : dots}
           <div class="end">
             ${this.selectedIndex > 0 ? html`<div class="back">${this.button("back", { text: translate("formsey.pages.back"), icon: "Back", ...back }, this.backClicked)}</div>` : undefined}
             <div class="forward">${!last ? this.button("next", { text: translate("formsey.pages.next"), icon: "Forward", iconPosition: "end", theme: "primary", ...next }, this.nextClicked) : done !== false ? this.button("done", { text: translate("formsey.pages.done"), theme: "primary", ...done }, this.doneClicked) : undefined}</div>
+            ${cancelLast ? cancelButton : undefined}
           </div>
         </div>
       </div>`

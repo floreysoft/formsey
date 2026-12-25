@@ -492,6 +492,22 @@ describe("pages", () => {
     expect(left("x.back")).to.be.lessThan(left("x.done"))
   })
 
+  it("can show the button to cancel at the end and the dots at the start", async () => {
+    const form = await createForm([{ type: "pages", name: "x", cancel: {}, cancelPosition: "end", pages: [page("a"), page("b"), page("c")] } as any])
+    const pages = form.findField("x") as any
+    await pages.show(1)
+    const row = pages.renderRoot.querySelector(".actions") as HTMLElement
+    const buttons = [...row.querySelectorAll("button")]
+    // The tab key follows the order on the screen
+    expect(buttons.map(button => (button.closest("formsey-button") as any).definition.name)).to.deep.equal(["back", "next", "cancel"])
+    const lefts = [row.querySelector(".steps")!, ...buttons].map(element => element.getBoundingClientRect().left)
+    expect(lefts).to.deep.equal([...lefts].sort((a, b) => a - b))
+    expect(row.querySelector(".steps")!.getBoundingClientRect().left).to.be.closeTo(row.getBoundingClientRect().left, 1)
+    expect(buttons[2].getBoundingClientRect().right).to.be.closeTo(row.getBoundingClientRect().right, 1)
+    await click(form, "x.cancel")
+    expect(pages.selectedIndex).to.equal(1)
+  })
+
   it("leaves it to the application what cancelling means", async () => {
     const form = await createForm([{ type: "pages", name: "x", cancel: { text: "Stop" }, pages: [page("a", true), page("b")] }])
     const clicks = record(form, "click")

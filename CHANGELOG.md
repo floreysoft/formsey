@@ -24,6 +24,8 @@
   `--formsey-error-pill-gap`.
 - The error of a `dialogSection` or `popupSection` itself is shown once, not twice.
 - The mark of a tab with errors does not make the tab wider, except with `line`.
+- `pages`: with `cancelPosition: "end"` the button to cancel is the last one on the right and
+  the dots are on the left.
 
 ## 0.7.5 (25 December 2026)
 

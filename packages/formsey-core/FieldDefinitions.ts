@@ -559,6 +559,7 @@ export interface Page extends FormDefinition {
  *   around it needs no title of its own
  * - `height`: a fixed height, e.g. `"30em"`. The pages are scrolled, title and buttons stay in place
  * - `cancel`: adds a button on the left that fires a click event. It is up to the application what happens
+ * - `cancelPosition`: with `end` the button is the last one on the right and the dots are on the left
  * - `back`, `next`, `done`: change the buttons, e.g. their `text`. `disabled`
  *   locks a button. `done: false` hides the button of the last page,
  *   `buttonType: "submit"` lets it submit the form
@@ -569,6 +570,7 @@ export interface PagesFieldDefinition extends InputFieldDefinition {
   header?: boolean
   height?: string
   cancel?: Partial<ButtonFieldDefinition>
+  cancelPosition?: "start" | "end"
   back?: Partial<ButtonFieldDefinition>
   next?: Partial<ButtonFieldDefinition>
   done?: Partial<ButtonFieldDefinition> | false

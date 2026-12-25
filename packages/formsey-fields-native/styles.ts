@@ -1244,6 +1244,9 @@ export const FORM_STYLES = css`
     align-items: center;
     gap: var(--formsey-space-narrow, 8px);
   }
+  formsey-pages>.container>.actions.cancelLast {
+    grid-template-columns: 1fr auto;
+  }
   formsey-pages>.container>.actions>.start {
     grid-column: 1;
     justify-self: start;
@@ -1253,6 +1256,9 @@ export const FORM_STYLES = css`
     justify-self: end;
     display: flex;
     gap: var(--formsey-space-narrow, 8px);
+  }
+  formsey-pages>.container>.actions.cancelLast>.end {
+    grid-column: 2;
   }
   /* The pages are scrolled, title and buttons stay in place */
   formsey-pages>.container.fixed {
