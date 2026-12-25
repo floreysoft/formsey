@@ -1,54 +1,56 @@
+import { areaAround, isPage, overlap, scrollersOf, shiftInto, textOf, type Bounds } from './ErrorArea'
+import { followMouse, forgetMouse, isInCell, updateTip } from './ErrorTip'
+
 /**
  * Finds the best place for the messages of fields with an error.
  *
  * The style sheet decides how a message looks. As a pill it lies directly below the control, on top of what comes
- * next, and takes no room. This file only adds what CSS cannot know:
+ * next, and takes no room. It contains the whole text, for which it can be wider than a small field. This file only
+ * adds what CSS cannot know:
  *
+ * - how wide the area around the field is (`--fs-error-area`), and how far a message has to move to stay in it
+ *   (`--fs-error-shift`)
+ * - whether it would lie on another message. Then it ends before the next one (class `tight`, `--fs-error-room`) as
+ *   long as the user is not in the field
  * - whether there is room below. If not, e.g. for the last field of a scrolled area, the message is above the control
- *   (class `up`), beside the label. Without any room there either it gets a line of its own (class `room`)
- * - whether the whole text has to be on the other side (class `turn`)
+ *   (class `up`), beside the label. Without enough room there it gets a line of its own (class `room`)
  * - where a table ends that is less high than its place in the layout (`--fs-error-offset`)
- * - how wide the whole text can be if the field is narrow (`--fs-error-width` and `--fs-error-shift`)
  * - whether the user is in a field below the message, which fades out meanwhile (class `away`)
+ * - whether it belongs to a cell of a table (class `tip`), see ErrorTip.ts
  *
  * All messages are measured together, so that the number of layouts does not depend on the number of errors.
  */
 
 /** What is left between a message and the end of the area, in pixels. */
 const MARGIN = 2
-/** What is left between a message above the control and the label or another message, in pixels. */
+/** What is left between a message and the label or another message beside it, in pixels. */
 const GAP = 6
-/** A long message above the control that would be narrower gets a line of its own, in pixels. */
-const MIN_WIDTH = 120
-
-interface Bounds { left: number, top: number, right: number, bottom: number }
+/** How much higher than the label a message beside it may be, in pixels: enough for two lines. */
+const REACH = 12
 
 interface Pill {
   message: HTMLElement
-  /** The element with the text. */
   text: HTMLElement
   /** Where the message can be seen, if necessary after scrolling. */
   area: Bounds
-  /** The message as it is shown first. A long text is cut off. */
-  short: Bounds
-  /** The message with its whole text, as it is shown while the user is in the field. */
-  whole: Bounds
-  /** The message above the control, as it is shown first and with its whole text. Only known if one of the messages needs it. */
-  shortAbove?: Bounds
-  wholeAbove?: Bounds
-  /** The classes of the message. */
-  place: Place
-  /** The width above the control if there is less than the message needs. */
-  beside?: number
+  /** The lower edge of the control. */
+  edge: Bounds
+  /** The message. */
+  box: Bounds
+  /** How far it is moved to stay in the area. */
+  shift: number
+  /** The width it has if it cannot be as wide as it could. */
+  room?: number
+  place?: "up" | "room"
 }
-
-type Place = "" | "turn" | "up" | "up turn" | "room"
 
 const messages = new Set<HTMLElement>()
 /** Messages that have not been placed yet. */
 const added = new Set<HTMLElement>()
 /** The texts that have been placed. */
 const placed = new Map<Element, string | null>()
+/** The messages that are visible all the time. */
+let visible: HTMLElement[] = []
 /**
  * Areas that do not have to be scrolled. Their attribute `data-open` contains `x` and `y` for the directions without
  * anything to scroll. With both the style sheet lets messages lie across the edges of some of them.
@@ -79,51 +81,56 @@ function schedule() {
 function place() {
   messages.forEach(message => message.isConnected || messages.delete(message))
   placed.clear()
+  // Those in a line of their own need no place, those of hidden fields have to wait
+  const pills = [...messages].filter(message => message.getClientRects().length && getComputedStyle(message).position == "relative")
+  const tips = new Set(pills.filter(isInCell))
+  visible = pills.filter(message => !tips.has(message))
+  messages.forEach(message => setClass(message, "tip", tips.has(message)))
   const limits = new Set<Element>(messages)
-  const visible = displayed()
-  const scrollers = scrollersOf(visible)
-  const positions = [...scrollers, ...document.scrollingElement ? [document.scrollingElement] : []].map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
+  tips.forEach(message => limits.add(message.closest(".rows")!))
   opened.forEach(element => element.removeAttribute("data-open"))
   opened = []
   if (visible.length) {
-    const pills = measureAll(visible, scrollers, limits)
-    choosePlaces(pills)
-    pills.forEach((pill, i) => {
-      const { message, area, whole, wholeAbove, place, beside } = pill
-      const { left, right } = place == "up" || place == "turn" ? wholeAbove! : whole
-      message.style.setProperty("--fs-error-shift", `${Math.max(Math.min(0, area.right - right), area.left - left)}px`)
-      place && message.classList.add(...place.split(" "))
-      beside && message.style.setProperty("--fs-error-beside", `${beside}px`)
-      // The cells of a column that stays visible cover each other. The one with the message has to be on top
-      message.closest<HTMLElement>(".fixed")?.style.setProperty("--fs-error-rank", String(isUp(pill) ? i + 1 : pills.length - i))
-    })
-    // Without the messages the content was shorter for a moment
-    positions.filter(({ element, top, left }) => element.scrollTop != top || element.scrollLeft != left).forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: "instant" }))
-    visible.filter(message => added.has(message)).forEach(reveal)
-    fade()
-    new Set(visible.map(message => message.getRootNode())).forEach(root => {
-      // Adding the same listener again has no effect
-      root.addEventListener("focusin", fadeSoon)
-      root.addEventListener("focusout", fadeSoon)
-    })
+    placeVisible(limits)
   }
+  new Set(pills.map(message => message.getRootNode())).forEach(root => {
+    // Adding the same listener again has no effect
+    root.addEventListener("focusin", focusMoved)
+    root.addEventListener("focusout", focusMoved)
+    followMouse(root)
+  })
   added.clear()
+  updateTip()
   observe(limits)
 }
 
-/** The messages that look like pills. Those in a line of their own need no place, those of hidden fields have to wait. */
-function displayed(): HTMLElement[] {
-  return [...messages].filter(message => message.isConnected && message.getClientRects().length && getComputedStyle(message).position == "relative")
+function placeVisible(limits: Set<Element>) {
+  const scrollers = scrollersOf(visible)
+  const positions = [...scrollers, ...document.scrollingElement ? [document.scrollingElement] : []].map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
+  const pills = measureAll(scrollers, limits)
+  shareRoom(pills.filter(pill => widthOf(pill.box) > widthOf(pill.edge) && isCovered(pill, pills)), pills)
+  moveUp(pills.filter(({ box, area }) => box.bottom + MARGIN > area.bottom), pills)
+  const lying = pills.filter(({ place }) => place != "room")
+  // With long messages in many small fields it is not possible to see all of them. The first ones are corrected first
+  const ranks = new Map(lying.map((pill, i) => [pill, isCovered(pill, lying) ? lying.length - i : undefined]))
+  pills.forEach(pill => {
+    const { message, text, shift, room, place } = pill
+    text.style.maxWidth = ""
+    setVariable(message, "shift", shift)
+    setVariable(message, "room", room)
+    setVariable(message, "rank", ranks.get(pill), "")
+    setClass(message, place ?? "tight", !!place || room !== undefined)
+  })
+  // Without the messages the content was shorter for a moment
+  positions.filter(({ element, top, left }) => element.scrollTop != top || element.scrollLeft != left).forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: "instant" }))
+  visible.filter(message => added.has(message)).forEach(reveal)
+  fade()
 }
 
-/** Measures first the areas without the messages, then the messages. */
-function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits: Set<Element>): Pill[] {
+/** Measures first the areas without the messages, then the messages below their controls. */
+function measureAll(scrollers: Set<HTMLElement>, limits: Set<Element>): Pill[] {
   visible.forEach(message => {
-    removeClasses(message, "up", "turn", "room")
-    message.style.removeProperty("--fs-error-beside")
-    if (message.parentElement!.matches(":hover, :focus-within")) {
-      message.classList.add("short")
-    }
+    ["up", "room", "tight"].forEach(name => setClass(message, name, false))
     // Without a box it would appear again
     textOf(message).style.position = "fixed"
   })
@@ -133,113 +140,78 @@ function measureAll(visible: HTMLElement[], scrollers: Set<HTMLElement>, limits:
     return element
   })
   const areas = new Map<Element, Bounds>()
-  const pills = visible.map(message => ({ message, text: textOf(message), area: areaAround(message, areas, limits), place: "" }) as Pill)
-  const offsets = visible.map(message => offsetOf(message, limits))
-  pills.forEach(({ message, text, area }, i) => {
-    message.style.setProperty("--fs-error-width", `${area.right - area.left}px`)
-    offsets[i] ? message.style.setProperty("--fs-error-offset", `${offsets[i]}px`) : message.style.removeProperty("--fs-error-offset")
+  const pills = visible.map(message => ({ message, text: textOf(message), area: areaAround(message, areas, limits), edge: message.getBoundingClientRect(), offset: offsetOf(message, limits) }))
+  pills.forEach(({ message, text, area, offset }) => {
+    setVariable(message, "area", widthOf(area))
+    setVariable(message, "offset", offset || undefined)
     text.style.position = ""
   })
-  const cut = pills.filter(pill => {
-    pill.short = pill.whole = measure(pill)
-    return pill.text.scrollWidth > pill.text.clientWidth
+  return pills.map(pill => {
+    const box = measure(pill), shift = shiftInto(pill.area, pill.edge, box)
+    return { ...pill, shift, box: { ...box, left: box.left + shift, right: box.right + shift } }
   })
-  pills.forEach(({ message }) => removeClasses(message, "short"))
-  cut.forEach(({ message }) => message.classList.add("whole"))
-  cut.forEach(pill => pill.whole = measure(pill))
-  if (pills.some(pill => !fitsBelow(pill, pill.whole))) {
-    pills.forEach(({ message }) => message.classList.add("up"))
-    pills.forEach(pill => {
-      const { short, whole } = pill, { left, right, bottom, top } = pill.wholeAbove = measure(pill)
-      const width = short.right - short.left, atStart = getComputedStyle(pill.message).direction == "rtl"
-      pill.shortAbove = short == whole ? pill.wholeAbove : { left: atStart ? left : right - width, right: atStart ? left + width : right, top: Math.max(top, bottom - (short.bottom - short.top)), bottom }
-    })
-    pills.forEach(({ message }) => message.classList.remove("up"))
-  }
-  cut.forEach(({ message }) => message.classList.remove("whole"))
-  return pills
 }
 
-function choosePlaces(pills: Pill[]) {
-  pills.forEach(pill => pill.place = fitsBelow(pill, pill.short) ? placeBelow(pill) : placeAbove(pill))
-  pills.filter(isUp).forEach(pill => rowsOf(pill) ? moveRows(pill, pills) : stayBeside(pill, pills))
+/** Messages that would lie on each other end where the next one begins, but none is narrower than its field. */
+function shareRoom(crowded: Pill[], pills: Pill[]) {
+  crowded.forEach(pill => {
+    const { message, text, area, edge, box } = pill, { top } = message.parentElement!.getBoundingClientRect()
+    const beside = pills.filter(other => other !== pill && other.edge.top > top && other.edge.top < box.bottom).map(({ edge }) => edge)
+    pill.room = Math.max(widthOf(edge), Math.min(widthOf(box), isRightToLeft(text) ?
+      edge.right - Math.max(area.left + GAP, ...beside.map(({ right }) => right + GAP).filter(end => end <= edge.left + GAP)) :
+      Math.min(area.right - GAP, ...beside.map(({ left }) => left - GAP).filter(end => end >= edge.right - GAP)) - edge.left))
+  })
+  crowded.forEach(({ text, room }) => text.style.maxWidth = `${room}px`)
+  crowded.forEach(pill => pill.box = measure(pill))
 }
 
-/** Only the whole text may have to be on the other side. */
-function placeBelow(pill: Pill): Place {
-  return fitsBelow(pill, pill.whole) ? "" : fitsAbove(pill, pill.wholeAbove!) ? "turn" : "room"
+/** A message above its control must hide neither the label nor another message nor much of the field before. */
+function moveUp(low: Pill[], pills: Pill[]) {
+  const others = pills.filter(pill => !low.includes(pill))
+  low.forEach(({ message }) => setClass(message, "up", true))
+  const limits = low.map(pill => {
+    const { message, text, area } = pill, { left, right, top: bottom } = message.getBoundingClientRect()
+    const label = message.parentElement!.querySelector(":scope>.lfl"), range = document.createRange()
+    label && range.selectNodeContents(label)
+    const line = { left, right, top: label?.getBoundingClientRect().top ?? bottom - 1, bottom }
+    const taken = [...label ? range.getClientRects() : [], ...others.map(({ box }) => box)].filter(bounds => overlap(line, bounds))
+    pill.room = Math.max(0, Math.floor(isRightToLeft(text) ?
+      Math.min(right, ...taken.map(({ left }) => left - GAP)) - left :
+      right - Math.max(left, ...taken.map(({ right }) => right + GAP))))
+    return Math.max(area.top, label ? line.top - REACH : area.top)
+  })
+  low.forEach(({ text, room }) => text.style.maxWidth = `${room}px`)
+  low.forEach(pill => pill.box = measure(pill))
+  low.forEach((pill, i) => {
+    pill.place = pill.room && pill.box.top >= limits[i] && !isCovered(pill, others) ? "up" : "room"
+    setClass(pill.message, "up", pill.place == "up")
+  })
 }
 
-function placeAbove(pill: Pill): Place {
-  return !fitsAbove(pill, pill.shortAbove!) ? "room" : fitsAbove(pill, pill.wholeAbove!) ? "up" : fitsBelow(pill, pill.whole) ? "up turn" : "room"
+function isCovered(pill: Pill, pills: Pill[]): boolean {
+  return pills.some(other => other !== pill && overlap(pill.box, other.box))
 }
 
-function isUp({ place }: Pill): boolean {
-  return place == "up" || place == "up turn"
+function widthOf({ left, right }: Bounds): number {
+  return right - left
 }
 
-function isBelow({ place }: Pill): boolean {
-  return !place || place == "turn"
-}
-
-function rowsOf({ message }: Pill): Element | null {
-  return message.closest("formsey-table .rows")
-}
-
-/**
- * The cells of a table have no label and are close to each other: a message above its cell would hide the one of the row
- * before, which moves up as well. So the messages of a column are all on the same side. If that is not possible the last
- * one gets a line of its own.
- */
-function moveRows(last: Pill, pills: Pill[]) {
-  const rows = rowsOf(last), moved = [last], before = new Map<Pill, Place>()
-  for (const { shortAbove } of moved) {
-    for (const pill of pills.filter(pill => isBelow(pill) && overlap(shortAbove!, pill.short) && rowsOf(pill) === rows)) {
-      before.set(pill, pill.place)
-      pill.place = placeAbove(pill)
-      if (pill.place == "room") {
-        before.forEach((place, pill) => pill.place = place)
-        last.place = "room"
-        return
-      }
-      moved.push(pill)
-    }
-  }
-}
-
-/** A message above its control must neither hide the label nor the message of the field before. */
-function stayBeside(pill: Pill, pills: Pill[]) {
-  const { message, short } = pill, { top, bottom } = pill.shortAbove!, { left, right } = message.getBoundingClientRect()
-  const label = message.parentElement!.querySelector(":scope>.lfl"), range = document.createRange()
-  label && range.selectNodeContents(label)
-  const line = { left, right, top, bottom }
-  const taken = [...label ? range.getClientRects() : [], ...pills.filter(isBelow).map(({ short }) => short)].filter(bounds => overlap(line, bounds))
-  const free = Math.floor(getComputedStyle(message).direction == "rtl" ?
-    Math.min(right, ...taken.map(({ left }) => left - GAP)) - left :
-    right - Math.max(left, ...taken.map(({ right }) => right + GAP)))
-  const width = short.right - short.left, cut = short != pill.whole
-  if (free < (cut ? Math.min(width, MIN_WIDTH) : width)) {
-    pill.place = "room"
-  } else if (free < width) {
-    pill.beside = free
-  }
-}
-
-function fitsBelow({ area }: Pill, { bottom }: Bounds): boolean {
-  return bottom + MARGIN <= area.bottom
-}
-
-function fitsAbove({ area }: Pill, { top }: Bounds): boolean {
-  return top >= area.top
-}
-
-function overlap(a: Bounds, b: Bounds): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+function isRightToLeft(element: Element): boolean {
+  return getComputedStyle(element).direction == "rtl"
 }
 
 /** Every change of an attribute costs time, because the style of all elements around it depends on the messages. */
-function removeClasses({ classList }: HTMLElement, ...names: string[]) {
-  names.filter(name => classList.contains(name)).forEach(name => classList.remove(name))
+function setClass({ classList }: HTMLElement, name: string, on: boolean) {
+  if (classList.contains(name) != on) {
+    classList.toggle(name)
+  }
+}
+
+function setVariable({ style }: HTMLElement, name: string, value: number | undefined, unit = "px") {
+  const property = "--fs-error-" + name, text = value === undefined ? "" : value + unit
+  if (style.getPropertyValue(property) != text) {
+    style.setProperty(property, text)
+  }
 }
 
 /** How far a message has to move up to be directly below its table. */
@@ -253,101 +225,10 @@ function offsetOf(message: HTMLElement, limits: Set<Element>): number {
   return parts.length ? Math.min(0, Math.max(...parts.map(part => part.getBoundingClientRect().bottom)) - message.getBoundingClientRect().top) : 0
 }
 
-function textOf(message: HTMLElement): HTMLElement {
-  return message.firstElementChild as HTMLElement
-}
-
 /** Where the text is, without the movement with which it appears. */
-function measure({ message, text }: Pill): Bounds {
+function measure({ message, text }: Pick<Pill, "message" | "text">): Bounds {
   const box = message.getBoundingClientRect(), left = box.left + text.offsetLeft, top = box.top + text.offsetTop
   return { left, top, right: left + text.offsetWidth, bottom: top + text.offsetHeight }
-}
-
-/** The element around another one, also across shadow roots and slots. */
-function parentOf(element: Element): Element | null {
-  return element.assignedSlot ?? element.parentElement ?? ((element.getRootNode() as ShadowRoot).host || null)
-}
-
-function isPage(element: Element): boolean {
-  return element === document.body || element === document.documentElement
-}
-
-function isScrolled(overflow: string): boolean {
-  return overflow == "auto" || overflow == "scroll"
-}
-
-/** Panes with a size chosen by the user cut off what is too large. They can be opened like areas that are scrolled. */
-function isPane(element: Element): boolean {
-  return element.parentElement?.localName == "fs-splitter"
-}
-
-/** The scrolled areas and panes around the messages, except for the page. */
-function scrollersOf(elements: Element[]): Set<HTMLElement> {
-  const scrollers = new Set<HTMLElement>(), seen = new Set<Element>()
-  for (const element of elements) {
-    for (let parent = parentOf(element); parent && !isPage(parent) && !seen.has(parent); parent = parentOf(parent)) {
-      seen.add(parent)
-      const { overflowX, overflowY } = getComputedStyle(parent)
-      // An area that has been opened is not scrolled for the moment
-      if (isScrolled(overflowX) || isScrolled(overflowY) || isPane(parent) || parent.hasAttribute("data-open")) {
-        scrollers.add(parent as HTMLElement)
-      }
-    }
-  }
-  return scrollers
-}
-
-/**
- * The area in which everything around an element can be seen, if necessary after scrolling. Elements that limit it are
- * added to `limits`. Fields have most of the elements around them in common, so what is known is kept in `areas`.
- */
-function areaAround(element: Element, areas: Map<Element, Bounds>, limits: Set<Element>): Bounds {
-  const parent = parentOf(element)
-  if (!parent || isPage(parent)) {
-    limits.add(element)
-    return pageArea()
-  }
-  const { overflowX, overflowY, position, direction } = getComputedStyle(parent)
-  const scrolled = isScrolled(overflowX) || isScrolled(overflowY)
-  if (scrolled || parent.hasAttribute("data-open")) {
-    // What is in it can grow without the element itself. Then an area that has been opened has to be scrolled again
-    limits.add(parent)
-    Array.from(parent.children).forEach(child => limits.add(child))
-  }
-  const known = areas.get(parent)
-  if (known) {
-    return known
-  }
-  let area: Bounds
-  const { clientLeft, clientTop, clientWidth, clientHeight, scrollLeft, scrollTop, scrollWidth, scrollHeight } = parent
-  const box = parent.getBoundingClientRect(), left = box.left + clientLeft, top = box.top + clientTop
-  if (scrolled) {
-    const start = left - scrollLeft + (direction == "rtl" ? clientWidth - scrollWidth : 0)
-    area = { left: start, top: top - scrollTop, right: start + scrollWidth, bottom: top - scrollTop + scrollHeight }
-  } else {
-    // Dialogs and popups are not scrolled with the page
-    area = { ...position == "fixed" ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : areaAround(parent, areas, limits) }
-    if (overflowX != "visible") {
-      limits.add(parent)
-      area.left = Math.max(area.left, left)
-      area.right = Math.min(area.right, left + clientWidth)
-    }
-    if (overflowY != "visible") {
-      limits.add(parent)
-      area.top = Math.max(area.top, top)
-      area.bottom = Math.min(area.bottom, top + clientHeight)
-    }
-  }
-  areas.set(parent, area)
-  return area
-}
-
-/** The part of the page that can be reached by scrolling. */
-function pageArea(): Bounds {
-  const { documentElement, body, scrollingElement } = document
-  const fixed = [documentElement, body].some(element => ["hidden", "clip"].includes(getComputedStyle(element).overflowY))
-  const { scrollTop, scrollHeight } = scrollingElement ?? documentElement
-  return { left: 0, right: documentElement.clientWidth, top: fixed ? 0 : -scrollTop, bottom: fixed ? innerHeight : Math.max(scrollHeight, innerHeight) - scrollTop }
 }
 
 /** The first field with an error gets the focus before its message exists. The user has to see both. */
@@ -364,13 +245,16 @@ function focusedElement(message: HTMLElement): Element | null {
 }
 
 /** Between two fields nothing has the focus for a moment. */
-function fadeSoon() {
-  requestAnimationFrame(fade)
+function focusMoved() {
+  forgetMouse()
+  requestAnimationFrame(() => {
+    fade()
+    updateTip()
+  })
 }
 
 /** The field the user is in must not be hidden by the message of another one. */
 function fade() {
-  const visible = displayed()
   const covers = visible.map(message => {
     const focused = focusedElement(message), field = focused?.closest(".lfw")
     if (!focused || isPage(focused) || message.parentElement!.contains(focused)) {
@@ -378,7 +262,7 @@ function fade() {
     }
     return overlap((field && !field.contains(message) ? field : focused).getBoundingClientRect(), textOf(message).getBoundingClientRect())
   })
-  visible.forEach((message, i) => message.classList.contains("away") != covers[i] && message.classList.toggle("away"))
+  visible.forEach((message, i) => setClass(message, "away", covers[i]))
 }
 
 /** The messages are placed again if the size of a field, of its message or of anything around them changes. */
@@ -389,7 +273,7 @@ function observe(elements: Set<Element>) {
     placed.set(text, text.textContent)
   })
   observer ??= new ResizeObserver(entries => {
-    // The same text gets larger while the user is in the field
+    // The same text changes its size while the user is in the field
     if (entries.some(({ target }) => !placed.has(target) || placed.get(target) !== target.textContent)) {
       schedule()
     }

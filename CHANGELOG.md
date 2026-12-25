@@ -6,10 +6,13 @@
   top of what comes next, so that the layout does not change when errors appear. Where
   there is no room below, e.g. for the last field of a scrolled area, it is above the
   control beside the label, and only without enough room there it gets a line of its own.
-  In a scrolled table the messages of all rows may be above their cells. A long message is
-  cut off at the width of the field and shown completely while the user is in the field or
-  the mouse is over it. A message fades out as long as it lies
-  on the focused field. Buttons still show what went wrong in a line of its own.
+  The whole text is always visible: it has several lines if it is long, and in a small
+  field the pill is wider than the field. If the next field has a message as well, it ends
+  there until the user is in the field or the mouse is over it. A message fades out as long
+  as it lies on the focused field. Buttons still show what went wrong in a line of its own.
+- `table`: a cell with an error only has a red frame. Its message appears while the mouse
+  is over the cell or the user is in it. It lies on top of everything and is not cut off by
+  a scrolled table. Screen readers announce the messages of all cells as before.
 - New variable `--formsey-error-layout`: `line` brings back the messages in lines of their
   own exactly as before, e.g. `spacing: { "--formsey-error-layout": "line" }`. The default
   is `pill`. It works in the settings and in the style sheet of the page.

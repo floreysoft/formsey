@@ -1571,7 +1571,7 @@ export const FORM_STYLES = css`
     --fs-error-gap: 3px;
     --fs-error-inset: .2em .75em;
     position: var(--fs-error-line, relative);
-    z-index: var(--fs-error-line, 10);
+    z-index: var(--fs-error-line, calc(10 + var(--fs-error-rank, 0)));
     height: var(--fs-error-line, 0);
     max-height: var(--fs-error-line, 0);
     padding: var(--fs-error-padding);
@@ -1599,11 +1599,15 @@ export const FORM_STYLES = css`
     margin-top: var(--fs-error-line, var(--fs-error-offset, 0));
     box-sizing: var(--fs-error-line, border-box);
     width: var(--fs-error-line, max-content);
-    max-width: var(--fs-error-line, var(--fs-error-beside, 100%));
+    /* A small field does not make it narrow. It ends where the area around the field ends */
+    max-width: var(--fs-error-line, min(var(--fs-error-area, 100vw), max(var(--fs-error-field, 100%), 24em)));
     padding: var(--fs-error-line, var(--formsey-error-pill-padding, var(--fs-error-inset)));
     overflow: var(--fs-error-line, hidden);
-    text-overflow: var(--fs-error-line, ellipsis);
-    white-space: var(--fs-error-line, nowrap);
+    white-space: var(--fs-error-line, normal);
+    overflow-wrap: var(--fs-error-line, anywhere);
+    /* No single word in the last line */
+    text-wrap: var(--fs-error-line, pretty);
+    translate: var(--fs-error-line, var(--fs-error-shift, 0));
     /* The property color keeps the one of the form for what is below the text */
     -webkit-text-fill-color: var(--fs-error-line, var(--formsey-error-pill-color, color-mix(in srgb, var(--formsey-color, currentColor) var(--fs-error-contrast), var(--formsey-error-text-color, #b91c1c))));
     background: var(--fs-error-line, var(--formsey-error-pill-background, linear-gradient(color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 12%, transparent) 0 100%), var(--formsey-background, transparent)));
@@ -1638,25 +1642,24 @@ export const FORM_STYLES = css`
       display: none;
     }
   }
-  /* The whole text while the user is in the field. In a narrow one it is wider than the field */
-  .lfet.whole>div, .lfw:is(:hover, :focus-within)>.lfet:not(.short)>div {
-    max-width: var(--fs-error-line, max(100%, min(20em, var(--fs-error-width, 100vw))));
-    white-space: var(--fs-error-line, normal);
-    overflow-wrap: var(--fs-error-line, anywhere);
-    translate: var(--fs-error-line, var(--fs-error-shift, 0));
-  }
+  /* The one of the field the user is in lies on the others */
   .lfw:is(:hover, :focus-within)>.lfet {
-    z-index: var(--fs-error-line, 11);
+    z-index: var(--fs-error-line, 10000);
+  }
+  /* There is another message beside it */
+  .lfw:not(:hover, :focus-within)>.lfet.tight>div, .lfet.up>div {
+    max-width: var(--fs-error-line, var(--fs-error-room));
+    translate: none;
   }
   /* No room below: above the control, beside the label */
-  .lfet.up:not(.turn), .lfw:not(:hover, :focus-within)>.lfet.up, .lfw:is(:hover, :focus-within)>.lfet.turn:not(.up) {
+  .lfet.up {
     order: var(--fs-error-line, -1);
   }
-  .lfet.up:not(.turn)>div, .lfw:not(:hover, :focus-within)>.lfet.up>div, .lfw:is(:hover, :focus-within)>.lfet.turn:not(.up)>div {
+  .lfet.up>div {
     inset-block: var(--fs-error-line, auto var(--formsey-error-pill-gap, var(--fs-error-gap)));
     inset-inline: var(--fs-error-line, auto 0);
   }
-  .lfet:is(.up, .turn)~.lfht {
+  .lfet.up~.lfht {
     order: calc(var(--formsey-help-text-order, 0) * 2);
   }
   /* No room at all */
@@ -1671,17 +1674,45 @@ export const FORM_STYLES = css`
     inset: var(--fs-error-line, auto);
     max-width: var(--fs-error-line, 100%);
     margin: var(--fs-error-line, var(--formsey-error-pill-gap, var(--fs-error-gap)) 0);
-    white-space: var(--fs-error-line, normal);
+    translate: none;
     box-shadow: none;
   }
   /* The user is in the field below */
   .lfet.away>div {
     opacity: var(--fs-error-line, 0);
   }
+  /* The message of a cell is not visible until the mouse is over it or the user is in it. Then it is a popover, which
+     ErrorTip.ts puts below the cell. It is always there for screen readers */
+  .lfet.tip>div {
+    display: block;
+    height: auto;
+    color: inherit;
+    opacity: 0;
+    animation: none;
+    translate: none;
+  }
+  .lfet.tip>div:not([popover]) {
+    inset: auto auto 0 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+  }
+  .lfet.tip>div[popover] {
+    position: fixed;
+    inset: var(--fs-error-top, 0) auto auto var(--fs-error-left, 0);
+    margin: var(--formsey-error-pill-gap, var(--fs-error-gap)) 0;
+  }
+  .lfet.tip.open>div {
+    opacity: 1;
+    /* A mouse on its way across the table does not make all of them flash */
+    transition-delay: .1s;
+  }
   /* Everything around a field cuts off what is outside of it. Here a pill can lie across the edges. In areas that
      are scrolled that is only possible as long as there is nothing to scroll (see ErrorPlacement.ts) */
-  :where(fs-theme, .themed, form, .ffg, .fff, .lfw, .lfw>section, formsey-form-field, formsey-list, formsey-toggle, formsey-table, formsey-text, formsey-sourcecode, formsey-template-text, formsey-signature, formsey-panel, formsey-panel>div, formsey-responsive-panel, formsey-split-panel, formsey-split-panel>fs-splitter, formsey-tabs, formsey-tabs>.container, formsey-pages, formsey-pages>.container, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section):has(.lfet:not(.line)),
-  :is(formsey-panel>div>.panel, formsey-split-panel>fs-splitter>div, .dialog>.form, formsey-pages>.container>.page, formsey-table>.lfw>section>.results)[data-open="x y"]:has(.lfet:not(.line)) {
+  :where(fs-theme, .themed, form, .ffg, .fff, .lfw, .lfw>section, formsey-form-field, formsey-list, formsey-toggle, formsey-table, formsey-text, formsey-sourcecode, formsey-template-text, formsey-signature, formsey-panel, formsey-panel>div, formsey-responsive-panel, formsey-split-panel, formsey-split-panel>fs-splitter, formsey-tabs, formsey-tabs>.container, formsey-pages, formsey-pages>.container, formsey-optional-section>section, formsey-selectable-section>section, formsey-repeating-section>section):has(.lfet:not(.line, .tip)),
+  :is(formsey-panel>div>.panel, formsey-split-panel>fs-splitter>div, .dialog>.form, formsey-pages>.container>.page)[data-open="x y"]:has(.lfet:not(.line, .tip)) {
     --fs-error-line: initial;
     --fs-error-overflow: visible;
     overflow: var(--fs-error-overflow);
@@ -1689,10 +1720,10 @@ export const FORM_STYLES = css`
     min-height: var(--fs-error-line, 0);
     animation: var(--formsey-error-layout, none) 1ms both !important;
   }
-  .ffg:has(.lfet:not(.line)) {
+  .ffg:has(.lfet:not(.line, .tip)) {
     --fs-error-overflow: clip visible;
   }
-  .lfw:has(>.lfet:not(.line))>:is(.lfl, .lfht, .choices), formsey-toggle>.lfw:has(>.lfet:not(.line))>div {
+  .lfw:has(>.lfet:not(.line, .tip))>:is(.lfl, .lfht, .choices), formsey-toggle>.lfw:has(>.lfet:not(.line, .tip))>div:not(.lfet) {
     overflow-x: var(--fs-error-line, clip);
   }
   /* The button of a dialog or popup has the path of its section and so the same error, which is shown once */
@@ -1706,15 +1737,15 @@ export const FORM_STYLES = css`
     inset-inline-end: var(--fs-error-line, .3em);
   }
   /* The corners are not cut off by the element around them anymore */
-  :is(.ffg, section):has(.lfet:not(.line))>.fbg {
+  :is(.ffg, section):has(.lfet:not(.line, .tip))>.fbg {
     border-radius: var(--fs-error-line, inherit);
   }
-  formsey-panel>div:has(.lfet:not(.line))>header {
+  formsey-panel>div:has(.lfet:not(.line, .tip))>header {
     border-start-start-radius: var(--fs-error-line, inherit);
     border-start-end-radius: var(--fs-error-line, inherit);
   }
   /* The order of everything in the form is not mixed up with the one of the page */
-  .themed:has(.lfet:not(.line)) {
+  .themed:has(.lfet:not(.line, .tip)) {
     isolation: var(--fs-error-line, isolate);
   }
 
@@ -1983,49 +2014,6 @@ export const FORM_STYLES = css`
   }
   formsey-table .cell formsey-label .l, formsey-table .texts .l {
     padding: 0;
-  }
-
-  /* There is not much space between the rows */
-  formsey-table .rows .lfet {
-    --fs-error-gap: 1px;
-    --fs-error-inset: .05em .65em;
-  }
-  /* Messages are scrolled below the columns that stay visible and below the header, except for those of the first row */
-  formsey-table .results:has(>.rows:not([sorting]) .lfet) {
-    z-index: 1;
-  }
-  formsey-table .results:has(>.rows:not([sorting]) .lfet) .fixed {
-    z-index: calc(20 + var(--fs-error-rank, 0));
-  }
-  formsey-table .results:has(>.rows:not([sorting]) .lfet) .head {
-    z-index: 100000;
-  }
-  formsey-table .rows>.head+.row .lfet:is(.up, .turn) {
-    z-index: 100001;
-  }
-  formsey-table .results[data-open~="y"]:has(>.rows:not([sorting]) .lfet) .head {
-    z-index: 5;
-  }
-  /* Without anything to scroll the messages of the last row lie on what is below the table */
-  formsey-table .results[data-open="x y"]:has(.lfet) :is(.head, .fixed) {
-    inset: auto;
-  }
-  formsey-table .results[data-open="x y"]:has(.lfet)>.rows {
-    --fs-corner: calc(var(--formsey-border-radius, 4px) - 1px);
-  }
-  formsey-table .results[data-open="x y"]>.rows>:first-child, formsey-table .results[data-open="x y"]>.rows>.head::before {
-    border-start-start-radius: var(--fs-corner);
-    border-start-end-radius: var(--fs-corner);
-  }
-  formsey-table .results[data-open="x y"]>.rows>:first-child .fixed, formsey-table .results[data-open="x y"]>.rows>.head .fixed::before {
-    border-start-start-radius: var(--fs-corner);
-  }
-  formsey-table .results[data-open="x y"]>.rows>:last-child {
-    border-end-start-radius: var(--fs-corner);
-    border-end-end-radius: var(--fs-corner);
-  }
-  formsey-table .results[data-open="x y"]>.rows>:last-child .fixed {
-    border-end-start-radius: var(--fs-corner);
   }
 
   /* The header stays visible while the table is scrolled */

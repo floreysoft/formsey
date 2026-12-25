@@ -795,8 +795,10 @@ has to be called by the listener itself, not after an `await`. If the user cance
 is aborted.
 
 The message of a field is a pill below the control. It takes no room and may lie on top of
-what is below. With the CSS variable `--formsey-error-layout: line` it is a text in a line
-of its own.
+what is below. A long one has several lines, so keep messages short. In a `table` a cell
+with an error has a red frame, and its message is visible while the mouse is over the cell
+or the user is in it. With the CSS variable `--formsey-error-layout: line` it is a text in
+a line of its own.
 
 Set `form.definition` and `form.value` to new objects to change them. Formsey does
 not notice changes inside of an object that is already set.

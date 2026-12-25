@@ -1,7 +1,7 @@
 import type { Form, Settings } from "@formsey/core";
 import { InvalidError, InvalidErrors } from "@formsey/core";
 import { expect } from "@open-wc/testing";
-import { emulateMedia } from "@web/test-runner-commands";
+import { emulateMedia, sendKeys, sendMouse } from "@web/test-runner-commands";
 import "../index";
 import { accessible, createForm, find, finishAnimations, query, settled, waitUntil } from "./helpers";
 
@@ -33,6 +33,9 @@ function root(form: Form): ShadowRoot {
 
 const all = (form: Form, selector: string) => [...root(form).querySelectorAll<HTMLElement>(selector)]
 const text = (form: Form, path: string) => query<HTMLElement>(form, path, ".lfet>div")
+/** The messages of cells that can be seen. */
+const tips = (form: Form) => all(form, ".lfet.open>div")
+const input = (form: Form, row: number, column: number) => all(form, "formsey-table .rows>.row")[row].querySelectorAll("input")[column]
 const control = (form: Form, path: string) => query<HTMLElement>(form, path, ".lfw>section, .lfw>.ib, .lfw>:not(.lfl, .lfet, .lfht)").getBoundingClientRect()
 
 /** Position and size of everything except for the messages. */
@@ -103,6 +106,18 @@ function contrast(message: HTMLElement): number {
 function overlap(a: Element, b: Element): boolean {
   const [r, s] = [a.getBoundingClientRect(), b.getBoundingClientRect()]
   return r.left < s.right - 0.5 && r.right > s.left + 0.5 && r.top < s.bottom - 0.5 && r.bottom > s.top + 0.5
+}
+
+/** Whether a message contains more than can be seen. */
+function isCutOff({ scrollWidth, clientWidth, scrollHeight, clientHeight }: HTMLElement): boolean {
+  return scrollWidth > clientWidth || scrollHeight > clientHeight
+}
+
+/** Moves the mouse like a user, not in a single step. */
+async function hover(element: Element) {
+  const { left, top, width, height } = element.getBoundingClientRect(), x = Math.round(left + width / 2), y = Math.round(top + height / 2)
+  await sendMouse({ type: "move", position: [x - 2, y] })
+  await sendMouse({ type: "move", position: [x, y] })
 }
 
 /** A scrolled area around the form. */
@@ -190,26 +205,93 @@ describe("messages of errors as pills", () => {
     expect(text(form, "a").getBoundingClientRect().top - control(form, "a").bottom).to.be.within(3.5, 4.5)
   })
 
-  it("a long message is cut off until the user is in the field", async () => {
-    const form = await createForm([group([string("a", { customValidity: LONG }), string("b"), string("c", { customValidity: LONG }), string("d")], 4)])
-    form.style.cssText = "display:block;width:500px"
-    const before = boxes(form)
-    await showErrors(form)
-    const message = text(form, "g.a"), field = control(form, "g.a")
-    expect(message.scrollWidth, "cut off").to.be.greaterThan(message.clientWidth)
-    expect(message.getBoundingClientRect().width).to.be.at.most(field.width + 0.5)
-    expect(message.offsetHeight, "a single line").to.be.lessThan(30)
-    for (const name of ["a", "c"]) {
-      query(form, "g." + name, "input").focus()
-      await placed(form)
-      const whole = text(form, "g." + name), { left, right } = whole.getBoundingClientRect(), around = form.getBoundingClientRect()
-      expect(whole.scrollWidth, "the whole text").to.be.at.most(whole.clientWidth)
-      expect(whole.offsetHeight).to.be.greaterThan(30)
-      expect(right - left, "wider than the field").to.be.greaterThan(field.width)
-      expect(left, "not outside of the form").to.be.at.least(around.left - 0.5)
-      expect(right).to.be.at.most(around.right + 0.5)
-      expect(boxes(form)).to.deep.equal(before)
+  it("a long message has several lines and can be wider than its field", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir
+      try {
+        const form = await createForm([group([string("a", { customValidity: LONG }), string("b", { required: false }), string("c", { required: false }), string("d", { customValidity: LONG })], 4)])
+        form.style.cssText = "display:block;width:700px"
+        const before = boxes(form)
+        await showErrors(form)
+        const field = control(form, "g.a"), around = form.getBoundingClientRect()
+        for (const name of ["a", "d"]) {
+          const message = text(form, "g." + name), { left, right, height } = message.getBoundingClientRect()
+          expect(isCutOff(message), dir).to.be.false
+          expect(height, "several lines").to.be.within(35, 80)
+          expect(parseFloat(getComputedStyle(message).borderTopLeftRadius), "corners like those of one line").to.be.lessThan(height / 2)
+          expect(right - left, "wider than the field").to.be.within(field.width + 50, 330)
+          expect(left, "not outside of the form").to.be.at.least(around.left - 0.5)
+          expect(right).to.be.at.most(around.right + 0.5)
+        }
+        expect(overlap(text(form, "g.a"), text(form, "g.d"))).to.be.false
+        expect(boxes(form)).to.deep.equal(before)
+      } finally {
+        document.documentElement.removeAttribute("dir")
+      }
     }
+  })
+
+  it("is not wider than a large field or a small window", async () => {
+    const form = await createForm([group([string("a"), string("b")], 1)])
+    for (const width of [500, 200]) {
+      form.style.cssText = `display:block;width:${width}px`
+      await showErrors(form, { "g.a": LONG, "g.b": "x".repeat(200) })
+      for (const name of ["a", "b"]) {
+        const message = text(form, "g." + name)
+        expect(message.getBoundingClientRect().width, name).to.be.at.most(control(form, "g." + name).width + 0.5)
+        expect(isCutOff(message), name).to.be.false
+      }
+    }
+  })
+
+  it("messages of small fields side by side do not lie on each other", async () => {
+    for (const dir of ["ltr", "rtl"]) {
+      document.documentElement.dir = dir
+      try {
+        const form = await createForm([group(["a", "b", "c", "d"].map(name => string(name, { customValidity: LONG })), 4), string("z")])
+        form.style.cssText = "display:block;width:500px"
+        const before = boxes(form)
+        await showErrors(form)
+        const messages = ["a", "b", "c", "d"].map(name => text(form, "g." + name)), widths = messages.map(message => message.offsetWidth)
+        messages.forEach((message, i) => {
+          expect(isCutOff(message)).to.be.false
+          expect(message.offsetWidth).to.be.at.least(Math.floor(control(form, "g.a").width))
+          messages.slice(i + 1).forEach(other => expect(overlap(message, other), dir).to.be.false)
+        })
+        for (const [i, name] of ["a", "b", "c", "d"].entries()) {
+          query(form, "g." + name, "input").focus()
+          await placed(form)
+          const { left, right, top } = messages[i].getBoundingClientRect(), around = form.getBoundingClientRect()
+          expect(right - left, "as wide as is comfortable").to.be.greaterThan(widths[i] + 50)
+          expect(left).to.be.at.least(around.left - 0.5)
+          expect(right).to.be.at.most(around.right + 0.5)
+          const zIndex = (message: HTMLElement) => +getComputedStyle(message.parentElement!).zIndex
+          expect(messages.every(other => other === messages[i] || zIndex(other) < zIndex(messages[i])), "on top").to.be.true
+          expect(top).to.be.at.least(control(form, "g." + name).bottom)
+        }
+        expect(boxes(form)).to.deep.equal(before)
+      } finally {
+        document.documentElement.removeAttribute("dir")
+      }
+    }
+  })
+
+  it("uses the room up to the next message", async () => {
+    const form = await createForm([group([string("a", { customValidity: LONG }), string("b", { required: false }), string("c"), string("d")], 4)])
+    form.style.cssText = "display:block;width:500px"
+    await showErrors(form)
+    const { left, right } = text(form, "g.a").getBoundingClientRect()
+    expect(right - left).to.be.greaterThan(1.5 * control(form, "g.a").width)
+    expect(right).to.be.at.most(text(form, "g.c").getBoundingClientRect().left)
+  })
+
+  it("the first one is on top if there are too many", async () => {
+    const form = await createForm([group([string("a", { customValidity: LONG }), string("b", { customValidity: LONG })], 1)])
+    form.style.cssText = "display:block;width:120px"
+    await showErrors(form)
+    const [a, b] = ["a", "b"].map(name => text(form, "g." + name))
+    expect(overlap(a, b)).to.be.true
+    expect(+getComputedStyle(a.parentElement!).zIndex).to.be.greaterThan(+getComputedStyle(b.parentElement!).zIndex)
   })
 
   it("does not hide the field the user is in", async () => {
@@ -285,14 +367,15 @@ describe("messages of errors as pills", () => {
 
   it("only the last message is above its control, beside the label", async () => {
     const name = "Name of the person"
-    const form = await createForm([group([string("a"), string("b"), string("c", { label: name, customValidity: LONG })], 1)])
+    const form = await createForm([group([string("a"), string("b"), string("c", { label: name, customValidity: "Please enter the name of the person who can answer it" })], 1)])
     const area = scrolledArea(form, "height:120px;width:420px")
     const before = boxes(form)
     await showErrors(form)
     const message = text(form, "g.c"), range = document.createRange()
     range.selectNodeContents(query(form, "g.c", ".lfl"))
     expect(["a", "b", "c"].map(name => text(form, "g." + name).getBoundingClientRect().top > control(form, "g." + name).top)).to.deep.equal([true, true, false])
-    expect(message.scrollWidth, "cut off").to.be.greaterThan(message.clientWidth)
+    expect(isCutOff(message)).to.be.false
+    expect(message.offsetHeight, "two lines").to.be.greaterThan(30)
     expect(message.getBoundingClientRect().left, "the label can be read").to.be.greaterThan(range.getBoundingClientRect().right)
     expect(overlap(message, text(form, "g.b"))).to.be.false
     expect(boxes(form)).to.deep.equal(before)
@@ -351,57 +434,163 @@ describe("messages of errors as pills", () => {
     }
   })
 
-  it("cells of a table", async () => {
-    const form = await createForm([table(), string("z")], { t: { data: [{}, {}, {}] } })
-    const before = boxes(form), scrolled = scrollable(form)
-    await showErrors(form)
-    const messages = all(form, "formsey-table .lfet>div")
-    expect(messages.length).to.equal(6)
-    expect(boxes(form)).to.deep.equal(before)
-    expect(scrollable(form), "no new scroll bars").to.deep.equal(scrolled)
-    messages.forEach(message => {
-      const cell = message.closest(".lfw")!.querySelector("input")!.getBoundingClientRect(), { top, left, right } = message.getBoundingClientRect()
-      expect(top, "not on the control").to.be.at.least(cell.bottom - 0.5)
-      expect(right - left).to.be.at.most(cell.width + 0.5)
+  describe("cells of a table", () => {
+    const rows = (count: number) => ({ t: { data: Array.from({ length: count }, () => ({})) } })
+    const long = [string("a"), string("b", { customValidity: LONG })]
+
+    afterEach(() => sendMouse({ type: "move", position: [0, 0] }))
+
+    it("only have a frame", async () => {
+      for (const more of [{}, { height: "110px" }]) {
+        const form = await createForm([table(more), string("z")], rows(4))
+        const before = boxes(form), scrolled = scrollable(form)
+        await showErrors(form)
+        expect(all(form, "formsey-table .lfet>div").map(message => getComputedStyle(message).opacity)).to.deep.equal(Array(8).fill("0"))
+        expect(getComputedStyle(input(form, 0, 0)).borderTopColor).to.equal("rgb(185, 28, 28)")
+        expect(boxes(form)).to.deep.equal(before)
+        expect(scrollable(form), "no new scroll bars").to.deep.equal(scrolled)
+        expect(getComputedStyle(text(form, "z")).opacity, "other fields").to.equal("1")
+        await accessible(form)
+      }
+    })
+
+    it("show the message below the mouse, otherwise the one of the focus", async () => {
+      const form = await createForm([table({ fields: long }), string("z")], rows(3))
+      const before = boxes(form)
+      await showErrors(form)
+      const shown = async (row: number, column: number) => {
+        await placed(form)
+        expect(tips(form).length).to.equal(1)
+        const [message] = tips(form), cell = input(form, row, column)
+        expect(message.closest(".lfw")!.contains(cell), `row ${row}, column ${column}`).to.be.true
+        expect(message.matches(":popover-open"), "on top of everything").to.be.true
+        expect(getComputedStyle(message).opacity).to.equal("1")
+        expect(isCutOff(message)).to.be.false
+        expect(message.getBoundingClientRect().top - cell.getBoundingClientRect().bottom).to.be.within(2, 4)
+        expect(boxes(form)).to.deep.equal(before)
+      }
+      await hover(input(form, 0, 0))
+      await shown(0, 0)
+      await hover(input(form, 1, 1))
+      await shown(1, 1)
+      input(form, 0, 0).focus()
+      await shown(0, 0)
+      await hover(input(form, 2, 1))
+      await shown(2, 1)
+      // The mouse only lies there
+      await sendKeys({ press: "Tab" })
+      await shown(0, 1)
+      await hover(input(form, 2, 0))
+      await shown(2, 0)
+      await hover(query(form, "z", ".lfl"))
+      await shown(0, 1)
+      query(form, "z", "input").focus()
+      await placed(form)
+      expect(tips(form).length).to.equal(0)
+    })
+
+    it("the first error has the focus and its message", async () => {
+      const form = await createForm([table(), string("z")], rows(2))
+      expect(form.reportValidity()).to.be.false
+      await placed(form)
+      expect(root(form).activeElement === input(form, 0, 0)).to.be.true
+      expect(tips(form).length).to.equal(1)
+      // All of them can be announced, and they belong to their controls
+      for (const cell of [input(form, 0, 0), input(form, 1, 1)]) {
+        const message = root(form).getElementById(cell.getAttribute("aria-describedby")!)!
+        expect(message.getAttribute("role")).to.equal("alert")
+        expect(message.textContent).to.not.be.empty
+        const { display, visibility } = getComputedStyle(message.firstElementChild!)
+        expect([display, visibility]).to.deep.equal(["block", "visible"])
+      }
+      await accessible(form)
+    })
+
+    it("the message does not catch clicks", async () => {
+      const form = await createForm([table(), string("z")], rows(3))
+      await showErrors(form)
+      await hover(input(form, 0, 0))
+      await placed(form)
+      const [message] = tips(form), below = input(form, 1, 0)
+      expect(overlap(message, below)).to.be.true
+      await hover(message)
+      await placed(form)
+      expect(tips(form)[0].closest(".row") === below.closest(".row"), "the one of the cell below").to.be.true
+    })
+
+    it("the message is not cut off by a scrolled table and hides with its cell", async () => {
+      const form = await createForm([table({ height: "110px", fields: long }), string("z")], rows(6))
+      await showErrors(form)
+      const results = root(form).querySelector<HTMLElement>("formsey-table .results")!
+      input(form, 0, 1).focus()
+      await placed(form)
+      expect(tips(form).length).to.equal(1)
+      results.scrollTop = 1000
+      await waitUntil(() => tips(form).length == 0)
+      input(form, 5, 1).focus({ preventScroll: true })
+      await placed(form)
+      const { top, bottom, right } = tips(form)[0].getBoundingClientRect()
+      expect(top).to.be.at.least(input(form, 5, 1).getBoundingClientRect().bottom)
+      expect(bottom, "across the edge").to.be.greaterThan(results.getBoundingClientRect().bottom)
+      expect(right).to.be.at.most(form.getBoundingClientRect().right + 0.5)
+      results.scrollTop = 0
+      await waitUntil(() => tips(form).length == 0)
+    })
+
+    it("the message is above the cell at the end of the window", async () => {
+      const form = await createForm([table({ fields: long })], rows(1))
+      form.style.cssText = "display:block;position:fixed;inset:auto 0 0;width:400px"
+      await showErrors(form)
+      input(form, 0, 1).focus()
+      await placed(form)
+      expect(tips(form)[0].getBoundingClientRect().bottom).to.be.at.most(input(form, 0, 1).getBoundingClientRect().top)
+    })
+
+    it("no message while a list is open", async () => {
+      const form = await createForm([table({ fields: [{ type: "select", name: "a", label: "a", required: true, options: OPTIONS }, string("b")] })], rows(2))
+      await showErrors(form)
+      const button = root(form).querySelector<HTMLElement>("formsey-select button")!
+      button.focus()
+      await placed(form)
+      expect(tips(form).length).to.equal(1)
+      button.click()
+      await waitUntil(() => root(form).querySelector(".popup") && tips(form).length == 0)
+      await sendKeys({ press: "Escape" })
+      await waitUntil(() => !root(form).querySelector(".popup") && tips(form).length == 1)
+    })
+
+    it("the message disappears with the error", async () => {
+      const form = await createForm([table(), string("z")], rows(2))
+      expect(form.reportValidity()).to.be.false
+      await placed(form)
+      expect(tips(form).length).to.equal(1)
+      await sendKeys({ type: "x" })
+      await placed(form)
+      expect(tips(form).length).to.equal(0)
+      expect(all(form, "[popover]").length).to.equal(0)
+    })
+
+    it("fields of a popup in a cell are like everywhere else", async () => {
+      const popup = { type: "popupSection", name: "b", label: "b", trigger: { text: "More" }, fields: [string("u"), string("v")] }
+      const form = await createForm([table({ fields: [string("a"), popup] })], rows(1))
+      root(form).querySelector<HTMLElement>("formsey-popup-section button")!.click()
+      await placed(form)
+      await showErrors(form)
+      const messages = all(form, ".popup .lfet>div")
+      expect(messages.map(message => getComputedStyle(message).opacity)).to.deep.equal(["1", "1"])
     })
   })
 
-  it("cells of a scrolled table", async () => {
-    const form = await createForm([table({ height: "110px" }), string("z")], { t: { data: [{}, {}, {}, {}, {}] } })
-    const before = boxes(form), results = root(form).querySelector<HTMLElement>("formsey-table .results")!, height = results.scrollHeight
+  it("cells of a repeated section show their messages all the time", async () => {
+    const form = await createForm([{ type: "repeatingSection", name: "r", label: "Guests", fields: [string("a"), string("b")], layout: columns(2), min: 1 }], { r: [{}, {}] })
     await showErrors(form)
-    expect(boxes(form)).to.deep.equal(before)
-    expect(results.scrollHeight).to.equal(height)
-    results.scrollTop = height
-    await placed(form)
-    const { top, bottom } = results.getBoundingClientRect(), message = all(form, "formsey-table .lfet>div").at(-1)!.getBoundingClientRect()
-    expect(message.top).to.be.at.least(top)
-    expect(message.bottom, "last row").to.be.at.most(bottom)
-  })
-
-  it("long messages in a scrolled table do not lie on each other", async () => {
-    const form = await createForm([table({ height: "130px", fields: [string("a"), string("b", { customValidity: LONG })] }), string("z")], { t: { data: [{}, {}, {}, {}] } })
-    form.style.cssText = "display:block;width:400px"
-    const before = boxes(form)
-    await showErrors(form)
-    const messages = all(form, "formsey-table .lfet>div")
-    expect(messages.length).to.equal(8)
-    messages.forEach((message, i) => messages.slice(i + 1).forEach(other => expect(overlap(message, other)).to.be.false))
-    expect(boxes(form)).to.deep.equal(before)
-    // The whole text of the first row has no room above
-    messages[1].closest(".lfw")!.querySelector("input")!.focus()
-    await placed(form)
-    const results = root(form).querySelector("formsey-table .results")!.getBoundingClientRect(), { top, bottom } = messages[1].getBoundingClientRect()
-    expect(messages[1].scrollWidth).to.be.at.most(messages[1].clientWidth)
-    expect(top).to.be.at.least(results.top)
-    expect(bottom).to.be.at.most(results.bottom)
+    expect(all(form, ".lfet>div").map(message => getComputedStyle(message).opacity)).to.deep.equal(Array(4).fill("1"))
   })
 
   it("a table with a height is scrolled if rows are added", async () => {
     const form = await createForm([table({ height: "200px" }), string("z")], { t: { data: [{}, {}] } })
     await showErrors(form)
     const results = root(form).querySelector<HTMLElement>("formsey-table .results")!, add = root(form).querySelector<HTMLElement>("formsey-table .fs-add")!
-    expect(getComputedStyle(results).overflowY, "nothing to scroll").to.equal("visible")
     for (let i = 0; i < 6; i++) {
       add.click()
       await settled(form)
@@ -429,7 +618,7 @@ describe("messages of errors as pills", () => {
     query(form, "x", "button").click()
     await placed(form)
     const before = boxes(form)
-    await showErrors(form, { "x.a": "Not possible", "x.b": LONG })
+    await showErrors(form, { "x.a": LONG, "x.b": "Not possible" })
     expect(boxes(form)).to.deep.equal(before)
     const dialog = query(form, "x", "dialog").getBoundingClientRect()
     for (const name of ["a", "b"]) {
