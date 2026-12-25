@@ -1,5 +1,5 @@
 import { getMessages, registerMessages, setLanguage } from "@formsey/core";
-import { aTimeout, expect } from "@open-wc/testing";
+import { expect } from "@open-wc/testing";
 import { sendKeys } from "@web/test-runner-commands";
 import "../index";
 import type { UploadField } from "../index";
@@ -436,7 +436,7 @@ describe("links", () => {
       await settled(form)
     }
     await press("clear", "button")
-    await aTimeout(300)
+    finishAnimations(form)
     expect(getComputedStyle(query(form, "clear", "button")).color).to.equal("rgb(185, 28, 28)")
     await press("del", "formsey-link button")
     expect(clicks).to.deep.equal([])
