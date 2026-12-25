@@ -1,6 +1,6 @@
 {
   "name": "@formsey/fields-material",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Formsey fields rendered with Material Web",
   "license": "MIT",
   "keywords": [
@@ -47,8 +47,8 @@
   ],
   "dependencies": {
     "@floreysoft/theme": "^0.6.0",
-    "@formsey/core": "^0.7.4",
-    "@formsey/fields-native": "^0.7.4",
+    "@formsey/core": "^0.7.5",
+    "@formsey/fields-native": "^0.7.5",
     "@material/web": "^2.5.0",
     "lit": "^3.3.3"
   },

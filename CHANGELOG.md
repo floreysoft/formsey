@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.5 (unreleased)
+## 0.7.5 (25 December 2026)
 
 - New field type `link`: text that can be clicked. It does the same as a `button`, but
   looks like a link. New variables `--formsey-link-color`, `--formsey-link-font` and
