@@ -2,13 +2,13 @@ import { createField, customField, DataPage, DataQuery, FieldChangeEvent, getDat
 import { html, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { optionLabel, optionValue, popupStyle, Typeahead } from './helpers';
+import { ICON_EXPAND, optionLabel, optionValue, popupStyle, Typeahead } from './helpers';
 import './ListField';
 import type { ListField } from './ListField';
 import { OptionSource } from './OptionSource';
 import { PopupController } from './Popup';
 
-export const ICON_EXPAND = html`<svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>`
+export { ICON_EXPAND }
 
 /**
  * `<formsey-select>`, field type `select`: A dropdown: a button showing the

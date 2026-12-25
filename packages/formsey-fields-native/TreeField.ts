@@ -1,4 +1,4 @@
-import { customField, DataSource, getLibrary, LabeledField, resolveIcon, translate, TreeFieldDefinition, TreeItem } from '@formsey/core';
+import { customField, DataSource, FieldClickEvent, getLibrary, joinPath, LabeledField, resolveIcon, translate, TreeFieldDefinition, TreeItem } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -32,6 +32,9 @@ type Line = { node: Node, state?: "loading" | "failed", position: number }
  * The items are part of the definition, or children are loaded from a data
  * source when their parent is opened, see `registerDataSource`. The source gets
  * the opened item as `parent`.
+ *
+ * With `selectOnFocus: false` it fires a click event with its path and `accept`
+ * if the user chooses an item.
  */
 @customField("formsey-tree")
 export class TreeField extends LabeledField<TreeFieldDefinition, string> {
@@ -251,6 +254,9 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
       node.parent = parent
       if (item.children) {
         node.children = this.createNodes(item.children, node)
+        if (item.more !== undefined) {
+          node.loader.resume(item.children.length, item.cursor, item.more && !!this.definition?.source)
+        }
       }
       return [node]
     })
@@ -296,6 +302,14 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     }
   }
 
+  /** Selects a node with a click or a key that does not only move the focus. */
+  private choose(node: Node) {
+    this.select(node)
+    if (this.definition?.selectOnFocus === false && !this.locked) {
+      this.dispatchEvent(new FieldClickEvent(joinPath(this.path(), "accept"), node.item))
+    }
+  }
+
   private async toggle(node: Node, open = !node.open) {
     if (!this.isParent(node) || node.open == open) {
       return
@@ -318,6 +332,11 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
   }
 
   private retry(node: Node) {
+    const lines = this.lineElements, failed = lines.findIndex(line => line.matches(".failed:focus"))
+    if (failed > 0) {
+      // This line is removed. The one above it is the parent or the last item that has been loaded
+      lines[failed - 1].focus()
+    }
     if (!node.children) {
       node.loader.replacing = true
     }
@@ -330,7 +349,7 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     if ((<Element>e.target).closest(".toggle") || node.item.selectable === false) {
       this.toggle(node)
     } else {
-      this.select(node)
+      this.choose(node)
     }
   }
 
@@ -352,7 +371,7 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
       const line = lines[next]
       if (line) {
         elements[next].focus()
-        if (!line.state) {
+        if (!line.state && this.definition?.selectOnFocus !== false) {
           this.select(line.node)
         }
       }
@@ -393,7 +412,7 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
         } else if (node.item.selectable === false) {
           this.toggle(node)
         } else {
-          this.select(node)
+          this.choose(node)
         }
         break;
       default:

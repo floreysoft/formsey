@@ -664,6 +664,81 @@ describe("dialog and popup", () => {
     expect(field.visible).to.be.false
     expect(root.activeElement === trigger, "focus").to.be.true
   })
+
+  for (const maxHeight of [undefined, "50vh"]) it(`popup with a trigger like a select, ${maxHeight || "as high as possible"}`, async () => {
+    const items = Array.from({ length: 80 }, (_, i) => ({ id: "i" + i, label: "Item " + i }))
+    const text = "A long name that does not fit into the button ".repeat(5)
+    const form = await createForm([{
+      type: "popupSection", name: "x", ariaLabel: "Folder", dropdown: true, maxHeight, layout: { xs: { formatter: "columns", columns: [1], border: "soft", elevation: 1 } }, trigger: { type: "button", icon: "Copy", text },
+      fields: [{ type: "tree", name: "a", ariaLabel: "Folders", items, selectOnFocus: false }]
+    }], { x: { a: "i70" } })
+    form.style.cssText = "display:block;width:300px"
+    const field = find<PopupSectionField>(form, "x")
+    const trigger = query(form, "x", "button"), popup = () => field.querySelector<HTMLElement>(".popup")!
+    expect(trigger.offsetWidth).to.equal(field.offsetWidth)
+    const { scrollWidth, clientWidth } = trigger.querySelector(".text")!
+    expect(scrollWidth, "is cut off").to.be.greaterThan(clientWidth)
+    expect(trigger.querySelector(".chevron")).to.exist
+    expect(trigger.getAttribute("aria-label")).to.equal("Folder: " + text)
+    expect(trigger.getAttribute("aria-expanded")).to.equal("false")
+    trigger.click()
+    await settled(form)
+    await accessible(form)
+    expect(trigger.getAttribute("aria-expanded")).to.equal("true")
+    expect(popup().offsetWidth).to.equal(trigger.offsetWidth)
+    expect(popup().offsetHeight).to.be.at.most(maxHeight ? innerHeight / 2 + 1 : innerHeight)
+    expect(popup().scrollHeight, "can be scrolled").to.be.greaterThan(popup().clientHeight)
+    // It is placed again after two frames
+    for (let i = 0; i < 4; i++) {
+      await new Promise(requestAnimationFrame)
+    }
+    const selected = popup().querySelector(".selected")!.getBoundingClientRect(), area = popup().getBoundingClientRect()
+    expect(selected.top >= area.top && selected.bottom <= area.bottom, "the selected item is visible").to.be.true
+    popup().querySelector<HTMLElement>(".selected")!.focus()
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }))
+    await settled(form)
+    expect(field.visible).to.be.false
+    expect(form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement === trigger, "focus").to.be.true
+    expect(trigger.getAttribute("aria-expanded")).to.equal("false")
+  })
+
+  for (const dropdown of [true, false]) it(`${dropdown ? "the second click of a double click does not reach" : "a second click reaches"} what is below a popup`, async () => {
+    const form = await createForm([{ type: "popupSection", name: "x", dropdown, trigger: { type: "button", text: "Open" }, fields: [{ type: "button", name: "a", text: "A" }] }])
+    const field = find<PopupSectionField>(form, "x")
+    const reached: string[] = []
+    const send = (target: Element, x: number, detail = 1) => ["pointerdown", "mousedown", "mouseup", "click", ...detail == 2 ? ["dblclick"] : []].forEach(type =>
+      target.dispatchEvent(new (type == "pointerdown" ? PointerEvent : MouseEvent)(type, { bubbles: true, composed: true, clientX: x, clientY: 50, detail: type == "pointerdown" ? 0 : detail })))
+    const note = (e: Event) => { reached.push(e.type) }
+    const below = document.body.appendChild(document.createElement("div"))
+    for (const type of ["mousedown", "mouseup", "click", "dblclick"]) {
+      below.addEventListener(type, note)
+    }
+    form.addEventListener("click", ((e: FieldClickEvent) => e.closeable?.close(e)) as EventListener)
+    const choose = async () => {
+      await field.open()
+      await settled(form)
+      send(field.querySelector(".popup button")!, 50)
+      await settled(form)
+      expect(field.visible).to.be.false
+    }
+    below.addEventListener("touchstart", note)
+    await choose()
+    below.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, changedTouches: [new Touch({ identifier: 1, target: below, clientX: 50, clientY: 52 })] }))
+    expect(reached.splice(0)).to.deep.equal(dropdown ? [] : ["touchstart"])
+    send(below, 52, 2)
+    expect(reached).to.deep.equal(dropdown ? [] : ["mousedown", "mouseup", "click", "dblclick"])
+    reached.length = 0
+    send(below, 150)
+    expect(reached, "somewhere else").to.deep.equal(["mousedown", "mouseup", "click"])
+    await choose()
+    reached.length = 0
+    await new Promise(resolve => setTimeout(resolve, 600))
+    send(below, 50, 2)
+    expect(reached.length, "a slow double click").to.equal(dropdown ? 0 : 4)
+    send(below, 50)
+    expect(reached.slice(-3), "a later click").to.deep.equal(["mousedown", "mouseup", "click"])
+    below.remove()
+  })
 })
 
 describe("table", () => {

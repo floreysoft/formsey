@@ -176,6 +176,75 @@ describe("tree", () => {
     expect(node(tree, "My Drive").getAttribute("aria-expanded")).to.equal("true")
   })
 
+  it("only moves the focus with the arrow keys and tells what has been chosen", async () => {
+    const form = await createForm([{ ...TREE, selectOnFocus: false }], { x: "trash" })
+    const tree = find<TreeField>(form, "x")
+    const changes = record(form, "change"), clicks = record(form, "click")
+    const active = () => form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement!
+    const key = async (name: string) => { press(active(), name); await settled(form) }
+    tree.focusField()
+    for (const name of ["Home", "ArrowRight", "ArrowRight", "ArrowDown"]) {
+      await key(name)
+    }
+    expect(active()).to.equal(node(tree, "drive 1"))
+    expect(form.value).to.deep.equal({ x: "trash" })
+    expect(node(tree, "Trash").getAttribute("aria-selected")).to.equal("true")
+    await key("Enter")
+    expect(form.value).to.deep.equal({ x: "drive-1" })
+    await key("Enter")
+    expect(changes.length, "is selected already").to.equal(1)
+    toggle(tree, "My Drive")
+    node(tree, "Shared").click()
+    await settled(form)
+    expect(clicks.map(click => [click.name, click.value.id])).to.deep.equal([["x.accept", "drive-1"], ["x.accept", "drive-1"]])
+    node(tree, "Trash").click()
+    expect(clicks[2].value.id).to.equal("trash")
+  })
+
+  it("keeps the focus after another try", async () => {
+    let fail = true
+    registerDataSource("folders", async query => {
+      if (fail) {
+        throw new Error("offline")
+      }
+      return folders(query)
+    })
+    const form = await createForm([{ ...TREE, items: ITEMS.slice(0, 1) }])
+    const tree = find<TreeField>(form, "x"), box = tree.querySelector(".tree")!
+    const active = () => form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement
+    toggle(tree, "My Drive")
+    await until(() => !!tree.querySelector(".failed"), "error")
+    node(tree, "My Drive").focus()
+    press(active()!, "ArrowDown")
+    expect(active() === tree.querySelector(".failed"), "the error has the focus").to.be.true
+    fail = false
+    press(active()!, "Enter")
+    await until(() => nodes(tree).length == 21, "first page")
+    expect(active() === node(tree, "My Drive"), "the parent has the focus").to.be.true
+    fail = true
+    box.scrollTop = box.scrollHeight
+    await until(() => !!tree.querySelector(".failed"), "error of the second page")
+    tree.querySelector<HTMLElement>(".failed")!.focus()
+    fail = false
+    press(active()!, " ")
+    await until(() => nodes(tree).length > 21, "second page")
+    expect(active() === node(tree, "drive 19"), "the last item before has the focus").to.be.true
+  })
+
+  it("goes on after the children that are given", async () => {
+    const children = Array.from({ length: 20 }, (_, i) => ({ id: "drive-" + i, label: "drive " + i }))
+    const items = [{ id: "drive", label: "My Drive", open: true, children, more: true, cursor: "20" }, { id: "trash", label: "Trash" }]
+    const form = await createForm([{ ...TREE, items }], { x: "drive-19" })
+    const tree = find<TreeField>(form, "x")
+    expect(tree.selectedItem?.label).to.equal("drive 19")
+    for (const count of [42, 47]) {
+      node(tree, "Trash").scrollIntoView()
+      await until(() => nodes(tree).length == count, count + " nodes")
+    }
+    expect(queries.map(({ start, cursor, parent }) => [start, cursor, parent.id])).to.deep.equal([[20, "20", "drive"], [40, "40", "drive"]])
+    expect(tree.querySelector(".pending"), "everything has been loaded").to.be.null
+  })
+
   it("moves the focus to the parent if the focused node is hidden", async () => {
     const form = await createForm([{ type: "tree", name: "x", label: "X", items: [{ id: "a", label: "A", open: true, children: [{ id: "b", label: "B" }] }] }])
     const tree = find<TreeField>(form, "x")

@@ -27,7 +27,11 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
       isOpen: () => this.visible,
       popup: () => this.popup,
       anchor: () => this.trigger,
-      close: restoreFocus => this.hide(restoreFocus)
+      close: restoreFocus => this.hide(restoreFocus),
+      matchWidth: () => !!this.definition?.dropdown,
+      maxHeight: () => this.definition?.maxHeight,
+      clickedOutside: () => this.keepFocus(),
+      ignoreDoubleClick: () => !!this.definition?.dropdown
     })
   }
 
@@ -42,12 +46,16 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
 
   renderField() {
     if (this.definition) {
-      const { label, ariaLabel, width, fields, layout, disabled } = this.definition
+      const { label, ariaLabel, width, fields, layout, disabled, dropdown } = this.definition
       const trigger = { type: "button", ...this.definition.trigger || { text: translate("formsey.open") } } as ButtonFieldDefinition
+      if (dropdown) {
+        trigger.expanded = this.visible
+        trigger.ariaLabel ||= [typeof label == "string" ? label : ariaLabel, trigger.text].filter(text => text && typeof text == "string").join(": ")
+      }
       const { inner, outer, background } = boxStyles(this.layoutController)
       const name = typeof label == "string" ? label : ariaLabel || trigger.tooltip || (typeof trigger.text == "string" ? trigger.text : trigger.ariaLabel) || translate("formsey.open")
       return html`${createField({ library: this.library, context: this.context, settings: this.settings, definition: disabled ? { ...trigger, disabled } as ButtonFieldDefinition : trigger, parentPath: this.path(), errors: this.errors, clickHandler: this.toggle, invalidHandler: this.invalid })}
-    ${this.visible ? html`<div class="popup" id="${this.elementId}-popup" role="dialog" aria-label=${ifDefined(name)} popover="manual" style="width:${width || "max-content"};${outer};${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", deferLayout: true, fields, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>` : undefined}`
+    ${this.visible ? html`<div class=${dropdown ? "popup dropdown" : "popup"} id="${this.elementId}-popup" role="dialog" aria-label=${ifDefined(name)} popover="manual" style="width:${width || (dropdown ? "0" : "max-content")};${outer};${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", deferLayout: true, fields, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>` : undefined}`
     }
   }
 
@@ -66,7 +74,8 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
   /** Opens the popup and moves the focus into it. */
   public async open() {
     this.visible = true
-    await this.updateComplete
+    // The layout is part of a second update
+    while (!await this.updateComplete) { }
     const form = this.nestedFields()[1]
     form?.focusField(joinPath(this.path(), this.definition?.focus))
   }
@@ -87,6 +96,17 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
       this.trigger?.focusField()
     }
     this.dispatchEvent(new FieldClickEvent(this.path(), "closed"));
+  }
+
+  /** Like a `select`, the trigger gets the focus back after a click on something that cannot have it. */
+  private keepFocus() {
+    if (this.definition?.dropdown) {
+      setTimeout(() => {
+        if (document.activeElement === document.body && !this.visible) {
+          this.trigger?.focusField()
+        }
+      })
+    }
   }
 
   private toggle(e: FieldClickEvent) {

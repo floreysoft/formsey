@@ -92,6 +92,8 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   classes?: string
   confirm?: boolean | "popup" | "click"
   confirmationMessage?: string
+  /** The button opens something: `false` while it is closed, `true` while it is open. Set by a `popupSection` with `dropdown`. */
+  expanded?: boolean
 }
 
 /** Displays an image. With a `name` the value of the form is the address, `url` is used as long as there is none. With `width` and `height` the image fills this area, what does not fit is cut off. */
@@ -372,6 +374,8 @@ export interface TableRecord {
  *
  * - `hasChildren`: the children are loaded from the source when the item is opened
  * - `open`: shows the children from the beginning
+ * - `more`: `children` are only the first ones. The source is asked for the others with their number as `start` and
+ *   with `cursor`, like for the next page
  * - `selectable`: `false` for items that only group others
  * - `color`: color of the icon
  */
@@ -385,6 +389,8 @@ export interface TreeItem {
   children?: TreeItem[]
   hasChildren?: boolean
   open?: boolean
+  more?: boolean
+  cursor?: string
   selectable?: boolean
 }
 
@@ -397,6 +403,8 @@ export interface TreeItem {
  * - `parameters`: handed over to the source. The items are loaded again if they change
  * - `preselect`: selects the first item
  * - `height`: the tree scrolls in a box of this height, otherwise with the page
+ * - `selectOnFocus`: with `false` the arrow keys only move the focus. A click, Enter or the space bar chooses an item
+ *   and fires the click event `accept` with it, also if it is selected already, e.g. to close a popup
  */
 export interface TreeFieldDefinition extends InputFieldDefinition {
   items?: TreeItem[]
@@ -406,6 +414,7 @@ export interface TreeFieldDefinition extends InputFieldDefinition {
   pageLength?: number
   height?: string
   emptyText?: string
+  selectOnFocus?: boolean
 }
 
 /** Selects any number of the options. `other` adds a free text choice, `selectAll` a checkbox for all options. */
@@ -598,15 +607,24 @@ export interface OptionalSectionFieldDefinition extends InputFieldDefinition {
   key?: string
 }
 
-/** A form that opens in a popup next to a trigger button. */
+/**
+ * A form that opens in a popup next to a trigger button.
+ *
+ * - `dropdown`: the trigger looks like a `select`. It fills the width, has an arrow and cuts off a long text. The label
+ *   is read in front of its text. The popup is as wide as the trigger, unless there is a `width`. If a click in the
+ *   popup closes it, a double click does not reach what is below
+ * - `maxHeight`: a higher popup is scrolled, e.g. `"60vh"`. By default it uses the whole room next to the trigger
+ */
 export interface PopupSectionFieldDefinition extends FormDefinition, InteractiveFieldDefinition {
   trigger?: ButtonFieldDefinition
   width?: string,
   focus?: string
+  dropdown?: boolean
+  maxHeight?: string
 }
 
 /** A form that opens in a modal dialog. Cancelling restores the value from before the dialog was opened. */
-export interface DialogSectionFieldDefinition extends PopupSectionFieldDefinition {
+export interface DialogSectionFieldDefinition extends Omit<PopupSectionFieldDefinition, "dropdown" | "maxHeight"> {
   header?: string
   heightUnit?: "em" | "px"
   actions?: DialogAction[],

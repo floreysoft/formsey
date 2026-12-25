@@ -340,7 +340,13 @@ With a `source` the children of items with `"hasChildren": true` are loaded when
 they are opened. It works like the source of a `table` and gets the opened
 item as `parent`. Without `items` it is asked for the first level as well, then
 `parent` is undefined. `parameters`, `pageLength`, `height` and `emptyText` are the
-same as for `table`.
+same as for `table`. If only the first `children` of an item are given, `"more": true`
+loads the others from the source. It gets their number as `start`, and the `cursor` of
+the item.
+
+The arrow keys select an item at once. With `"selectOnFocus": false` they only move the
+focus until a click or Enter chooses an item, which also fires a click event with
+`<name>.accept`. Use it for a tree in a popup and close the popup then.
 
 ```json
 {
@@ -474,7 +480,7 @@ All containers can be nested in each other. `layout` is explained below.
 | `repeatingSection` | `[{ ... }, { ... }]` | `fields`, `layout`, `min`, `max`. Needs a name. The user can change the order, unless `sortable` is `false`. `separator` is a text between the entries, e.g. `"or"`. With a single field `plainValues: true` stores `["a", "b"]` instead of objects. `disabled` and `readonly` only lock the number and order of the entries |
 | `tabs` | with a name `{ ... }` | `selections`, `location` (`"top"` or `"bottom"`), `expand` (tabs use the whole width) |
 | `pages` | with a name `{ ... }` | `pages` (a form for each page), `progress` (`"dots"`, `"labels"` or `"none"`), `header: true` (a title bar with the `label` and `icon` of the current page), `height` (e.g. `"30em"`, the pages are scrolled and the buttons stay in place), `cancel` (`{}` adds a button, the application handles its `click` event), `back`, `next`, `done` (change the buttons, e.g. `{ "text": "Send", "buttonType": "submit" }`, `"done": false` hides the last one). The user can go on once the page is valid. Pages can have a rule in `visible` |
-| `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width` |
+| `popupSection` | with a name `{ ... }` | `trigger` (a button), `fields`, `layout`, `width`, `maxHeight` (e.g. `"60vh"`, the popup is scrolled). With `"dropdown": true` the trigger looks like a `select`: as wide as the column, with an arrow |
 | `dialogSection` | with a name `{ ... }` | `trigger`, `header`, `fields`, `layout`, `actions` (buttons), `width`, `height` |
 | `table` | `{ "data": [{ ... }] }` | `fields`, `layout` with the columns, `addRows`, `min`, `max`, `search`, `rowActions`, `pageLength`, `selectable`, `key`. With a single field `plainValues: true` stores `{ "data": ["a", "b"] }`. Needs a name |
 | `responsivePanel` | with a name `{ ... }` | `first`, `second`: two forms side by side, or as tabs if there is no room. Give both a `label` |

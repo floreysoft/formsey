@@ -12,7 +12,38 @@ export interface PopupOptions {
   /** Called when the popup should be closed. `restoreFocus` is true if the focus belongs back to the anchor. */
   close: (restoreFocus: boolean) => void
   /** Makes the popup at least as wide as the anchor. */
-  matchWidth?: boolean
+  matchWidth?: boolean | (() => boolean)
+  /** A higher popup is scrolled. By default it uses the whole room next to the anchor. */
+  maxHeight?: () => string | undefined
+  /** Called after a click outside has closed the popup. */
+  clickedOutside?: () => void
+  /** If a click in the popup closes it, a second one at the same place does not reach what has been below the popup. */
+  ignoreDoubleClick?: () => boolean
+}
+
+/** What belongs to the first click if it follows within this time in ms and distance in px. */
+const DOUBLE_CLICK_TIME = 500, DOUBLE_CLICK_DISTANCE = 30
+
+/** Swallows the second click of a double click or double tap at this place. */
+function ignoreSecondClick({ clientX, clientY }: MouseEvent) {
+  const types = ["touchstart", "touchend", "mousedown", "mouseup", "click", "dblclick"] as const
+  const start = performance.now()
+  const ignore = (e: MouseEvent | TouchEvent) => {
+    const place = "changedTouches" in e ? e.changedTouches[0] : e
+    // The system may allow more time for a double click, then it is counted as one
+    if ((e.detail > 1 || performance.now() - start < DOUBLE_CLICK_TIME) && Math.hypot(place.clientX - clientX, place.clientY - clientY) < DOUBLE_CLICK_DISTANCE) {
+      e.stopImmediatePropagation()
+      if (place === e) {
+        // Neither a focus nor a selected word. The listeners of touches are passive
+        e.preventDefault()
+      }
+    } else {
+      stop()
+    }
+  }
+  const stop = () => types.forEach(type => window.removeEventListener(type, ignore, true))
+  types.forEach(type => window.addEventListener(type, ignore, true))
+  setTimeout(stop, 2 * DOUBLE_CLICK_TIME)
 }
 
 /** The shadow roots around an element. */
@@ -39,6 +70,8 @@ function isVisible(element: Element, scrolled: EventTarget | null): boolean {
  */
 export class PopupController implements ReactiveController {
   private shown: HTMLElement | undefined
+  /** The last click or tap, if it was in the popup. */
+  private pressed: MouseEvent | undefined
   /** Where scrolling is noticed: events within a shadow root do not leave it. */
   private roots: Node[] = []
   private readonly resizeObserver = new ResizeObserver(() => requestAnimationFrame(this.position))
@@ -85,12 +118,19 @@ export class PopupController implements ReactiveController {
       transition(popup, [{ opacity: 0, transform: `translateY(${popup.style.top == "auto" ? 6 : -6}px)` }, { opacity: 1, transform: "none" }])
     } else if (!popup) {
       this.detach()
+    } else if (!popup.style.left) {
+      // The host has rendered the style of the popup again
+      this.position()
     }
   }
 
   private detach() {
     if (this.shown) {
       this.shown = undefined
+      if (this.pressed && this.options.ignoreDoubleClick?.()) {
+        ignoreSecondClick(this.pressed)
+      }
+      this.pressed = undefined
       this.resizeObserver.disconnect()
       document.removeEventListener("pointerdown", this.pointerDown, true)
       window.removeEventListener("resize", this.position)
@@ -100,11 +140,13 @@ export class PopupController implements ReactiveController {
     }
   }
 
-  private pointerDown = (e: Event) => {
+  private pointerDown = (e: MouseEvent) => {
     const path = e.composedPath()
     const anchor = this.options.anchor()
-    if (this.shown && !path.includes(this.shown) && !(anchor && path.includes(anchor))) {
+    this.pressed = this.shown && path.includes(this.shown) ? e : undefined
+    if (this.shown && !this.pressed && !(anchor && path.includes(anchor))) {
       this.options.close(false)
+      this.options.clickedOutside?.()
     }
   }
 
@@ -136,18 +178,23 @@ export class PopupController implements ReactiveController {
     if (!this.shown || !anchor) {
       return
     }
-    const style = this.shown.style
+    const { style, scrollTop } = this.shown
+    const { matchWidth } = this.options
+    const maxHeight = this.options.maxHeight?.()
     const rect = anchor.getBoundingClientRect()
     const below = window.innerHeight - rect.bottom
     // Long entries may use the whole width
     style.left = "0"
     style.right = "auto"
-    style.maxHeight = "none"
-    style.minWidth = this.options.matchWidth ? rect.width + "px" : ""
+    style.maxHeight = maxHeight || "none"
+    style.minWidth = (typeof matchWidth == "function" ? matchWidth() : matchWidth) ? rect.width + "px" : ""
     const above = this.shown.offsetHeight > below && rect.top > below
     style.top = above ? "auto" : rect.bottom + "px"
     style.bottom = above ? window.innerHeight - rect.top + "px" : "auto"
-    style.maxHeight = (above ? rect.top : below) + "px"
+    const room = (above ? rect.top : below) + "px"
+    style.maxHeight = maxHeight ? `min(${room}, ${maxHeight})` : room
     style.left = Math.max(0, Math.min(rect.left, document.documentElement.clientWidth - this.shown.offsetWidth)) + "px"
+    // Has been lost if the whole content was visible for a moment
+    this.shown.scrollTop = scrollTop
   }
 }

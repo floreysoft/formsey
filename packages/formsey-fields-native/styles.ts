@@ -872,6 +872,13 @@ export const FORM_STYLES = css`
   formsey-popup-section .popup {
     overflow: auto;
   }
+  formsey-popup-section .popup.dropdown formsey-tree>.lfw>.tree {
+    border: none;
+  }
+  /* Otherwise the form is cut off instead of being scrolled */
+  formsey-popup-section .popup>formsey-form-field {
+    flex-shrink: 0;
+  }
 
   /* Icon field */
   formsey-icon .trigger.empty .text {
@@ -1016,6 +1023,29 @@ export const FORM_STYLES = css`
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
+  }
+  /* The trigger of a popup section that looks like a select */
+  formsey-popup-section:has(>.lfw>formsey-button>.lfw>button.dropdown), formsey-button:has(>.lfw>button.dropdown) {
+    display: block;
+    min-width: 0;
+  }
+  formsey-button button.dropdown.dropdown {
+    width: 100%;
+    justify-content: flex-start;
+    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+    background: var(--formsey-shade, #80808040);
+  }
+  formsey-button button.dropdown>.text {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+  }
+  @media (pointer: coarse) {
+    formsey-button button.dropdown {
+      min-height: 2.75em;
+    }
   }
   .chevron {
     flex-shrink: 0;

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.4 (25 December 2026)
+
+- `popupSection`: with `dropdown` the trigger looks like a `select`, and the popup is as
+  wide as the trigger. A double click on something that closes the popup does not reach
+  what is below. `maxHeight` limits the height of the popup.
+- `tree`: with `selectOnFocus: false` the arrow keys only move the focus. A click or
+  Enter fires the click event `accept`, e.g. to close a popup.
+- `tree`: items with `children` and `more` load the other children from the source.
+- The form of a `popupSection` can be scrolled if there is not enough room for it. It was
+  cut off.
+- A popup keeps its scroll position when its size changes.
+- `tree`: the focus stays in the tree after "Try again".
+
 ## 0.7.3 (24 December 2026)
 
 - The built-in texts are also available in Spanish, French and Portuguese.

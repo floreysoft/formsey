@@ -79,6 +79,14 @@ export class PageLoader {
     }
   }
 
+  /** Goes on after records that are known already. `more` tells whether there are others. */
+  resume(received: number, cursor: string | undefined, more: boolean) {
+    this.reset()
+    this.received = received
+    this.cursor = cursor
+    this.more = more
+  }
+
   /** Cancels what is being loaded. `loading` stays set, so that it can be loaded again. */
   stop() {
     this.controller?.abort()
