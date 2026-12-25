@@ -292,6 +292,55 @@ export const FORM_STYLES = css`
   button:active:not([disabled])::before {
     opacity: 0.1;
   }
+  /* Text that can be clicked. The class is there twice to win against the states of buttons. */
+  formsey-link>.lfw>button {
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
+    height: auto;
+    min-height: 1.5rem;
+  }
+  formsey-link>.lfw>button.left {
+    align-self: flex-start;
+    text-align: start;
+  }
+  formsey-link>.lfw>button.right {
+    align-self: flex-end;
+    text-align: end;
+  }
+  formsey-link>.lfw>button.link.link {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--formsey-link-color, var(--formsey-accent-color, #1d4ed8));
+    white-space: normal;
+    text-transform: none;
+  }
+  formsey-link>.lfw>button.link::before {
+    content: none;
+  }
+  formsey-link>.lfw>button>span:not(.spinner) {
+    font: var(--formsey-link-font, inherit);
+    text-decoration: var(--formsey-link-decoration, underline);
+    text-underline-offset: .15em;
+  }
+  formsey-link>.lfw>button:hover:not([disabled])>span:not(.spinner) {
+    text-decoration: underline;
+  }
+  formsey-link>.lfw>button:focus-visible {
+    outline: 2px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    outline-offset: 2px;
+  }
+  formsey-link>.lfw>button.link.link:is(.danger, .confirming) {
+    color: var(--formsey-confirm-color, #b91c1c);
+  }
+  formsey-link>.lfw>button.link.link.warning {
+    color: var(--formsey-warning-color, #b45309);
+  }
+  formsey-link>.lfw>button.busy:not([disabled]) {
+    cursor: progress;
+  }
   /* An input with buttons in it: the input is within a box that looks like one */
   .input.ib {
     display: flex;
@@ -1685,7 +1734,7 @@ export const FORM_STYLES = css`
   formsey-table>.lfw>section>.results {
     position: relative;
     box-sizing: border-box;
-    border: 1px solid var(--formsey-border, #80808099);
+    border: var(--formsey-table-border, 1px solid var(--formsey-border, #80808099));
     border-radius: var(--formsey-border-radius, 4px);
     overflow: auto;
   }
@@ -1727,11 +1776,10 @@ export const FORM_STYLES = css`
     align-items: center;
     gap: var(--formsey-space-narrow, 8px);
     min-width: 0;
-    padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
+    padding: var(--formsey-table-cell-padding, var(--formsey-input-padding, var(--formsey-space-narrow, 8px)));
   }
   formsey-table .editing .row .cell {
-    padding-top: .25em;
-    padding-bottom: .25em;
+    padding-block: calc(var(--formsey-table-row-gap, .5em) / 2);
   }
   /* On a narrow screen the table is scrolled: inputs have to show what is entered */
   formsey-table .editing .row .cell.auto:has(.input, .trigger) {
@@ -1763,8 +1811,8 @@ export const FORM_STYLES = css`
     position: sticky;
     top: 0;
     z-index: 2;
-    border-bottom: 1px solid var(--formsey-border, #80808099);
-    background: linear-gradient(color-mix(in srgb, currentColor 5%, transparent), color-mix(in srgb, currentColor 5%, transparent)) var(--formsey-background, Canvas);
+    border-bottom: var(--formsey-table-line, 1px solid var(--formsey-border, #80808099));
+    background: var(--formsey-table-header-background, linear-gradient(color-mix(in srgb, currentColor 5%, transparent), color-mix(in srgb, currentColor 5%, transparent)) var(--formsey-background, Canvas));
   }
   formsey-table .head .line {
     background: inherit;
@@ -1774,6 +1822,10 @@ export const FORM_STYLES = css`
     align-items: center;
     font-size: .925em;
     font-weight: 600;
+  }
+  /* Also the texts within buttons, otherwise they get the font of the form */
+  formsey-table .head .line:first-child :is(.cell, .cell *) {
+    font: var(--formsey-table-header-font, inherit);
   }
   formsey-table .head .filters {
     animation: formsey-open 0.15s ease-out;
@@ -1925,7 +1977,7 @@ export const FORM_STYLES = css`
     transition: background-color 0.15s ease-out;
   }
   formsey-table .row+.row {
-    border-top: 1px solid color-mix(in srgb, var(--formsey-border, #80808099) 40%, transparent);
+    border-top: var(--formsey-table-line, 1px solid color-mix(in srgb, var(--formsey-border, #80808099) 40%, transparent));
   }
   formsey-table .row.selectable:not([aria-disabled]) {
     cursor: pointer;
@@ -2822,6 +2874,8 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     align-items: center;
     gap: .5em;
     height: 1.75em;
+    /* The same as above it: the space around the entries */
+    margin-bottom: .5em;
     opacity: .7;
   }
   .fs-separator::after {
@@ -2831,7 +2885,7 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     background-color: var(--formsey-border, #80808099);
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-separator~:is(.fs-remove-wrapper, .fs-move) {
-    top: 1.75em;
+    top: 2.25em;
   }
   [sorting]>.form>.fs-separator {
     visibility: hidden;

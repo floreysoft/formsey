@@ -87,14 +87,19 @@ export class StyledForm extends Form {
     return this.parentPath || ""
   }
 
+  /** A native event that no field has handled stands for no value: it must not replace the one of the form. */
   protected inputted(e: FieldInputEvent<any>) {
     e.stopPropagation()
-    this.dispatchEvent(new FieldInputEvent<any>(e.detail?.name, e.detail?.value));
+    if (e instanceof CustomEvent) {
+      this.dispatchEvent(new FieldInputEvent<any>(e.detail?.name, e.detail?.value));
+    }
   }
 
   protected changed(e: FieldChangeEvent<any>) {
     e.stopPropagation()
-    this.dispatchEvent(new FieldChangeEvent(e.detail?.name, e.detail?.value));
+    if (e instanceof CustomEvent) {
+      this.dispatchEvent(new FieldChangeEvent(e.detail?.name, e.detail?.value));
+    }
   }
 
   protected invalid(e: InvalidEvent) {

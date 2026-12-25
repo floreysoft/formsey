@@ -438,6 +438,7 @@ types display the value stored under their `name`, or their `default`.
 | `iframe` | Another page, if that page allows it | `url` (required), `width`, `height` (default `"300px"`, `"auto"` for the height of the content, only for pages of the same server), `align` |
 | `template` | `default`, which can be a Lit template | Only for definitions written in code, not for JSON |
 | `button` | A button | see below |
+| `link` | Text that can be clicked, for less important actions, e.g. "More settings" | those of a button, `align`: `"left"` (default), `"center"` or `"right"`. It fires a click event and has no address: links to other pages belong into a `markdown` |
 
 Buttons: `text`, `buttonType` (`"submit"`, `"reset"`, or none), `theme: "primary"`
 for the main action, `"warning"` or `"danger"` for one with consequences, `icon`, `iconPosition` (`"end"`: after the text), `tooltip`, `disabled`. `confirm` asks before the action:
@@ -470,6 +471,7 @@ not apply to menus. `rowActions` of a `table` and `itemActions` of a `tree` cann
       { "separator": true },
       { "name": "archive", "text": "Archive" }
     ] },
+    { "type": "link", "name": "details", "text": "Show all items", "align": "right" },
     { "type": "button", "text": "Start over", "buttonType": "reset" },
     { "type": "button", "text": "Order", "buttonType": "submit", "theme": "primary" }
   ] },

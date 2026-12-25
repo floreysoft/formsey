@@ -2,6 +2,17 @@
 
 ## 0.7.5 (unreleased)
 
+- New field type `link`: text that can be clicked. It does the same as a `button`, but
+  looks like a link. New variables `--formsey-link-color`, `--formsey-link-font` and
+  `--formsey-link-decoration`.
+- `table`: the look can be changed with `--formsey-table-border`, `--formsey-table-line`,
+  `--formsey-table-header-background`, `--formsey-table-header-font`,
+  `--formsey-table-cell-padding` and `--formsey-table-row-gap`.
+- `table`: closing the search with Escape shows all rows again. The filter came back.
+- `repeatingSection`: the `separator` is in the middle between two entries.
+- `upload`: choosing a file does not remove the values of the other fields anymore.
+  Native events that no field has handled, e.g. of an input in a `template`, never
+  change the value of the form.
 - `table`: long tables are drawn much faster. With buttons in each row the time grew with
   the square of the number of rows, also when a row was selected. So did the time to drop
   a row that had been dragged.

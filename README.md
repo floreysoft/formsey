@@ -86,6 +86,7 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-input-font` | the one of the form | Text in inputs and dropdowns |
 | `--formsey-button-padding` | `--formsey-space-narrow` | Space within buttons with a text and tabs |
 | `--formsey-border-radius` | `3px` | Corners |
+| `--formsey-link-color`, `--formsey-link-font`, `--formsey-link-decoration` | `--formsey-accent-color`, the one of the form, `underline` | Text of the field type `link`. It is always underlined below the mouse |
 | `--formsey-border-focus` | `--formsey-accent-color` | Border of the focused control |
 | `--formsey-border-hover` | a bit stronger than the border | Border of the control under the mouse |
 | `--formsey-error-text-color` | `#b91c1c` | Label, border and message of a field with an error |
@@ -105,6 +106,9 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-checkbox-size` | `1.5em` | Checkboxes and radio buttons |
 | `--formsey-checkbox-border` | `--formsey-border` | Color of the border of checkboxes and radio buttons |
 | `--formsey-template-background` | `--formsey-shade` | Background of `templateText` |
+| `--formsey-table-border`, `--formsey-table-line` | `1px solid` in the color of borders | Borders around a `table` and between its rows, `none` for a table without lines |
+| `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table` |
+| `--formsey-table-cell-padding`, `--formsey-table-row-gap` | `--formsey-input-padding`, `.5em` | Space within the cells of a `table`, and between rows with inputs |
 
 ## Packages
 

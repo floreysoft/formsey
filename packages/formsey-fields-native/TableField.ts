@@ -872,6 +872,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   private searched(e: FieldInputEvent<string> | FieldChangeEvent<string>, name: string | undefined) {
     e.stopPropagation()
+    // The browser reports the text once more when the field is removed
+    if (!this.searching) return
     const text = e.detail.value || ""
     clearTimeout(this.searchTimer)
     this.searchTimer = setTimeout(() => this.applySearch(name, text), e.type == "input" && this.definition?.source ? SEARCH_DELAY : 0)

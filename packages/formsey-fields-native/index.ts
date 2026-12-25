@@ -17,6 +17,7 @@ export { GridField } from './GridField';
 export { IframeField } from './IframeField';
 export { ImageField } from './ImageField';
 export { ImagesField } from './ImagesField';
+export { LinkField } from './LinkField';
 export { ListField } from './ListField';
 export { LocaleField } from './LocaleField';
 export { MonthField } from './MonthField';

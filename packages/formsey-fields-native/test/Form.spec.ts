@@ -58,6 +58,18 @@ describe("path helpers", () => {
 })
 
 describe("<formsey-form>", () => {
+  it("ignores the native events of controls in templates", async () => {
+    const form = await fixture<Form>(html`<formsey-form .definition=${{ type: "form", fields: [{ type: "string", name: "a" }, { type: "template", default: html`<input class="own">` }] }} .value=${{ a: "x" }}></formsey-form>`)
+    await aTimeout(50)
+    const seen: string[] = [], own = inputs(form).find(input => input.className == "own")!
+    for (const type of ["input", "change"]) {
+      form.addEventListener(type, e => seen.push(e.type))
+      own.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
+    }
+    expect(form.value).to.deep.equal({ a: "x" })
+    expect(seen).to.deep.equal([])
+  })
+
   it("renders all fields of the definition, including nested forms", async () => {
     const form = await createForm()
     expect(inputs(form).length).to.equal(3)

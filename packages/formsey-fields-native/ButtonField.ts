@@ -63,13 +63,18 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   /** Renders the button itself. Overridden by other libraries. */
   protected renderButton(): TemplateResult {
-    const { align, theme, buttonType, autofocus, icon, iconPosition, expanded } = this.definition!
+    const { buttonType, autofocus, icon, iconPosition, expanded } = this.definition!
     const dropdown = expanded !== undefined, menu = !!this.menuItems
     const image = this.busy ? html`<span class="spinner"></span>` : resolveIcon(icon)
     const type = buttonType == "submit" || buttonType == "reset" ? buttonType : "button"
-    const { text, busy, confirming } = this
+    const { text, busy, confirming, classes } = this
     const content = !text ? undefined : dropdown ? html`<span class="text">${text}</span>` : html`<span>${text}</span>`
-    return html`<button class=${classMap({ left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown })} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
+    return html`<button class=${classMap(classes)} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
+  }
+
+  protected get classes(): Record<string, boolean> {
+    const { align, theme, expanded } = this.definition!, { confirming, busy } = this
+    return { left: align == "left", primary: theme == "primary", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown: expanded !== undefined }
   }
 
   /** Tells screen readers that a second click is needed. */
@@ -245,7 +250,8 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     const { text, icon, iconPosition, tooltip, align, theme, disabled, confirmationMessage } = this.definition!
     return {
       type: "popupSection",
-      trigger: { type: "button", text, iconPosition, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
+      // Also for fields that look different
+      trigger: { type: this.definition!.type, text, iconPosition, icon: this.busy ? html`<span class="spinner"></span>` : icon, tooltip, align, theme, disabled: disabled || this.busy, ariaLabel: this.accessibleName },
       fields: [
         { type: "label", default: confirmationMessage || translate("formsey.confirmQuestion") },
         { type: "button", icon: "Checkmark", name: "confirm", tooltip: translate("formsey.confirm") } as ButtonFieldDefinition,

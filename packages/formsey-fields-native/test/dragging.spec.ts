@@ -406,7 +406,7 @@ describe("Sorter with options", () => {
     steps.sorter.offer({ value: "x", phase: "move", x: 100, y: 95 })
     expect(line()).to.equal(80)
     steps.renderRoot.querySelector(".area")!.scrollTop = 90
-    await wait(60)
+    await waitUntil(() => line() != 80, "the line moves")
     expect(line(), "between two entries again").to.equal(110)
     expect(steps.sorter.offer({ value: "x", phase: "drop", x: 100, y: 95 })).to.equal(5)
     expect(added).to.deep.equal([5])

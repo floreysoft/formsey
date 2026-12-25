@@ -72,7 +72,8 @@ export const EXAMPLES: Example[] = [
         { type: "text", name: "message", label: "Message", placeholder: "How can we help?" },
         { type: "checkbox", name: "newsletter", label: "Newsletter", controlLabel: "Keep me posted" },
         { type: "button", name: "send", text: "Send", buttonType: "submit", theme: "primary" },
-        { type: "button", name: "reset", text: "Start over", buttonType: "reset", confirm: true }
+        { type: "button", name: "reset", text: "Start over", buttonType: "reset", confirm: true },
+        { type: "link", name: "privacy", text: "How do we use your data?" }
       ]
     }),
     value: { firstName: "Ada" }

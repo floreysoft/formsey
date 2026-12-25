@@ -81,6 +81,20 @@ for (const [name, { definition, value, required }] of Object.entries(FIELDS)) {
       expect(form.value).to.deep.equal(value === undefined ? undefined : { field: value })
     })
 
+    it("does not let the native events of its controls out", async () => {
+      const native: string[] = []
+      for (const initial of [undefined, value]) {
+        const field = find(await create({}, initial), "field")
+        for (const type of ["input", "change"]) {
+          field.addEventListener(type, e => e instanceof CustomEvent || native.push(type))
+          for (const control of field.querySelectorAll("input,textarea")) {
+            control.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
+          }
+        }
+      }
+      expect(native).to.deep.equal([])
+    })
+
     if (required !== false) {
       it("is checked if it is required", async () => {
         const form = await create({ required: true })

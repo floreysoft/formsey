@@ -1,4 +1,5 @@
-import { expect } from "@open-wc/testing";
+import { aTimeout, expect } from "@open-wc/testing";
+import { sendKeys } from "@web/test-runner-commands";
 import { FieldClickEvent, type Form, type FormDefinition, registerDataSource } from "@formsey/core";
 import "../index";
 import type { DialogSectionField, PagesField, PopupSectionField, RepeatingSectionField, TabsField } from "../index";
@@ -771,6 +772,21 @@ describe("table", () => {
     type(find(form, "t").querySelector<HTMLInputElement>(".filters input")!, "AN")
     await settled(form)
     expect(cells(form)).to.deep.equal(["banana"])
+  })
+
+  it("shows all rows again when the search is closed", async () => {
+    const form = await createForm([table({ pageLength: undefined })], { t: { data: data() } })
+    await openSearch(form)
+    find(form, "t").querySelector<HTMLInputElement>(".filters input")!.focus()
+    await sendKeys({ type: "an" })
+    await aTimeout(20)
+    await settled(form)
+    expect(cells(form)).to.deep.equal(["banana"])
+    await sendKeys({ press: "Escape" })
+    await aTimeout(20)
+    await settled(form)
+    expect(find(form, "t").querySelector(".filters")).to.equal(null)
+    expect(cells(form)).to.deep.equal(["banana", "Apple", "cherry"])
   })
 
   it("keeps the selection when it is sorted", async () => {

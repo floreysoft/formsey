@@ -1,5 +1,5 @@
 import { getMessages, registerMessages, setLanguage } from "@formsey/core";
-import { expect } from "@open-wc/testing";
+import { aTimeout, expect } from "@open-wc/testing";
 import "../index";
 import type { UploadField } from "../index";
 import { accessible, createForm, find, finishAnimations, OPTIONS, press, query, record, settled, type, waitUntil } from "./helpers";
@@ -204,6 +204,22 @@ describe("upload", () => {
     expect(form.value.u.map((f: any) => f.name)).to.deep.equal(["b.txt"])
   })
 
+  it("keeps the other values when a file is chosen", async () => {
+    const form = await createForm([{ type: "string", name: "s" }, { type: "upload", name: "u" }], { s: "Ada" })
+    const inputs = record(form, "input")
+    const input = query(form, "u", "input"), files = new DataTransfer()
+    files.items.add(file("a.txt"))
+    input.files = files.files
+    // Browsers send both
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+    expect(form.value).to.deep.equal({ s: "Ada" })
+    expect(inputs).to.deep.equal([])
+    input.dispatchEvent(new Event("change", { bubbles: true }))
+    await waitUntil(() => form.value.u)
+    expect(form.value.s).to.equal("Ada")
+    expect(form.value.u[0].name).to.equal("a.txt")
+  })
+
   it("refuses wrong types, large files and too many files", async () => {
     const form = await createForm([{ type: "upload", name: "u", multiple: true, accept: [".txt", "image/*"], maxSize: 5, maxFiles: 2 }])
     await find<UploadField>(form, "u").addFiles([file("a.exe", 1, "application/x-msdownload"), file("big.txt", 10), file("1.txt"), file("2.png", 1, "image/png"), file("3.txt")])
@@ -362,7 +378,99 @@ describe("buttons", () => {
   })
 })
 
+describe("links", () => {
+  const names = (form: HTMLElement) => {
+    const names: string[] = []
+    form.addEventListener("click", e => (<any>e).detail?.name && names.push((<any>e).detail.name))
+    return names
+  }
+
+  it("fire a click event and are only as wide as their text", async () => {
+    const form = await createForm([{ type: "link", name: "more", text: "More settings" }, { type: "string", name: "a", label: "A" }])
+    form.style.cssText = "display:block;width:600px"
+    const clicks = names(form), link = query(form, "more", "button")
+    link.click()
+    expect(clicks).to.deep.equal(["more"])
+    expect(link.offsetWidth).to.be.below(200)
+    expect(link.getBoundingClientRect().left).to.be.closeTo(find(form, "more").getBoundingClientRect().left, 1)
+    const { backgroundColor, borderTopWidth, paddingLeft, color } = getComputedStyle(link)
+    expect([backgroundColor, borderTopWidth, paddingLeft, color]).to.deep.equal(["rgba(0, 0, 0, 0)", "0px", "0px", "rgb(29, 78, 216)"])
+    expect(getComputedStyle(link.querySelector("span")!).textDecorationLine).to.equal("underline")
+    await accessible(form)
+  })
+
+  it("can be at the right, disabled and have a look of their own", async () => {
+    const form = await createForm([{ type: "link", name: "right", text: "Right", align: "right" }, { type: "link", name: "center", text: "Center", align: "center" }, { type: "link", name: "off", text: "Off", disabled: true }], {}, "native",
+      { fonts: { "--formsey-link-font": "12px monospace", "--formsey-link-decoration": "none" }, colors: { light: { "--formsey-link-color": "rgb(1, 2, 3)" } } } as any)
+    form.style.cssText = "display:block;width:600px"
+    const right = query(form, "right", "button"), box = find(form, "right").getBoundingClientRect(), center = query(form, "center", "button").getBoundingClientRect()
+    expect(right.getBoundingClientRect().right).to.be.closeTo(box.right, 1)
+    expect(center.left - box.left).to.be.closeTo(box.right - center.right, 1)
+    const { fontSize, fontFamily, textDecorationLine, color } = getComputedStyle(right.querySelector("span")!)
+    expect({ fontSize, fontFamily, textDecorationLine, color }).to.deep.equal({ fontSize: "12px", fontFamily: "monospace", textDecorationLine: "none", color: "rgb(1, 2, 3)" })
+    const clicks = names(form)
+    query(form, "off", "button").click()
+    expect(clicks).to.deep.equal([])
+  })
+
+  it("break long texts on narrow screens", async () => {
+    const form = await createForm([{ type: "link", name: "a", text: "A long text that needs more than a single line on a phone" }])
+    form.style.cssText = "display:block;width:200px"
+    await settled(form)
+    expect(find(form, "a").scrollWidth).to.be.at.most(200)
+    expect(query(form, "a", "button").offsetHeight).to.be.above(30)
+  })
+
+  it("keep their look when they focus, ask or open something", async () => {
+    const form = await createForm([
+      { type: "link", name: "del", text: "Delete", confirm: true }, { type: "link", name: "clear", text: "Clear", confirm: "click" },
+      { type: "popupSection", name: "p", trigger: { type: "link", text: "Open" }, fields: [{ type: "string", name: "a" }] }
+    ])
+    const clicks = names(form)
+    const press = async (name: string, selector: string) => {
+      const link = query(form, name, selector)
+      link.focus()
+      expect(getComputedStyle(link).borderTopWidth, name).to.equal("0px")
+      link.click()
+      await settled(form)
+    }
+    await press("clear", "button")
+    await aTimeout(300)
+    expect(getComputedStyle(query(form, "clear", "button")).color).to.equal("rgb(185, 28, 28)")
+    await press("del", "formsey-link button")
+    expect(clicks).to.deep.equal([])
+    query(form, "del", ".popup button").click()
+    await settled(form)
+    expect(clicks).to.deep.equal(["del"])
+    query(form, "p", "formsey-link button").click()
+    await settled(form)
+    expect(query(form, "p", ".popup")).to.exist
+  })
+})
+
 describe("theme", () => {
+  it("tables can be without lines and with an own header", async () => {
+    const definition = { type: "table", name: "t", mode: "edit", fields: [{ type: "string", name: "a", label: "A" }] }
+    const read = async (theme?: any) => {
+      const form = await createForm([definition], { t: { data: [{ a: "x" }, { a: "y" }] } }, "native", theme), box = query(form, "t", ".results"), head = query(form, "t", ".head")
+      const text = [...head.querySelectorAll<HTMLElement>("*")].find(e => !e.children.length && e.textContent!.trim() == "A")!
+      return { border: getComputedStyle(box).borderTopWidth, line: getComputedStyle(head).borderBottomWidth, font: getComputedStyle(text).font }
+    }
+    const before = await read(), after = await read({ fonts: { "--formsey-table-header-font": "bold 13px monospace", "--formsey-table-border": "none", "--formsey-table-line": "none" } })
+    expect([before.border, before.line]).to.deep.equal(["1px", "1px"])
+    expect([after.border, after.line]).to.deep.equal(["0px", "0px"])
+    expect(after.font).to.contain("13px").and.to.contain("monospace")
+    expect(before.font).to.not.contain("monospace")
+  })
+
+  it("the text between entries is in the middle", async () => {
+    const form = await createForm([{ type: "repeatingSection", name: "r", separator: "and", sortable: false, fields: [{ type: "string", name: "a" }] }], { r: [{ a: "1" }, { a: "2" }] })
+    const separator = query(form, "r", ".fs-separator").getBoundingClientRect(), [above, below] = ["r[0].a", "r[1].a"].map(path => query(form, path, "input").getBoundingClientRect())
+    expect(below.top - separator.bottom).to.be.closeTo(separator.top - above.bottom, 1)
+    const remove = [...find(form, "r").querySelectorAll<HTMLElement>(".fs-remove")][1].getBoundingClientRect()
+    expect((remove.top + remove.bottom) / 2, "button next to the field").to.be.closeTo((below.top + below.bottom) / 2, 2)
+  })
+
   it("has the same font and background in all inputs", async () => {
     const form = await createForm([{ type: "string", name: "a" }, { type: "text", name: "b" }, { type: "select", name: "c", options: ["x"] }], {}, "native",
       { fonts: { "--formsey-input-font": "17px monospace" }, colors: { light: { "--formsey-shade": "rgb(1, 2, 3)" } } } as any)

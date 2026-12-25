@@ -122,6 +122,14 @@ export interface ButtonFieldDefinition extends InteractiveFieldDefinition {
   expanded?: boolean
 }
 
+/**
+ * Text that can be clicked, for actions that are less important than those of buttons, e.g. to show more settings.
+ * Has the options of a button. `align` is its place in the room of the field, default `left`.
+ */
+export interface LinkFieldDefinition extends Omit<ButtonFieldDefinition, "align" | "expanded"> {
+  align?: "left" | "center" | "right"
+}
+
 /** Displays an image. With a `name` the value of the form is the address, `url` is used as long as there is none. With `width` and `height` the image fills this area, what does not fit is cut off. */
 export interface ImageFieldDefinition extends FieldDefinition {
   url?: string
