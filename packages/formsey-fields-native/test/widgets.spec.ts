@@ -192,6 +192,19 @@ describe("choices", () => {
 })
 
 describe("upload", () => {
+  it("keeps text and icons as far from the border as the text of other fields", async () => {
+    const form = await createForm([{ type: "string", name: "s" }, { type: "upload", name: "u", multiple: true }], { u: [{ name: "a.txt", type: "text/plain", size: 1, data: "data:text/plain,a" }] })
+    const distance = getComputedStyle(query(form, "s", "input")).paddingLeft
+    const box = query(form, "u", ".input").getBoundingClientRect()
+    for (const [row, first, last] of [[".prompt", "span", "svg"], [".files", "svg", "button"]]) {
+      expect(getComputedStyle(query(form, "u", row)).paddingRight, row).to.equal(distance)
+      const left = query(form, "u", row + ">" + first).getBoundingClientRect().left - box.left
+      const right = box.right - query(form, "u", row + ">" + last).getBoundingClientRect().right
+      expect(left, row).to.be.closeTo(parseFloat(distance) + 1, 1)
+      expect(right, row).to.be.closeTo(parseFloat(distance) + 1, 1)
+    }
+  })
+
   const file = (name: string, size = 3, type = "text/plain") => new File(["x".repeat(size)], name, { type })
 
   it("adds and removes files", async () => {

@@ -2665,6 +2665,8 @@ export const FORM_STYLES = css`
     grid-template-columns: 24px 1fr max-content 20px;
     grid-gap: 5px;
     align-items: center;
+    /* Text and icons keep the distance to the border that the text of other fields has */
+    padding-inline: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
   }
 
   formsey-upload .prompt {
@@ -2675,9 +2677,6 @@ export const FORM_STYLES = css`
   }
   formsey-upload svg {
     fill: currentColor;
-  }
-  formsey-upload .prompt span {
-    padding-left: 4px;
   }
 
   formsey-upload .prompt svg {

@@ -1,6 +1,6 @@
 {
   "name": "@formsey/fields-vaadin",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "description": "Formsey fields rendered with Vaadin web components",
   "license": "MIT",
   "keywords": [
@@ -46,8 +46,8 @@
     "!/rollup.config.js"
   ],
   "dependencies": {
-    "@formsey/core": "^0.7.6",
-    "@formsey/fields-native": "^0.7.6",
+    "@formsey/core": "^0.7.7",
+    "@formsey/fields-native": "^0.7.7",
     "@vaadin/button": "^25.4.1",
     "@vaadin/checkbox": "^25.4.1",
     "@vaadin/checkbox-group": "^25.4.1",

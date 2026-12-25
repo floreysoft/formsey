@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.7
+
+- `upload`: the icon at the end, the text and the picked files keep the same distance to the
+  border as the text of other fields (`--formsey-input-padding`).
+
 ## 0.7.6 (25 December 2026)
 
 - Native fields: the message of an error is a small pill below the control now. It lies on
