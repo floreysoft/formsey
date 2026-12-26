@@ -1,6 +1,6 @@
 {
   "name": "formsey",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "Responsive forms from JSON definitions: all native Formsey fields in one package",
   "license": "MIT",
   "keywords": [
@@ -43,10 +43,10 @@
     "rollup": "rollup --config"
   },
   "dependencies": {
-    "@formsey/core": "^0.7.7",
-    "@formsey/fields-compound": "^0.7.7",
-    "@formsey/fields-native": "^0.7.7",
-    "@formsey/fields-native-extended": "^0.7.7"
+    "@formsey/core": "^0.7.8",
+    "@formsey/fields-compound": "^0.7.8",
+    "@formsey/fields-native": "^0.7.8",
+    "@formsey/fields-native-extended": "^0.7.8"
   },
   "publishConfig": {
     "access": "public"

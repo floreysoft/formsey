@@ -1,6 +1,6 @@
 {
   "name": "@formsey/fields-native-extended",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "Heavier Formsey fields: markdown, source code, text with variables and signature",
   "license": "MIT",
   "keywords": [
@@ -47,8 +47,8 @@
   ],
   "dependencies": {
     "@floreysoft/ace": "^0.6.0",
-    "@formsey/core": "^0.7.7",
-    "@formsey/fields-native": "^0.7.7",
+    "@formsey/core": "^0.7.8",
+    "@formsey/fields-native": "^0.7.8",
     "ace-builds": "^1.45.2",
     "dompurify": "^3.5.2",
     "highlight.js": "^11.13.0",

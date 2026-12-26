@@ -1,7 +1,7 @@
 import "@formsey/fields-native";
 import { getLibrary } from "@formsey/core";
 import { expect } from "@open-wc/testing";
-import { press } from "../../formsey-fields-native/test/helpers";
+import { createForm, press, query, settled } from "../../formsey-fields-native/test/helpers";
 import { testLibrary } from "../../formsey-fields-native/test/library-tests";
 import "../index";
 
@@ -44,6 +44,19 @@ testLibrary({
       default: return element.value
     }
   }
+})
+
+describe("vaadin: table", () => {
+  it("has search fields that fit into the header", async () => {
+    const columns = ["name", "owner"].map(field => ({ field, visible: true, searchable: true }))
+    const form = await createForm([{ type: "table", mode: "readonly", name: "x", items: [{ id: "a", name: "One", owner: "Ada" }], fields: [{ type: "label", name: "name", label: "Name" }, { type: "label", name: "owner", label: "Owner" }], layout: { xs: { formatter: "table", columns } } }], undefined, "vaadin")
+    query(form, "x", ".fs-search").click()
+    await settled(form)
+    const box = (selector: string) => query(form, "x", selector).getBoundingClientRect()
+    expect(box(".filters input").right).to.be.at.most(box(".fs-close").left)
+    expect(box(".fs-close").right).to.be.at.most(box(".filters").right)
+    expect(box(".filters input").bottom).to.be.at.most(box(".head").bottom)
+  })
 })
 
 describe("vaadin: settings", () => {
