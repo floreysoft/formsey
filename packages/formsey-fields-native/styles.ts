@@ -2044,7 +2044,9 @@ export const FORM_STYLES = css`
   formsey-table .head, formsey-table .head .fixed {
     background: var(--formsey-background, Canvas);
   }
+  /* Above the search fields of the columns that are scrolled below it */
   formsey-table .head .fixed {
+    z-index: 5;
     border-right-color: transparent;
   }
   /* As large as the header with its border, which it draws */
@@ -2065,41 +2067,131 @@ export const FORM_STYLES = css`
   formsey-table .head .fixed::before {
     border-right: 1px solid var(--formsey-shade, #80808040);
   }
-  formsey-table .head .line:first-child {
+  formsey-table .head .line {
     min-height: 2.5em;
     align-items: center;
     font-size: .925em;
     font-weight: 600;
   }
   /* Only the texts: relative sizes must not multiply, and the boxes and icons keep their size */
-  formsey-table .head .line:first-child :is(.cell, .fs-sort)>span {
+  formsey-table .head :is(.cell, .fs-sort)>span, formsey-table .head .filters .input {
     font: var(--formsey-table-header-font, var(--formsey-font, inherit));
   }
   @media (pointer: coarse) {
-    formsey-table .head .line:first-child :is(.cell, .fs-sort)>span {
+    formsey-table .head :is(.cell, .fs-sort)>span, formsey-table .head .filters .input {
       font: var(--formsey-table-header-font, var(--formsey-font-coarse, inherit));
     }
-  }
-  formsey-table .head .filters {
-    animation: formsey-open 0.15s ease-out;
-  }
-  formsey-table .head .filters .cell {
-    padding-top: 0;
-  }
-  formsey-table .head .filters .cell>* {
-    flex-grow: 1;
-    min-width: 0;
-  }
-  formsey-table .head .filters .all {
-    grid-column: 1 / -1;
-  }
-  @keyframes formsey-open {
-    from {
-      opacity: 0;
-      transform: translateY(-.5em);
+    /* Phones enlarge the page if the text of an input is smaller */
+    formsey-table .head .filters .input {
+      font-size: max(16px, 1em);
     }
   }
-  formsey-table :is(.fs-sort, .fs-search, .fs-check) {
+  formsey-table .head .cell {
+    position: relative;
+    align-self: stretch;
+  }
+  /* A name never lies on the magnifiers beside it */
+  formsey-table .head :is(.cell, .fs-sort)>span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The room for the magnifier, so that the name of the column stays in line with the cells below it. In pixels, because
+     the font of the header may have another size. At the right there is nothing to move */
+  formsey-table .cell.searchable:not(.above, .row .right) {
+    margin-inline-start: 22px;
+  }
+  /* The search field lies on the name of its column and starts where the name does */
+  formsey-table .filters {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline: calc(var(--fs-search-start, 0px) - var(--fs-search-shift, 0px)) var(--fs-search-shift, 0px);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: min(10em, var(--fs-search-room, 10em));
+    max-width: var(--fs-search-room, none);
+    padding: inherit;
+    padding-block: 0;
+    background: linear-gradient(var(--fs-search-line), var(--fs-search-line)) 0 100% / 100% 2px no-repeat content-box, var(--formsey-background, Canvas);
+    --fs-search-line: var(--formsey-accent-color, #1d4ed8);
+    animation: formsey-search-open 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* The one the user is in lies on the others */
+  formsey-table .filters:focus-within {
+    z-index: 3;
+  }
+  /* Behind the magnifier */
+  formsey-table .filters::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    width: max(var(--fs-search-start, 0px), 22px);
+    background: var(--formsey-background, Canvas);
+  }
+  formsey-table .cell.above {
+    --fs-search-start: calc(1.5em + var(--formsey-space-narrow, 8px));
+  }
+  formsey-table .filters>formsey-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  formsey-table .head .filters .input {
+    height: 1.75em;
+    padding: 0;
+    text-align: inherit;
+    text-overflow: ellipsis;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  formsey-table .filters .input::-webkit-search-cancel-button {
+    display: none;
+  }
+  /* The name cannot be reached below the field */
+  formsey-table .cell:has(>.filters)>:is(.fs-sort, span) {
+    visibility: hidden;
+    transition: visibility 0s 0.22s;
+  }
+  @keyframes formsey-search-open {
+    from {
+      clip-path: inset(0 100% 0 -4em);
+    }
+    to {
+      clip-path: inset(0 0 0 -4em);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    formsey-table .filters:dir(rtl) {
+      animation-name: formsey-search-open-rtl;
+    }
+  }
+  @keyframes formsey-search-open-rtl {
+    from {
+      clip-path: inset(0 -4em 0 100%);
+    }
+    to {
+      clip-path: inset(0 -4em 0 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    formsey-table .filters {
+      animation: none;
+    }
+    formsey-table .cell:has(>.filters)>:is(.fs-sort, span) {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    formsey-table .filters {
+      --fs-search-line: Highlight;
+    }
+  }
+  formsey-table :is(.fs-sort, .fs-search, .fs-close, .fs-check) {
     display: flex;
     align-items: center;
     height: auto;
@@ -2114,12 +2206,16 @@ export const FORM_STYLES = css`
     border-radius: var(--formsey-border-radius, 4px);
     cursor: pointer;
   }
-  formsey-table :is(.fs-sort, .fs-search, .fs-check)::before {
+  formsey-table :is(.fs-sort, .fs-search, .fs-close, .fs-check)::before {
     display: none;
   }
-  formsey-table :is(.fs-sort, .fs-search, .fs-check):focus-visible {
+  formsey-table :is(.fs-sort, .fs-search, .fs-close, .fs-check):focus-visible {
     outline: 2px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
     outline-offset: 2px;
+  }
+  /* The border of other buttons with the focus would move the columns */
+  formsey-table :is(.fs-sort, .fs-search, .fs-close, .fs-check):focus:not([disabled]) {
+    border: none;
   }
   formsey-table .fs-check:disabled {
     opacity: 0.5;
@@ -2127,7 +2223,9 @@ export const FORM_STYLES = css`
   }
   /* The arrow has a place of its own, so that nothing moves when it appears */
   formsey-table .fs-sort {
+    justify-content: flex-start;
     gap: .35em;
+    overflow: hidden;
     transition: color 0.12s ease-out;
   }
   formsey-table .right>.fs-sort {
@@ -2138,6 +2236,11 @@ export const FORM_STYLES = css`
     opacity: 0;
     transition: opacity 0.12s ease-out;
   }
+  /* As long as it is not visible the name may have its place */
+  formsey-table .fs-sort:not(.active) fs-icon {
+    flex-shrink: 100000;
+    min-width: 0;
+  }
   formsey-table .fs-sort:is(:hover, :focus-visible) fs-icon {
     opacity: 0.5;
   }
@@ -2147,24 +2250,55 @@ export const FORM_STYLES = css`
   formsey-table .fs-sort.active fs-icon {
     opacity: 1;
   }
-  formsey-table .cell.tools {
-    justify-content: flex-end;
-  }
-  formsey-table .fs-search {
+  formsey-table :is(.fs-search, .fs-close) {
+    flex: none;
     justify-content: center;
-    width: 1.75em;
-    height: 1.75em;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     opacity: 0.7;
     transition: background-color 0.12s ease-out, opacity 0.12s ease-out;
   }
-  formsey-table .fs-search:is(:hover, .active) {
-    opacity: 1;
-    background-color: color-mix(in srgb, currentColor 12%, transparent);
+  formsey-table :is(.fs-search, .fs-close) fs-icon {
+    width: 16px;
+    height: 16px;
   }
-  formsey-table .fs-search fs-icon {
-    width: 1.25em;
-    height: 1.25em;
+  @media (hover: hover) {
+    formsey-table :is(.fs-search, .fs-close):hover {
+      opacity: 1;
+      background-color: color-mix(in srgb, currentColor 12%, transparent);
+    }
+  }
+  /* In front of the place where the name starts. It does not make the header higher */
+  formsey-table .fs-search {
+    inset-inline-end: var(--fs-search-shift, 0px);
+    margin-block: -4px;
+    margin-inline: -26px calc(2px - var(--formsey-space-narrow, 8px));
+  }
+  formsey-table .above>.fs-search {
+    margin-inline: calc(.75em - 12px);
+  }
+  formsey-table .fs-search.active {
+    z-index: 2;
+    opacity: 1;
+  }
+  formsey-table .cell:focus-within>.fs-search.active {
+    z-index: 4;
+  }
+  /* If the name is not at the start the magnifier goes to the start of the field */
+  formsey-table .center>.fs-search.active~:is(.fs-sort, span) {
+    margin-inline: auto;
+  }
+  formsey-table .right>.fs-search.active~:is(.fs-sort, span) {
+    margin-inline-start: auto;
+  }
+  /* Easier to hit with a finger */
+  @media (pointer: coarse) {
+    formsey-table :is(.fs-search, .fs-close)::after {
+      content: "";
+      position: absolute;
+      inset: -8px -2px;
+    }
   }
 
   /* Selection */

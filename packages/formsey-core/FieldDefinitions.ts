@@ -614,8 +614,8 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * How they are displayed:
  *
  * - `layout`: the columns. Without it every field gets a column, without `fields` it is the `label` of the record
- * - `search`: an icon in the header opens a search field for all columns. Columns that are `searchable` get
- *   one each instead. `query` searches from the outside
+ * - `search`: an icon in front of the first name in the header opens a search field for all columns. Columns that are
+ *   `searchable` have an icon and a field of their own instead. `query` searches from the outside
  * - `group`: path of a text. Neighbouring rows with the same text get a common heading
  * - `paging`: `scroll` shows more rows at the end, `buttons` one page at a time. By default `scroll` with a `source`
  * - `height`: the table scrolls in a box of this height, otherwise with the page

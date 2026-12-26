@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, cleanHtml, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, fromRecords, getIcon, getLibrary, getPath, InvalidErrors, isVisible, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, toRecords, translate, withScope } from '@formsey/core';
+import { ButtonFieldDefinition, cleanHtml, Column, columnWidth, createField, customField, DataSource, DialogSectionFieldDefinition, FieldChangeEvent, FieldClickEvent, FieldDefinition, FieldInputEvent, findComponent, FlexLayout, FormDefinition, fromRecords, getIcon, getLibrary, getPath, InvalidErrors, isVisible, joinPath, LabeledField, LabelFieldDefinition, LayoutController, Option, Records, rowHeight, SelectionRule, setPath, StringFieldDefinition, TableFieldDefinition, TableRecord, toRecords, translate, withScope } from '@formsey/core';
 import { html, nothing, PropertyValues, TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -61,8 +61,9 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   @state()
   private given: Given[] = []
 
+  /** The columns with an open search field. The name of the one for all columns is empty. */
   @state()
-  private searching = false
+  private searching: string[] = []
 
   /** The text entered into the search field for all columns. */
   @state()
@@ -100,8 +101,9 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   private request: { source: string | DataSource | undefined, parameters: string, search: string } | undefined
   private loader = new PageLoader(this)
   private sorter = new Sorter(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.results>.rows"), () => this.rowElements.filter(row => row.classList.contains("fs-sortable")), (from, to) => this.moveRow(from, to))
-  private searchTimer: ReturnType<typeof setTimeout> | undefined
+  private searchTimers = new Map<string, ReturnType<typeof setTimeout>>()
   private endObserver: IntersectionObserver | undefined
+  private sizeObserver: ResizeObserver | undefined
   private layoutController = new LayoutController(this)
   /** As long as there are more rows to load, the last one is not the end. */
   private endFollower = new EndFollower(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.results"), () => !!this.definition?.followEnd && !this.pagedByButtons && !this.loader.more && !this.canShowMore)
@@ -141,6 +143,18 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   private get columns(): FieldColumn[] {
     return visibleColumns(tableLayout(this.layoutController.layout, this.fields), this.fields)
+  }
+
+  /**
+   * For each column the name its search text is stored with, undefined if it has no magnifier. Without `searchable`
+   * columns one text is for all of them: its name is empty, and the first column with a label has the magnifier.
+   */
+  private searchNames(columns: FieldColumn[]): (string | undefined)[] {
+    if (columns.some(({ column }) => column.searchable)) {
+      return columns.map(({ column, field }) => column.searchable ? field.name : undefined)
+    }
+    const first = this.definition?.search ? Math.max(columns.findIndex(hasHeading), 0) : -1
+    return columns.map((column, i) => i == first ? "" : undefined)
   }
 
   private get rowElements(): HTMLElement[] {
@@ -213,6 +227,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
       }
       // The second margin is for tables that scroll in a box of their own
     }, { rootMargin: "200px", scrollMargin: "200px" } as IntersectionObserverInit)
+    this.sizeObserver = new ResizeObserver(() => this.placeSearch())
+    this.sizeObserver.observe(this)
     if (this.hasUpdated) {
       this.observe()
       if (this.loader.loading) {
@@ -224,9 +240,10 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   disconnectedCallback() {
     super.disconnectedCallback()
-    clearTimeout(this.searchTimer)
+    this.searchTimers.forEach(timer => clearTimeout(timer))
     this.loader.stop()
     this.endObserver?.disconnect()
+    this.sizeObserver?.disconnect()
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
@@ -238,7 +255,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const before = changedProperties.get("definition") as TableFieldDefinition | undefined
     if (before && before.name !== this.definition.name) {
       // The element is used for another table now
-      this.searching = false
+      this.searching = []
       this.query = undefined
       this.filters = {}
       this.sorting = undefined
@@ -247,6 +264,10 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     if (before && before.query !== query) {
       this.query = undefined
     }
+    // Nobody could remove the text of a column that is not shown anymore
+    this.layoutController.updateLayout(this.definition.layout)
+    const names = this.searchNames(this.columns)
+    this.searching.filter(name => !names.includes(name)).forEach(name => this.endSearch(name))
     if (["query", "filters"].some(name => changedProperties.has(name)) || changedProperties.has("sorting") && this.sorting || before && before.query !== query) {
       this.editedRow = undefined
       this.pageStart = 0
@@ -281,7 +302,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
       return
     }
     this.errors = this.errors || new InvalidErrors()
-    const { source, search, height, emptyText, rowActions, group, addRows, min = 0, selectable = false, sortable = true, query } = this.definition
+    const { source, height, emptyText, rowActions, group, addRows, min = 0, selectable = false, sortable = true, query } = this.definition
     const { loading, failed, more, replacing } = this.loader
     const { editing, multiple } = this
     const layout = tableLayout(this.layoutController.layout, this.fields)
@@ -301,12 +322,10 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const movable = editing && sortable && !group && this.data.length > 1
     const firstMovable = visible.findIndex(row => row.index !== undefined)
     const buttons = removable || !!rowActions?.length
-    const columnSearch = columns.some(({ column }) => column.searchable)
-    const searchable = columnSearch || !!search
-    const head = searchable || multiple || columns.some(({ column, field }) => field.label || column.sortable)
-    const tools = buttons || searchable
+    const searches = this.searchNames(columns)
+    const head = multiple || columns.some(hasHeading) || searches.some(name => name !== undefined)
     const automatic = layout.fill == "shrink" ? "auto" : editing ? "minmax(min-content, 1fr)" : "minmax(0, 1fr)"
-    const tracks = [...movable ? ["max-content"] : [], ...multiple ? ["max-content"] : [], ...columns.map(({ column }) => columnWidth(column, automatic)), ...tools ? ["max-content"] : []]
+    const tracks = [...movable ? ["max-content"] : [], ...multiple ? ["max-content"] : [], ...columns.map(({ column }) => columnWidth(column, automatic)), ...buttons ? ["max-content"] : []]
     const rowStyle = `${layout.rowHeight ? `;--fs-row-height:${rowHeight(layout)}` : ""}${layout.vertical == "top" ? ";--fs-row-align:start" : layout.vertical == "bottom" ? ";--fs-row-align:end" : ""}`
     const cell = editing ? "cell" : "gridcell"
 
@@ -315,17 +334,19 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const line: Line = (first, cells, last) => fixed ?
       html`<div class="fixed" style="grid-column:span ${fixed + (multiple ? 1 : 0) + (movable ? 1 : 0)}">${first}${cells.slice(0, fixed)}</div>${cells.slice(fixed)}${last}` : html`${first}${cells}${last}`
     const empty = html`<div class="cell" role=${cell}></div>`
+    // Without any names the only magnifier has the whole line for its field
+    const headers = columns.some(hasHeading) || !searches.includes("") ? columns.map((column, i) => this.renderHeaderCell(column, searches[i])) :
+      columns.map((column, i) => i == 0 ? this.renderHeaderCell(column, "", fixed || columns.length) : i < fixed || !fixed ? html`` : empty)
     const pending = loading && (visible.length == 0 || !replacing)
     return html`<section style="${outer};${inner};${background}"><div class="fbg" style=${elevation}></div>
       <div class=${classMap({ results: true, editing, busy: loading && replacing, shrink: layout.fill == "shrink" })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
         ${head || visible.length ? html`<div class="rows" role=${editing ? "table" : "grid"} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-multiselectable=${ifDefined(multiple && !editing ? "true" : undefined)} aria-busy=${loading ? "true" : "false"} aria-rowcount=${ifDefined(more ? "-1" : undefined)} style="grid-template-columns:${tracks.join(" ")}${rowStyle}" @keydown=${this.keyDown}>
-          ${head ? html`<div class="head"><div class="line" role="row">${line(html`${movable ? empty : undefined}${multiple ? this.renderSelectAll(rows, selected) : undefined}`, columns.map(column => this.renderHeaderCell(column)), tools ? html`<div class="cell tools" role=${searchable ? "columnheader" : cell}>${searchable ? html`<button type="button" class=${classMap({ "fs-search": true, active: this.searching })} aria-label=${translate("formsey.search")} title=${translate("formsey.search")} aria-expanded=${this.searching ? "true" : "false"} @click=${this.toggleSearch}>${getIcon("Search")}</button>` : undefined}</div>` : undefined)}</div>
-            ${searchable && this.searching ? html`<div class="line filters" role="row" @keydown=${this.searchKeyDown}>${columnSearch ? line(html`${movable ? empty : undefined}${multiple ? empty : undefined}`, columns.map(column => html`<div class="cell" role=${cell}>${column.column.searchable ? this.renderSearch(column) : undefined}</div>`), empty) : html`<div class="cell all" role=${cell}>${this.renderSearch()}</div>`}</div>` : undefined}</div>` : undefined}
+          ${head ? html`<div class="head"><div class="line" role="row">${line(html`${movable ? empty : undefined}${multiple ? this.renderSelectAll(rows, selected) : undefined}`, headers, buttons ? html`<div class="cell tools" role=${cell}></div>` : undefined)}</div></div>` : undefined}
           ${repeat(visible, row => row.id, (row, i) => {
             const name = groupHeading(row.record, visible[i - 1]?.record, group)
             const heading = name ? html`<div class="group" role="row"><div role=${cell} aria-colspan=${tracks.length}>${name}</div></div>` : undefined
             const isSelected = selected.has(row.key), isCurrent = row.id === current
-            const content = () => this.renderRow(row, columns, line, { theme: themeOf(row.record, layout), editing, selectable, multiple, movable, position: movable && !filtered && row.index !== undefined ? i - firstMovable : undefined, removable, buttons, tools, selected: isSelected, current: isCurrent })
+            const content = () => this.renderRow(row, columns, searches, line, { theme: themeOf(row.record, layout), editing, selectable, multiple, movable, position: movable && !filtered && row.index !== undefined ? i - firstMovable : undefined, removable, buttons, selected: isSelected, current: isCurrent })
             // Only the rows that have changed are rendered, there may be thousands of them
             return html`${heading}${editing ? content() : guard([row.record, this.definition, this.layoutController.layout, isSelected, isCurrent], content)}`
           })}
@@ -338,24 +359,31 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     </section>`
   }
 
-  private renderHeaderCell({ column, field }: FieldColumn): TemplateResult {
+  /** The name of a column, with a magnifier in front of it if there is a `search`, see `searchNames`. */
+  private renderHeaderCell({ column, field }: FieldColumn, search: string | undefined, span = 1): TemplateResult {
     const direction = this.sorting?.name === field.name ? this.sorting?.direction : undefined
     const title = typeof field.helpText != "string" ? undefined : field.helpTextFormat == "html" ? cleanHtml(field.helpText).textContent || undefined : field.helpText
-    if (!field.label && !column.sortable) {
-      return html`<div class="cell" role=${this.editing ? "cell" : "gridcell"}></div>`
-    }
-    return html`<div class="cell ${column.horizontal || ""}" role="columnheader" aria-sort=${ifDefined(direction)} title=${ifDefined(title)}>${column.sortable ?
+    const heading = !hasHeading({ column, field }) ? undefined : column.sortable ?
       html`<button type="button" class=${classMap({ "fs-sort": true, active: !!direction })} @click=${(e: Event) => this.sort(e, field.name!)}><span>${field.label || field.name}</span>${getIcon(direction == "descending" ? "Sort descending" : "Sort ascending")}</button>` :
-      html`<span>${field.label}</span>`}</div>`
+      html`<span>${field.label}</span>`
+    if (search === undefined) {
+      return heading ? html`<div class="cell ${column.horizontal || ""}" role="columnheader" aria-sort=${ifDefined(direction)} title=${ifDefined(title)}>${heading}</div>` : html`<div class="cell" role=${this.editing ? "cell" : "gridcell"}></div>`
+    }
+    const name = (typeof field.label == "string" && field.label) || field.name!
+    const label = search ? translate("formsey.table.search", { column: name }) : translate("formsey.search")
+    const open = this.searching.includes(search)
+    const toggle = (e: Event) => this.toggleSearch(e, search)
+    // Screen readers repeat the name of the column for each cell: without the one of the magnifier
+    return html`<div class="cell ${column.horizontal || ""} ${searchClass(column)}" role="columnheader" aria-label=${heading || search ? name : label} aria-sort=${ifDefined(direction)} aria-colspan=${ifDefined(span > 1 ? span : undefined)} style=${ifDefined(span > 1 ? `grid-column:span ${span}` : undefined)} title=${ifDefined(title)} @keydown=${open ? (e: KeyboardEvent) => this.searchKeyDown(e, search) : undefined}>
+      <button type="button" class=${classMap({ "fs-search": true, active: open })} aria-label=${label} title=${label} aria-expanded=${open ? "true" : "false"} @click=${toggle}>${getIcon("Search")}</button>${heading}
+      ${open ? html`<div class="filters">${this.renderSearch(search, label)}<button type="button" class="fs-close" aria-label=${translate("formsey.closeSearch")} title=${translate("formsey.closeSearch")} @click=${toggle}>${getIcon("Cancel")}</button></div>` : undefined}</div>`
   }
 
-  /** The search field for a column or, without one, for all of them. */
-  private renderSearch(column?: FieldColumn): TemplateResult | undefined {
-    const name = column?.field.name
-    const label = typeof column?.field.label == "string" ? column.field.label : name
-    const definition = { type: "search", placeholder: translate("formsey.search"), ariaLabel: label ? translate("formsey.table.search", { column: label }) : translate("formsey.search"), autocomplete: "off" } as StringFieldDefinition
+  /** The search field for a column or, without a name, for all of them. Those of other libraries are too large for the header. */
+  private renderSearch(name: string, label: string): TemplateResult | undefined {
+    const definition = { type: "search", placeholder: label, ariaLabel: label, autocomplete: "off" } as StringFieldDefinition
     const handler = (e: FieldInputEvent<string> | FieldChangeEvent<string>) => this.searched(e, name)
-    return createField({ library: this.library, context: this.context, settings: this.settings, definition, value: name ? this.filters[name] : this.query ?? this.definition!.query, parentPath: this.path(), changeHandler: handler, inputHandler: handler })
+    return createField({ library: getLibrary("native"), context: this.context, settings: this.settings, definition, value: name ? this.filters[name] : this.query ?? this.definition!.query, parentPath: this.path(), changeHandler: handler, inputHandler: handler })
   }
 
   /** A box with a checkmark. Within rows that are selected as a whole it is only an image. */
@@ -370,14 +398,14 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     return html`<div class="cell" role="columnheader"><button type="button" class="fs-check" role="checkbox" aria-checked=${all ? "true" : count ? "mixed" : "false"} aria-label=${label} title=${label} ?disabled=${rows.length == 0 || this.locked} @click=${(e: Event) => { e.stopPropagation(); this.selectRows(rows, !all) }}>${this.renderMark(all || (count ? "mixed" : false))}${count ? html`<span class="count" aria-hidden="true">${count}</span>` : undefined}</button></div>`
   }
 
-  private renderRow(row: Row, columns: FieldColumn[], line: Line, state: { theme: string, editing: boolean, selectable: boolean, multiple: boolean, movable: boolean, position: number | undefined, removable: boolean, buttons: boolean, tools: boolean, selected: boolean, current: boolean }): TemplateResult {
-    const { theme, editing, selectable, multiple, movable, position, removable, buttons, tools, selected, current } = state
+  private renderRow(row: Row, columns: FieldColumn[], searches: (string | undefined)[], line: Line, state: { theme: string, editing: boolean, selectable: boolean, multiple: boolean, movable: boolean, position: number | undefined, removable: boolean, buttons: boolean, selected: boolean, current: boolean }): TemplateResult {
+    const { theme, editing, selectable, multiple, movable, position, removable, buttons, selected, current } = state
     const role = editing ? "cell" : "gridcell"
     const { number } = row
     const mark = !multiple ? undefined : html`<div class="cell" role=${role}>${editing ?
       html`<button type="button" class="fs-check" role="checkbox" aria-checked=${selected ? "true" : "false"} aria-label=${translate("formsey.table.selectRow", { number })} @click=${(e: Event) => { e.stopPropagation(); this.selectRows([row], !selected) }}>${this.renderMark(selected)}</button>` : this.renderMark(selected)}</div>`
-    const cells = columns.map(column => html`<div class="cell ${column.column.horizontal || ""} ${column.column.width?.selection == "minmax" ? "" : "auto"}" role=${role}>${this.renderCell(column, row, editing)}</div>`)
-    const last = !tools ? undefined : html`<div class="cell actions" role=${role}>${buttons ? html`${rowButtons(this.definition!.rowActions, row.record, this.disabled).map(definition => createField({ library: this.library, context: this.context, settings: this.settings, definition, parentPath: this.path(), clickHandler: e => this.rowActionClicked(e, definition.name, row) }))}${removable ? html`<button type="button" class="fs-remove" aria-label=${translate("formsey.table.remove", { number })} title=${translate("formsey.table.remove", { number })} @click=${(e: Event) => this.removeRow(e, row)}>${getIcon("Minus")}</button>` : undefined}` : undefined}</div>`
+    const cells = columns.map((column, i) => html`<div class="cell ${column.column.horizontal || ""} ${searches[i] === undefined ? "" : searchClass(column.column)} ${column.column.width?.selection == "minmax" ? "" : "auto"}" role=${role}>${this.renderCell(column, row, editing)}</div>`)
+    const last = !buttons ? undefined : html`<div class="cell actions" role=${role}>${rowButtons(this.definition!.rowActions, row.record, this.disabled).map(definition => createField({ library: this.library, context: this.context, settings: this.settings, definition, parentPath: this.path(), clickHandler: e => this.rowActionClicked(e, definition.name, row) }))}${removable ? html`<button type="button" class="fs-remove" aria-label=${translate("formsey.table.remove", { number })} title=${translate("formsey.table.remove", { number })} @click=${(e: Event) => this.removeRow(e, row)}>${getIcon("Minus")}</button>` : undefined}</div>`
     if (editing) {
       const handle = movable ? html`<div class="cell move" role=${role}>${position === undefined ? undefined : this.sorter.handle(position, translate("formsey.table.move", { number }))}</div>` : undefined
       return html`<div class=${classMap({ row: true, selected, "fs-sortable": position !== undefined, [theme]: !!theme })} role="row" data-key=${row.key} ?dragged=${position !== undefined && this.sorter.dragged === position}>${line(html`${handle}${mark}`, cells, last)}</div>`
@@ -504,6 +532,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
   }
 
   protected updated() {
+    this.placeSearch()
     const rowCount = this.rows.length
     if (this.pagedByButtons && this.loader.ready && rowCount < this.pageStart + this.pageLength!) {
       // The page is not complete yet
@@ -859,29 +888,72 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
   }
 
-  /** Opens the search fields. Closing them shows all records again. */
-  private async toggleSearch(e?: Event) {
-    e?.stopPropagation()
-    clearTimeout(this.searchTimer)
-    this.searching = !this.searching
-    if (!this.searching) {
-      this.query = undefined
-      this.filters = {}
+  /** Opens or closes the search field over the name of a column. The other ones stay as they are. */
+  private async toggleSearch(e: Event, name: string) {
+    e.stopPropagation()
+    const cell = (e.currentTarget as HTMLElement).closest(".cell")!
+    const open = !this.searching.includes(name)
+    if (open) {
+      this.searching = [...this.searching, name]
+    } else {
+      this.endSearch(name)
     }
     await this.updateComplete
-    this.renderRoot.querySelector<HTMLElement>(this.searching ? ".filters input" : ".fs-search")?.focus()
+    cell.querySelector<HTMLElement>(open ? ".filters input" : ".fs-search")?.focus()
+    // Together with the button to close it
+    cell.querySelector(".filters")?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }
 
-  private searched(e: FieldInputEvent<string> | FieldChangeEvent<string>, name: string | undefined) {
+  /** Closes a search field and removes its text. */
+  private endSearch(name: string) {
+    clearTimeout(this.searchTimers.get(name))
+    this.searching = this.searching.filter(other => other !== name)
+    if (!name) {
+      this.query = undefined
+    } else if (this.filters[name]) {
+      this.filters = { ...this.filters, [name]: "" }
+    }
+  }
+
+  /**
+   * In a narrow column the search field covers its neighbours. It must not end outside of the table, so in the last
+   * columns it starts further in front, together with its magnifier.
+   */
+  private placeSearch() {
+    // As wide as all columns, also if the table is scrolled
+    const head = this.searching.length ? this.renderRoot.querySelector(":scope>.lfw>section>.results>.rows>.head") : undefined
+    if (!head) {
+      return
+    }
+    const fixed = head.querySelector(":scope>.line>.fixed")
+    const rtl = getComputedStyle(head).direction == "rtl"
+    /** How far the first element starts or ends after the second one. */
+    const distance = (first: Element, second: Element, end: boolean) => {
+      const a = first.getBoundingClientRect(), b = second.getBoundingClientRect()
+      return rtl ? (end ? b.left - a.left : b.right - a.right) : (end ? a.right - b.right : a.left - b.left)
+    }
+    head.querySelectorAll<HTMLElement>(".filters").forEach(field => {
+      const cell = field.parentElement!
+      cell.style.removeProperty("--fs-search-shift")
+      const covered = !fixed || fixed.contains(cell) ? 0 : fixed.getBoundingClientRect().width
+      const before = distance(field, cell.querySelector(".fs-search")!, false)
+      cell.style.setProperty("--fs-search-room", `${head.closest(".results")!.clientWidth - covered - before}px`)
+      cell.style.setProperty("--fs-search-shift", `${Math.max(0, distance(field, head, true))}px`)
+      // Scrolled into view together with the magnifier and not below the fixed columns
+      field.style.scrollMarginInlineStart = `${covered + before}px`
+    })
+  }
+
+  private searched(e: FieldInputEvent<string> | FieldChangeEvent<string>, name: string) {
     e.stopPropagation()
     // The browser reports the text once more when the field is removed
-    if (!this.searching) return
+    if (!this.searching.includes(name)) return
     const text = e.detail.value || ""
-    clearTimeout(this.searchTimer)
-    this.searchTimer = setTimeout(() => this.applySearch(name, text), e.type == "input" && this.definition?.source ? SEARCH_DELAY : 0)
+    clearTimeout(this.searchTimers.get(name))
+    this.searchTimers.set(name, setTimeout(() => this.applySearch(name, text), e.type == "input" && this.definition?.source ? SEARCH_DELAY : 0))
   }
 
-  private applySearch(name: string | undefined, text: string) {
+  private applySearch(name: string, text: string) {
     if (!name) {
       this.query = text
     } else if ((this.filters[name] || "") !== text) {
@@ -889,16 +961,16 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
   }
 
-  private searchKeyDown(e: KeyboardEvent) {
+  private searchKeyDown(e: KeyboardEvent, name: string) {
+    const input = e.composedPath()[0]
     if (e.key == "ArrowDown" && !this.editing) {
       this.rowElements.find(row => row.tabIndex == 0)?.focus()
     } else if (e.key == "Escape") {
-      this.toggleSearch()
-    } else if (e.key != "Enter" || e.isComposing) {
+      this.toggleSearch(e, name)
+    } else if (e.key != "Enter" || e.isComposing || !(input instanceof HTMLInputElement)) {
       return
     } else {
       // Searches at once instead of submitting the form
-      const input = e.composedPath()[0] as HTMLInputElement
       input.dispatchEvent(new Event("change", { bubbles: true }))
     }
     e.preventDefault()
@@ -913,6 +985,16 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
 function stop(e: Event) {
   e.stopPropagation()
+}
+
+/** Whether there is something to read or to click in the header of a column. */
+function hasHeading({ column, field }: FieldColumn): boolean {
+  return !!field.label || !!column.sortable
+}
+
+/** The magnifier is above the icons of a column. The cells of other columns keep the room for it free. */
+function searchClass({ icon, horizontal }: Column): string {
+  return icon && horizontal != "center" && horizontal != "right" ? "searchable above" : "searchable"
 }
 
 /** Whether the event belongs to something within the row that reacts itself. */

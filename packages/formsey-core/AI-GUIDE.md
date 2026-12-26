@@ -574,7 +574,7 @@ picking records.
 | `source`, `parameters` | Name of a data source and what is handed over to it, e.g. `{ "folder": "42" }`. The application registers the source, see below |
 | `key` | Field with the unique key, by default `id` |
 | `selectable` | Rows can be selected: several with `edit`, one with `readonly` |
-| `search` | One search field for all columns, shown by the icon in the header. Not needed if columns are `searchable` |
+| `search` | One search field for all columns, opened with the icon in front of the first name in the header. Not needed if columns are `searchable` |
 | `query` | Searches for this text without a search field |
 | `paging` | `"scroll"` loads more while scrolling, `"buttons"` shows one page at a time. By default `"scroll"` with a `source`, otherwise `"buttons"` if there is a `pageLength` |
 | `pageLength` | Records per page |
@@ -653,7 +653,7 @@ columns on a phone.
 |----------------------|---------|
 | `field`, `visible` | Name of the field. The column is only shown with `"visible": true` |
 | `sortable` | A click on the header sorts |
-| `searchable` | The column has its own search field, shown by the icon in the header |
+| `searchable` | The column has its own search field: the icon in front of its name opens it on top of the name. Several columns can be searched at the same time |
 | `horizontal` | `"left"`, `"center"` or `"right"` |
 | `width` | `{ "selection": "minmax", "value": { "minWidth": 5, "minWidthUnit": "em", "maxWidth": 10, "maxWidthUnit": "em" } }` |
 | `icon`, `badge`, `description` | Names of fields of the record that are shown in front of, next to and below the text. An icon is the name of a registered one or the URL of a picture |

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- `table`: each `searchable` column has its own icon in front of its name. The search field
+  opens on top of the name, in the same line, so that nothing moves. The icon, the button
+  in the field and Escape close it and only remove the text of this column. Before that, one
+  icon at the right opened a second line with the fields of all columns. In narrow columns
+  the field covers the columns beside it, but never ends outside of the table.
+- `table` with `search`: without `searchable` columns the icon is in front of the first name.
+  Its field still searches all columns.
+- `table`: the search fields are the native ones in every library. The others are too large for the
+  header.
+- `table`: the last column is only there if the rows have buttons.
+- `table`: the name of a column is cut if it is too long and does not lie on other columns anymore.
+- `table`: the header does not become higher anymore if a name or a box in it has the focus.
+- `table`: the text of a column that is not shown anymore does not hide records.
+- New message `formsey.closeSearch`.
+- For style sheets and tests: `.fs-search` is within the `.cell` of its column, and so is
+  `.filters`, once for each open field. `.filters` is not a line with cells anymore,
+  `.filters .all` is gone. The button in it is `.fs-close`.
+
 ## 0.7.7
 
 - `upload`: the icon at the end, the text and the picked files keep the same distance to the

@@ -1,8 +1,9 @@
 import { DataPage, DataQuery, FormDefinition, registerDataSource } from "@formsey/core";
 import { expect } from "@open-wc/testing";
+import { sendKeys } from "@web/test-runner-commands";
 import "../index";
 import type { TableField } from "../index";
-import { accessible, createForm, find, press, query, record, settled, type, waitUntil } from "./helpers";
+import { accessible, createForm, find, finishAnimations, press, query, record, settled, type, waitUntil } from "./helpers";
 import { selectionFits } from "../records";
 
 const NAMES = Array.from({ length: 60 }, (_, i) => ({ id: "f" + i, name: "File " + i, owner: i % 2 ? "Ada" : "Charles", day: i < 5 ? "Today" : "Earlier" }))
@@ -27,9 +28,9 @@ describe("readonly table", () => {
     registerDataSource("files", files)
   })
 
-  /** The search fields are hidden behind the icon in the header. */
-  const openSearch = async (form: any) => {
-    query(form, "x", ".fs-search").click()
+  /** The search field of a column is hidden behind the icon in front of its name. */
+  const openSearch = async (form: any, index = 0) => {
+    find(form, "x").querySelectorAll<HTMLElement>(".fs-search")[index].click()
     await settled(form)
   }
 
@@ -281,6 +282,7 @@ describe("readonly table", () => {
   it("asks the source for texts in single columns", async () => {
     const form = await createForm([{ ...LIST, layout: { xs: table({ field: "name", searchable: true }, { field: "owner", searchable: true }) } }])
     await openSearch(form)
+    await openSearch(form, 1)
     const inputs = find(form, "x").querySelectorAll<HTMLInputElement>(".filters input")
     type(inputs[1], "Ada")
     press(inputs[1], "Enter")
@@ -356,5 +358,358 @@ describe("rules for the number of selected records", () => {
     await settled(form)
     expect(usable()).to.deep.equal(["any", "several", "new", "two"])
     await accessible(form)
+  })
+})
+
+describe("search fields in the header of a table", () => {
+  const ITEMS = [["Invoice", "Ada", 1], ["Offer", "Ada", 20], ["Invoice", "Grace", 3]].map(([name, owner, size], i) => ({ id: "r" + i, name, owner, size }))
+  const COLUMNS: any[] = [{ field: "name", sortable: true, searchable: true }, { field: "owner", sortable: true, searchable: true }, { field: "size", horizontal: "right" }]
+  const definition = (columns = COLUMNS, options = {}, layout = {}) => ({
+    type: "table", mode: "readonly", selectable: true, name: "x", label: "Files", items: ITEMS, fields: [...FIELDS, { type: "label", name: "size", label: "Size" }], layout: { xs: { ...table(...columns), ...layout } }, ...options
+  })
+  const create = async (...options: Parameters<typeof definition>) => {
+    const form = await createForm([definition(...options)])
+    return { form, list: find<TableField>(form, "x") }
+  }
+  const headers = (list: TableField) => [...list.querySelectorAll<HTMLElement>(".head .cell")]
+  const key = (cell: Element) => cell.querySelector<HTMLElement>(".fs-search")!
+  const field = (cell: Element) => cell.querySelector<HTMLInputElement>(".filters input")!
+  const open = async (form: any, cell: Element, text = "") => {
+    key(cell).click()
+    await settled(form)
+    finishAnimations(form)
+    if (text) {
+      type(field(cell), text)
+      await settled(form)
+    }
+  }
+  const ids = (list: TableField) => list.items.map(item => item.id).join(" ")
+  const focused = (form: any) => form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement
+  const box = (element: Element) => element.getBoundingClientRect()
+  const at = (list: TableField, x: number, y: number) => (list.getRootNode() as ShadowRoot).elementFromPoint(x, y)!
+
+  it("have an icon in each searchable column only", async () => {
+    const { form, list } = await create(undefined, { search: true })
+    const [name, owner, size] = headers(list)
+    expect([name, owner, size].map(cell => cell.querySelectorAll(".fs-search").length)).to.deep.equal([1, 1, 0])
+    expect([name, owner].map(cell => key(cell).getAttribute("aria-label"))).to.deep.equal(["Search in Name", "Search in Owner"])
+    expect([name, owner].map(cell => cell.getAttribute("aria-label")), "names of the columns").to.deep.equal(["Name", "Owner"])
+    expect(list.querySelector(".head .tools"), "no column without buttons in the rows").to.be.null
+    const buttons = await create(undefined, { rowActions: [{ type: "button", name: "run", text: "Run" }] })
+    expect(headers(buttons.list).length).to.equal(4)
+    expect(buttons.list.querySelector(".head .tools")!.childElementCount).to.equal(0)
+    await accessible(form)
+    await accessible(buttons.form)
+  })
+
+  it("lie on the names without moving anything", async () => {
+    for (const change of [{}, { horizontal: "right" }, { horizontal: "center" }, { icon: "icon" }]) {
+      const { form, list } = await create(COLUMNS.map(column => ({ ...column, ...change })))
+      const head = list.querySelector(".head")!, name = headers(list)[0]
+      const places = () => [head, ...headers(list), ...rows(list)[0].querySelectorAll(".cell")].map(box).map(({ left, width, height }) => [left, width, height])
+      const before = places()
+      await open(form, name)
+      const label = box(name.querySelector(".fs-sort>span")!), area = box(name.querySelector(".filters")!)
+      expect(key(name).getAttribute("aria-expanded")).to.equal("true")
+      expect(focused(form)).to.equal(field(name))
+      expect(field(name).placeholder).to.equal("Search in Name")
+      expect(getComputedStyle(name.querySelector(".fs-sort")!).visibility, "the name cannot be reached").to.equal("hidden")
+      expect(area.left <= label.left && area.right >= label.right, "covers the name").to.be.true
+      expect(area.top >= box(head).top && area.bottom <= box(head).bottom, "within the header").to.be.true
+      expect(area.right).to.be.closeTo(box(name).right, 0.5)
+      expect(box(key(name)).right, "after the icon").to.be.at.most(box(field(name)).left)
+      expect(places()).to.deep.equal(before)
+      await accessible(form)
+      key(name).click()
+      await settled(form)
+      expect(name.querySelector(".filters"), "a second click closes it").to.be.null
+      expect(places()).to.deep.equal(before)
+    }
+  })
+
+  it("leave the names in line with the cells", async () => {
+    const { list } = await create([COLUMNS[0], { ...COLUMNS[1], sortable: false, horizontal: "right" }, { field: "size", searchable: true, horizontal: "center" }])
+    const names = headers(list).map(cell => box(cell.querySelector(".fs-sort>span, :scope>span")!))
+    const texts = [...rows(list)[0].querySelectorAll(".text")].map(box)
+    expect(names[0].left, "left").to.be.closeTo(texts[0].left, 0.5)
+    expect(names[1].right, "right").to.be.closeTo(texts[1].right, 0.5)
+    expect(names[2].left + names[2].width / 2, "center").to.be.closeTo(texts[2].left + texts[2].width / 2, 0.5)
+    const { list: icons } = await create([{ ...COLUMNS[0], icon: "icon" }])
+    expect(box(icons.querySelector(".fs-sort")!).left, "after the icon").to.be.closeTo(box(icons.querySelector(".row .text")!).left, 2.5)
+  })
+
+  it("are combined, and each one is closed on its own", async () => {
+    const { form, list } = await create()
+    const [name, owner] = headers(list)
+    await open(form, name, "inv")
+    await open(form, owner, "ada")
+    expect(ids(list)).to.equal("r0")
+    expect(list.querySelectorAll(".filters").length).to.equal(2)
+    press(field(owner), "Escape")
+    await settled(form)
+    expect(ids(list), "the other one is still there").to.equal("r0 r2")
+    expect(field(name).value).to.equal("inv")
+    expect(focused(form)).to.equal(key(owner))
+    await open(form, owner)
+    expect(field(owner).value, "starts again without a text").to.equal("")
+    type(field(owner), "grace")
+    await settled(form)
+    expect(ids(list)).to.equal("r2")
+    const close = name.querySelector<HTMLElement>(".fs-close")!
+    expect(close.getAttribute("aria-label")).to.equal("Close search")
+    close.click()
+    await settled(form)
+    expect(ids(list)).to.equal("r2")
+    expect(name.querySelector(".filters")).to.be.null
+    expect(field(owner).value).to.equal("grace")
+    expect(focused(form)).to.equal(key(name))
+    key(owner).click()
+    await settled(form)
+    expect(ids(list)).to.equal("r0 r1 r2")
+  })
+
+  it("wait for the source on their own", async () => {
+    const queries: DataQuery[] = []
+    const source = async (query: DataQuery) => {
+      queries.push(query)
+      return { items: [] }
+    }
+    const { form, list } = await create(undefined, { items: undefined, source, pageLength: 20 })
+    const [name, owner] = headers(list)
+    await open(form, name)
+    await open(form, owner)
+    field(name).value = "x"
+    field(name).dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+    expect(queries.length, "waits for the next letter").to.equal(1)
+    press(field(owner), "Escape")
+    await waitUntil(() => queries.at(-1)!.filters?.name == "x", "asked although the other one has been closed")
+    press(field(name), "Escape")
+    await waitUntil(() => queries.at(-1)!.filters === undefined, "without the text")
+  })
+
+  it("are left with the arrow keys and neither submit the form nor close a dialog", async () => {
+    const form = await createForm([{ type: "dialogSection", name: "d", trigger: { type: "button", text: "Open" }, fields: [definition()] }])
+    find(form, "d").querySelector<HTMLElement>("button")!.click()
+    await settled(form)
+    const list = find<TableField>(form, "d.x"), submits = record(form, "submit")
+    const shown = () => form.findField("d.x") && box(list).height > 0
+    const [name] = headers(list)
+    await open(form, name)
+    await sendKeys({ type: "inv" })
+    await sendKeys({ press: "Enter" })
+    await settled(form)
+    expect(ids(list)).to.equal("r0 r2")
+    expect(submits.length).to.equal(0)
+    await sendKeys({ press: "ArrowDown" })
+    expect(focused(form)).to.equal(rows(list)[0])
+    await sendKeys({ press: "ArrowUp" })
+    expect(focused(form)).to.equal(field(name))
+    await sendKeys({ press: "Escape" })
+    await settled(form)
+    expect(name.querySelector(".filters")).to.be.null
+    expect(focused(form)).to.equal(key(name))
+    expect(shown(), "the dialog is still open").to.be.true
+    await sendKeys({ press: "Escape" })
+    await waitUntil(() => !shown(), "the next one closes it")
+  })
+
+  it("search all columns if none is searchable", async () => {
+    const plain = COLUMNS.map(({ field }) => ({ field }))
+    const fields = [{ type: "label", name: "name" }, { type: "label", name: "owner", label: "Owner" }, { type: "label", name: "size", label: "Size" }]
+    const { form, list } = await create(plain, { search: true, fields, query: "ada" })
+    expect(list.querySelectorAll(".fs-search").length).to.equal(1)
+    const owner = headers(list)[1]
+    expect(key(owner).getAttribute("aria-label"), "in the first column with a name").to.equal("Search")
+    expect(ids(list)).to.equal("r0 r1")
+    await open(form, owner)
+    expect(field(owner).value, "the text of the definition").to.equal("ada")
+    type(field(owner), "3")
+    await settled(form)
+    expect(ids(list)).to.equal("r2")
+    press(field(owner), "Escape")
+    await settled(form)
+    expect(ids(list), "the text of the definition again").to.equal("r0 r1")
+  })
+
+  it("have the whole line if there are no names", async () => {
+    const fields = COLUMNS.map(({ field }) => ({ type: "label", name: field }))
+    for (const [options, layout] of [[{}, {}], [{ multiselect: true }, {}], [{ multiselect: true }, { fixedColumns: 1 }], [{ rowActions: [{ type: "button", name: "run", text: "Run" }] }, { fixedColumns: 3 }]]) {
+      const { form, list } = await create(COLUMNS.map(({ field }) => ({ field })), { search: true, fields, ...options }, layout)
+      const head = box(list.querySelector(".head")!), cell = key(list).closest(".cell")!
+      expect(list.querySelectorAll(".fs-search").length).to.equal(1)
+      expect(headers(list).every(cell => box(cell).top >= head.top && box(cell).bottom <= head.bottom), "a single line").to.be.true
+      await open(form, cell, "3")
+      expect(ids(list)).to.equal("r2")
+      const last = headers(list).at(-1)!
+      expect(box("rowActions" in options ? last : "fixedColumns" in layout ? last : cell).right).to.be.closeTo(head.right, 0.5)
+      await accessible(form)
+    }
+  })
+
+  it("leave the names to sort by", async () => {
+    const { form, list } = await create()
+    const [name] = headers(list)
+    const sort = name.querySelector<HTMLElement>(".fs-sort")!
+    sort.click()
+    await settled(form)
+    expect(ids(list)).to.equal("r0 r2 r1")
+    expect(name.getAttribute("aria-sort")).to.equal("ascending")
+    await open(form, name, "inv")
+    expect(ids(list)).to.equal("r0 r2")
+    press(field(name), "Escape")
+    await settled(form)
+    expect(getComputedStyle(sort).visibility).to.equal("visible")
+    const { left, top, width, height } = box(sort)
+    expect((list.getRootNode() as ShadowRoot).elementFromPoint(left + width / 2, top + height / 2)!.closest(".fs-sort"), "nothing lies on it").to.equal(sort)
+    sort.click()
+    await settled(form)
+    expect(ids(list)).to.equal("r1 r0 r2")
+  })
+
+  it("are wide enough in narrow columns and stay within the table", async () => {
+    const width = { selection: "minmax", value: { minWidth: 60, minWidthUnit: "px", maxWidth: 60, maxWidthUnit: "px" } }
+    for (const horizontal of [undefined, "center", "right"]) {
+      const { form, list } = await create([COLUMNS[0], { ...COLUMNS[1], width, horizontal }, { field: "size", searchable: true, width, horizontal }])
+      const results = list.querySelector<HTMLElement>(".results")!, scrolled = results.scrollWidth
+      for (const cell of headers(list).slice(1)) {
+        await open(form, cell)
+        const area = box(cell.querySelector(".filters")!)
+        expect(box(field(cell)).width, "usable").to.be.greaterThan(80)
+        expect(area.right, "within the table").to.be.at.most(box(results).right)
+        expect(box(key(cell)).right, "the icon goes along").to.be.at.most(box(field(cell)).left)
+        expect(results.scrollWidth).to.equal(scrolled)
+        press(field(cell), "Escape")
+        await settled(form)
+      }
+    }
+  })
+
+  it("follow the width of the table and do not end below columns that stay visible", async () => {
+    const width = { selection: "minmax", value: { minWidth: 200, minWidthUnit: "px" } }
+    const { form, list } = await create(COLUMNS.map(column => ({ ...column, searchable: true, width })), {}, { fixedColumns: 1 })
+    const [name, , size] = headers(list)
+    await open(form, name)
+    form.style.cssText = "display:block;width:330px"
+    const results = list.querySelector<HTMLElement>(".results")!, fixed = list.querySelector(".head .fixed")!
+    await waitUntil(() => results.scrollWidth > results.clientWidth, "narrow")
+    await settled(form)
+    const area = (cell: Element) => box(cell.querySelector(".filters")!)
+    expect(area(name).right).to.be.at.most(box(results).right)
+    await open(form, size)
+    expect(area(size).right, "scrolled so that the button to close it is visible").to.be.at.most(box(results).right + 0.5)
+    expect(box(key(size)).left).to.be.at.least(box(fixed).right - 3)
+  })
+
+  it("open over their own column in a table that is scrolled", async () => {
+    const width = { selection: "minmax", value: { minWidth: 200, minWidthUnit: "px" } }
+    const columns = [...COLUMNS, { field: "id" }].map(column => ({ ...column, horizontal: undefined, searchable: true, width }))
+    const fields = [...FIELDS, { type: "label", name: "size", label: "Size" }, { type: "label", name: "id", label: "Key" }]
+    for (const fixedColumns of [undefined, 1]) {
+      const { form, list } = await create(columns, { fields }, { fixedColumns })
+      form.style.cssText = "display:block;width:420px"
+      await settled(form)
+      const results = list.querySelector<HTMLElement>(".results")!, [, , size, last] = headers(list)
+      results.scrollLeft = results.scrollWidth
+      expect(results.scrollLeft).to.be.greaterThan(200)
+      await open(form, last)
+      const area = box(last.querySelector(".filters")!)
+      expect(area.left, "starts where its column does").to.be.closeTo(box(last).left, 1)
+      expect(area.right).to.be.closeTo(box(last).right, 1)
+      press(field(last), "Escape")
+      await settled(form)
+      // With the keyboard the icon can be reached although it is not visible
+      results.scrollLeft = 300
+      await open(form, size)
+      const start = fixedColumns ? box(list.querySelector(".head .fixed")!).right : box(results).left
+      expect(box(key(size)).left, "scrolled into view").to.be.at.least(start - 0.5)
+      expect(box(size.querySelector(".filters")!).right).to.be.at.most(box(results).right + 0.5)
+    }
+  })
+
+  it("disappear below the columns that stay visible", async () => {
+    const width = { selection: "minmax", value: { minWidth: 180, minWidthUnit: "px" } }
+    const { form, list } = await create(COLUMNS.map(column => ({ ...column, searchable: true, width })), { multiselect: true }, { fixedColumns: 1 })
+    form.style.cssText = "display:block;width:420px"
+    await settled(form)
+    const owner = headers(list)[2], fixed = list.querySelector(".head .fixed")!
+    await open(form, owner)
+    list.querySelector(".results")!.scrollLeft = 80
+    const { right, top, height } = box(fixed)
+    expect(box(owner.querySelector(".filters")!).left, "scrolled").to.be.lessThan(right - 30)
+    for (const distance of [5, 25]) {
+      expect(fixed.contains(at(list, right - distance, top + height / 2)), "nothing lies on it").to.be.true
+    }
+  })
+
+  it("can be opened if the name has no room", async () => {
+    const width = { selection: "minmax", value: { minWidth: 40, minWidthUnit: "px", maxWidth: 40, maxWidthUnit: "px" } }
+    const fields = [{ type: "label", name: "name", label: "Averylongnameofacolumnthathastobecutsomewhere because it does not fit" }, { type: "label", name: "owner", label: "Owner" }]
+    for (const sortable of [true, false]) {
+      for (const horizontal of [undefined, "center", "right"]) {
+        for (const narrow of [{}, { width }]) {
+          const { form, list } = await create(["name", "owner"].map(field => ({ field, searchable: true, sortable, horizontal, ...narrow })), { fields })
+          form.style.cssText = "display:block;width:420px"
+          await settled(form)
+          list.scrollIntoView()
+          for (const cell of headers(list)) {
+            const { left, right, top, height } = box(key(cell))
+            for (const x of [left + 4, (left + right) / 2, right - 4]) {
+              expect(key(cell).contains(at(list, x, top + height / 2)), "nothing lies on the icon").to.be.true
+            }
+          }
+          const [cell] = headers(list), name = box(cell.querySelector(".fs-sort, :scope>span")!)
+          expect(name.left, "after the icon").to.be.at.least(box(key(cell)).right - 0.5)
+          expect(name.right, "ends with its column").to.be.at.most(box(cell).right + 0.5)
+        }
+      }
+    }
+  })
+
+  it("do not move if something in the header has the focus or is sorted", async () => {
+    const { form, list } = await create(undefined, { multiselect: true })
+    const places = () => [list.querySelector(".head")!, ...headers(list)].map(box).map(({ left, width, height }) => [left, width, height])
+    const before = places()
+    for (const button of list.querySelectorAll<HTMLElement>(".head button")) {
+      button.focus()
+      expect(places(), button.className).to.deep.equal(before)
+    }
+    list.querySelector<HTMLElement>(".fs-sort")!.click()
+    await settled(form)
+    expect(places()).to.deep.equal(before)
+  })
+
+  it("open to the left if the page is read from right to left", async () => {
+    const width = { selection: "minmax", value: { minWidth: 60, minWidthUnit: "px", maxWidth: 60, maxWidthUnit: "px" } }
+    document.documentElement.dir = "rtl"
+    try {
+      const { form, list } = await create([COLUMNS[0], COLUMNS[1], { field: "size", searchable: true, width }])
+      const head = box(list.querySelector(".head")!)
+      const name = (cell: Element) => box(cell.querySelector(".fs-sort>span, :scope>span")!)
+      expect(name(headers(list)[0]).right, "in line with the cells").to.be.closeTo(box(rows(list)[0].querySelector(".text")!).right, 0.5)
+      for (const cell of headers(list)) {
+        const { left, right, top, height } = box(key(cell))
+        expect(key(cell).contains(at(list, (left + right) / 2, top + height / 2)), "nothing lies on the icon").to.be.true
+        expect(left, "in front of the name").to.be.at.least(name(cell).right - 0.5)
+        await open(form, cell)
+        const area = box(cell.querySelector(".filters")!)
+        expect(box(field(cell)).width, "usable").to.be.greaterThan(80)
+        expect(box(key(cell)).left, "the icon goes along").to.be.at.least(box(field(cell)).right)
+        expect(area.left, "within the table").to.be.at.least(head.left - 0.5)
+        expect(area.right).to.be.at.most(head.right + 0.5)
+        press(field(cell), "Escape")
+        await settled(form)
+      }
+    } finally {
+      document.documentElement.removeAttribute("dir")
+    }
+  })
+
+  it("disappear together with their column", async () => {
+    const { form, list } = await create()
+    await open(form, headers(list)[1], "grace")
+    expect(ids(list)).to.equal("r2")
+    form.definition = { type: "form", fields: [definition([COLUMNS[0]])] } as any
+    await settled(form)
+    expect(ids(list), "the text does not hide records anymore").to.equal("r0 r1 r2")
   })
 })
