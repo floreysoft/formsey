@@ -200,6 +200,15 @@ describe("menu of a button", () => {
     expect(clicks).to.deep.equal([])
   })
 
+  it("is not shown as open if its items cannot be read", async () => {
+    const form = await createForm([BUTTON]), failure = new Error("no items")
+    let reason: unknown
+    await (find(form, "edit") as any).openMenu(() => { throw failure }).catch((e: unknown) => reason = e)
+    await settled(form)
+    expect(reason, "is not hidden").to.equal(failure)
+    expect(query(form, "edit", "button").getAttribute("aria-expanded")).to.equal("false")
+  })
+
   it("closes when its button is removed", async () => {
     const form = await createForm([BUTTON])
     query(form, "edit", "button").click()
@@ -317,6 +326,53 @@ describe("openMenu()", () => {
     expect(right).to.be.at.most(document.documentElement.clientWidth)
     expect(bottom).to.be.at.most(innerHeight)
     expect(height).to.be.greaterThan(50)
+  })
+
+  it("can be seen next to an element that is higher than the window", async () => {
+    place.innerHTML = "<div style='position:fixed;left:0;width:50px'></div>"
+    const element = place.querySelector("div")!
+    const open = async (top: number, height: number) => {
+      element.style.top = top + "px"
+      element.style.height = height + "px"
+      openMenu(ITEMS, element)
+      await shown()
+      openedMenu()!.shadowRoot!.getAnimations().forEach(animation => animation.finish())
+      const { top: start, bottom } = box().getBoundingClientRect()
+      openedMenu()!.close(false)
+      return [Math.round(start), Math.round(bottom)]
+    }
+    const [, height] = await open(0, 0)
+    expect(height).to.be.greaterThan(110)
+    expect(await open(-200, innerHeight + 400)).to.deep.equal([0, height])
+    expect(await open(30, innerHeight + 400), "from its start").to.deep.equal([30, 30 + height])
+    expect(await open(30, innerHeight - 60), "hardly any room").to.deep.equal([30, 30 + height])
+    expect(await open(110, innerHeight - 210), "scrolled in the room above it").to.deep.equal([0, 110])
+    const original = Object.getOwnPropertyDescriptor(window, "innerHeight")!
+    Object.defineProperty(window, "innerHeight", { value: 120, configurable: true })
+    try {
+      expect((await open(20, 40))[0], "does not cover a field above the keyboard of a phone").to.equal(60)
+    } finally {
+      Object.defineProperty(window, "innerHeight", original)
+    }
+  })
+
+  it("closes when its element or something around it is removed", async () => {
+    for (const shadow of [false, true]) {
+      for (const removed of ["button", "section"]) {
+        place.innerHTML = "<div></div>"
+        const root = shadow ? place.firstElementChild!.attachShadow({ mode: "open" }) : place
+        root.innerHTML = "<section><button>Menu</button></section><p></p>"
+        const choice = openMenu(ITEMS, root.querySelector("button")!, { container: document.body })
+        await shown()
+        root.querySelector("p")!.remove()
+        await Promise.resolve()
+        expect(openedMenu(), "something else").to.exist
+        root.querySelector(removed)!.remove()
+        await Promise.resolve()
+        expect(!!openedMenu(), removed + (shadow ? " in a shadow root" : "")).to.be.false
+        expect(await choice).to.be.undefined
+      }
+    }
   })
 
   it("closes at a position when the user turns the wheel outside of it", async () => {

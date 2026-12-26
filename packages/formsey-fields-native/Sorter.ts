@@ -2,7 +2,7 @@ import type { DragDetail } from '@formsey/core';
 import { html, ReactiveController, ReactiveControllerHost, TemplateResult } from "lit";
 import { followPointer, keepStill } from './Dragging';
 import { transition } from './helpers';
-import { shadowRoots } from './Popup';
+import { focusedElement, isCovered, shadowRoots } from './Popup';
 
 /** An entry that is being dragged. All positions are relative to the list. */
 interface Drag {
@@ -11,6 +11,8 @@ interface Drag {
   target: number
   /** Position of the pointer at the beginning. */
   start: number
+  /** The last position of the pointer within the window. */
+  y: number
   entries: { element: HTMLElement, top: number, height: number }[]
 }
 
@@ -45,7 +47,8 @@ const ICON_HANDLE = html`<svg viewBox="0 0 16 16" aria-hidden="true"><path fill=
  *
  * The host sets the attribute `dragged` on the entry with the index
  * {@link Sorter.dragged}. The list has the attribute `sorting` meanwhile. If
- * entries are added or removed while one is dragged, it is not moved.
+ * entries are added or removed while one is dragged or the host is removed, it is
+ * not moved. The focus stays where it is.
  */
 export class Sorter<T = any> implements ReactiveController {
   /** Index of the entry that is being dragged. */
@@ -55,9 +58,9 @@ export class Sorter<T = any> implements ReactiveController {
   private watched: HTMLElement | undefined
   /** Shows where something from outside is added. */
   private marker: HTMLElement | undefined
-  /** Removes the listeners that belong to the marker. */
-  private offering: AbortController | undefined
-  /** Repeats the last {@link Sorter.offer}. */
+  /** Removes the listeners that are only needed while something is dragged. */
+  private listening: AbortController | undefined
+  /** Adapts everything to the last position of the pointer after something has been scrolled. */
   private again: () => void = () => { }
   private frame = 0
 
@@ -79,6 +82,7 @@ export class Sorter<T = any> implements ReactiveController {
 
   hostDisconnected() {
     this.withdraw()
+    this.dragEnd(false)
   }
 
   hostUpdated() {
@@ -103,7 +107,7 @@ export class Sorter<T = any> implements ReactiveController {
     const path = e.composedPath()
     const indexOf = (handles: EventTarget[]) => this.entries().findIndex((_, i) => handles.includes(this.options.handle!(i)!))
     const index = indexOf(path), handle = index == -1 ? undefined : this.options.handle!(index)!
-    if (!handle || path.slice(0, path.indexOf(handle)).some(element => element instanceof HTMLElement && (element.isContentEditable || element.matches("input, select, textarea")))) {
+    if (!handle || path.slice(0, path.indexOf(handle)).some(element => element instanceof HTMLElement && (element.isContentEditable || element.matches("input, select, textarea, .fs-move")))) {
       return
     }
     followPointer(e, {
@@ -121,13 +125,13 @@ export class Sorter<T = any> implements ReactiveController {
    * Something is dragged over the list, e.g. an item of a `tree`: takes the `detail` of its `FieldDragEvent`. A line
    * shows where it would be added. Dropping it calls `insert`.
    *
-   * @returns the position, undefined if it cannot be dropped there
+   * @returns the position, undefined if it cannot be dropped there, e.g. on something that lies above the list
    */
   offer({ value, phase, x, y }: Pick<DragDetail<T>, "value" | "phase" | "x" | "y">): number | undefined {
     const list = this.list(), { insert, canInsert, scroll } = this.options
-    const area = list && (scroll?.() ?? list).getBoundingClientRect()
+    const element = scroll?.() ?? list, area = element?.getBoundingClientRect()
     let to: number | undefined
-    if (list && area && insert && phase != "cancel" && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom) {
+    if (list && element && area && insert && phase != "cancel" && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom && !isCovered(element, x, y)) {
       const boxes = this.entries().map(entry => entry.getBoundingClientRect())
       to = nearest(boxes.filter(({ top, height }) => top + height / 2 < y).length, boxes.length, to => canInsert?.(value, to) ?? true)
       if (to !== undefined && phase != "drop") {
@@ -146,12 +150,22 @@ export class Sorter<T = any> implements ReactiveController {
     return to
   }
 
-  /** Nothing is offered anymore. */
+  /** Nothing is offered or dragged anymore. */
   private withdraw() {
     this.scroll()
-    this.offering?.abort()
+    this.listening?.abort()
     this.marker?.remove()
-    this.marker = this.offering = undefined
+    this.marker = undefined
+  }
+
+  /** The wheel moves the entries as well. */
+  private listen(list: HTMLElement) {
+    this.listening = new AbortController()
+    const options = { capture: true, signal: this.listening.signal }
+    for (const root of [window, ...shadowRoots(list)]) {
+      root.addEventListener("scroll", () => this.again(), options)
+    }
+    return options
   }
 
   /** In the top layer, so that it is neither cut off nor part of the list. */
@@ -163,12 +177,7 @@ export class Sorter<T = any> implements ReactiveController {
       this.marker.style.background = getComputedStyle(list).getPropertyValue("--formsey-accent-color") || "#1d4ed8"
       document.body.append(this.marker)
       this.marker.showPopover()
-      this.offering = new AbortController()
-      const options = { capture: true, signal: this.offering.signal }
-      // The wheel moves the entries as well
-      for (const root of [window, ...shadowRoots(list)]) {
-        root.addEventListener("scroll", () => this.again(), options)
-      }
+      const options = this.listen(list)
       // If nobody tells the end
       for (const type of ["pointerup", "pointercancel"]) {
         window.addEventListener(type, () => this.withdraw(), options)
@@ -265,15 +274,18 @@ export class Sorter<T = any> implements ReactiveController {
       const box = element.getBoundingClientRect()
       return { element, top: box.top - top, height: box.height }
     })
-    this.drag = { index, target: index, start: y - top, entries }
+    this.drag = { index, target: index, start: y - top, y, entries }
   }
 
   /** From now on the entry is dragged. */
   private lift() {
-    if (this.drag) {
+    const list = this.list()
+    if (this.drag && list) {
       this.dragged = this.drag.index
       this.host.requestUpdate()
-      this.list()?.toggleAttribute("sorting", true)
+      list.toggleAttribute("sorting", true)
+      this.again = () => this.follow()
+      this.listen(list)
     }
   }
 
@@ -281,13 +293,14 @@ export class Sorter<T = any> implements ReactiveController {
     this.follow(e.clientY)
   }
 
-  /** The entry follows the pointer within the list, the others make room for it. */
-  private follow(y: number) {
+  /** The entry follows the pointer within the list, the others make room for it. Without a position the pointer has not moved. */
+  private follow(y?: number) {
     const { drag } = this, list = this.list()
     if (!drag || !list) return
+    drag.y = y ?? drag.y
     const { index, entries, start } = drag
     const { top, height, element } = entries[index]
-    const distance = y - list.getBoundingClientRect().top - start
+    const distance = drag.y - list.getBoundingClientRect().top - start
     if (this.dragged === undefined) {
       if (Math.abs(distance) < DRAG_THRESHOLD) return
       this.lift()
@@ -302,31 +315,39 @@ export class Sorter<T = any> implements ReactiveController {
     const count = entries.filter(passed).length
     // Its own position is always allowed
     const target = drag.target = nearest(offset < 0 ? index - count : index + count, entries.length - 1, to => this.isAllowed(index, to)) ?? index
+    // The others move by its height and the gap next to it
+    const next = entries[index + 1], previous = entries[index - 1]
+    const down = next ? next.top - top : 0, up = previous ? top + height - previous.top - previous.height : 0
     entries.forEach((entry, i) => {
-      const shift = i == index ? offset : i > index && i <= target ? -height : i < index && i >= target ? height : 0
+      const shift = i == index ? offset : i > index && i <= target ? -down : i < index && i >= target ? up : 0
       entry.element.style.transform = shift ? `translateY(${shift}px)` : ""
     })
     if (this.options.scroll) {
-      this.scroll(y, () => this.follow(y))
-    } else if (height < innerHeight / 2) {
+      this.scroll(drag.y, this.again)
+    } else if (y !== undefined && height < innerHeight / 2) {
       element.scrollIntoView({ block: "nearest" })
     }
   }
 
-  private dragEnd(accept = true) {
+  private async dragEnd(accept = true) {
     const { drag } = this
     if (!drag) return
     this.drag = undefined
     this.dragged = undefined
-    this.scroll()
+    this.withdraw()
     this.host.requestUpdate()
-    this.slide(() => {
+    const focused = focusedElement()
+    await this.slide(() => {
       this.list()?.toggleAttribute("sorting", false)
       drag.entries.forEach(({ element }) => element.style.transform = "")
       if (accept && drag.target != drag.index && this.unchanged(drag)) {
         this.move(drag.index, drag.target)
       }
     })
+    if (!focusedElement()) {
+      // An element that is moved loses the focus
+      focused?.focus({ preventScroll: true })
+    }
   }
 
   /** The entries may be changed by someone else while the user drags one of them. */

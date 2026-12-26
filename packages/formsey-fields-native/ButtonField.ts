@@ -159,8 +159,12 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   /** Opens the menu, or closes it if it is open. */
   private async openMenu(items: MenuItem[] | (() => MenuItem[])) {
     this.menuOpen = true
-    const item = await openMenu(items, this.button!, { container: this })
-    this.menuOpen = false
+    let item: MenuItem | undefined
+    try {
+      item = await openMenu(items, this.button!, { container: this })
+    } finally {
+      this.menuOpen = false
+    }
     if (item) {
       this.send(item)
     }

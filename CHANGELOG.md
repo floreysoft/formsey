@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.8
+
+- `Sorter`: a dragged entry stays at the pointer when the user turns the wheel, and the
+  others make room including the gap between them. The focus stays where it is after a
+  drop. If the list is removed meanwhile, nothing is moved, and it can be sorted again when
+  it comes back. `offer` refuses a position where something else lies above the list.
+- Dragging does not select a text in a shadow root anymore. Of two sortable lists within
+  each other only the inner one moves, and Ctrl with a click on a Mac only opens the menu.
+- Popups and menus stay within the window if their element is higher than the window, and
+  close when their element is removed.
+- `button`: a menu whose `items` function fails is not announced as open.
+
 ## 0.7.7
 
 - `upload`: the icon at the end, the text and the picked files keep the same distance to the

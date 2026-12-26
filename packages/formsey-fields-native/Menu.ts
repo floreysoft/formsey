@@ -2,7 +2,7 @@ import { customField, getIcon, MenuItem, Option, resolveIcon } from '@formsey/co
 import { css, html, LitElement, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderOptions, Typeahead } from './helpers';
-import { PopupController, pressedRecently, shadowRoots } from './Popup';
+import { focusedElement, PopupController, pressedRecently, shadowRoots } from './Popup';
 
 export interface MenuOptions {
   /** Name for screen readers. By default the text of the element the menu belongs to. */
@@ -17,15 +17,6 @@ export interface MenuOptions {
 
 /** There is only one open menu. */
 let current: Menu | undefined
-
-/** The element with the focus, also within shadow roots. */
-function focusedElement(): HTMLElement | undefined {
-  let element = document.activeElement
-  while (element?.shadowRoot?.activeElement) {
-    element = element.shadowRoot.activeElement
-  }
-  return element && element !== document.body ? element as HTMLElement : undefined
-}
 
 /** The modal dialog around an element. Everything outside of it cannot be used. */
 function dialogAround(node: EventTarget | null | undefined): Element | undefined {

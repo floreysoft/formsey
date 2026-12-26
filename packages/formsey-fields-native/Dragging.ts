@@ -1,3 +1,5 @@
+import { shadowRoots } from './Popup';
+
 /** What happens while something is dragged. */
 export interface DragHandlers {
   /** The pointer has moved far enough, or the finger has been held long enough. The event is the one of the press. */
@@ -13,6 +15,8 @@ const THRESHOLD = 4, FINGER_THRESHOLD = 10
 const LONG_PRESS = 400
 
 let dragging = false
+/** The presses that are followed: of two things within each other that can be dragged only the inner one is. */
+const followed = new WeakSet<PointerEvent>()
 
 /**
  * Listener for `touchmove` of everything that can be dragged with a finger:
@@ -34,9 +38,10 @@ export const keepStill = {
  * moment, otherwise it scrolls. Escape cancels.
  */
 export function followPointer(press: PointerEvent, { start, move, end }: DragHandlers) {
-  if (press.button != 0 || !press.isPrimary || dragging) {
+  if (press.button != 0 || !press.isPrimary || dragging || followed.has(press)) {
     return
   }
+  followed.add(press)
   const finger = press.pointerType == "touch"
   const controller = new AbortController(), options = { capture: true, signal: controller.signal }
   let started = false, last = press
@@ -96,13 +101,20 @@ export function followPointer(press: PointerEvent, { start, move, end }: DragHan
       stop(false)
     }
   })
-  // A finger that is held neither opens a menu nor selects a text, and the browser does not drag pictures and links
+  // A finger that is held does not open a menu, but the event may come just before it drags. If the press of a mouse opens
+  // one, e.g. with Ctrl on a Mac, nothing is dragged
   listen("contextmenu", e => {
     if (started) {
       e.preventDefault()
       e.stopPropagation()
+    } else if (!finger) {
+      stop(false)
     }
   })
-  listen("selectstart", prevent)
+  // The browser does not drag pictures and links
   listen("dragstart", prevent)
+  // No text is selected. This event does not leave a shadow root
+  for (const root of [window, ...shadowRoots(press.composedPath()[0] as Element)]) {
+    root.addEventListener("selectstart", prevent, options)
+  }
 }

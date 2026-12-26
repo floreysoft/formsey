@@ -78,6 +78,32 @@ export function shadowRoots(element: Element): ShadowRoot[] {
   return root instanceof ShadowRoot ? [root, ...shadowRoots(root.host)] : []
 }
 
+/** The element with the focus, also within shadow roots. */
+export function focusedElement(): HTMLElement | undefined {
+  let element = document.activeElement
+  while (element?.shadowRoot?.activeElement) {
+    element = element.shadowRoot.activeElement
+  }
+  return element && element !== document.body ? element as HTMLElement : undefined
+}
+
+/** A node and everything around it as it is shown, also outside of its shadow root. */
+function ancestors(node: Node | null | undefined): Node[] {
+  return node ? [node, ...ancestors((node as Element).assignedSlot ?? node.parentNode ?? (node as ShadowRoot).host)] : []
+}
+
+/** Whether something else lies above an element at this position of the window. */
+export function isCovered(element: Element, x: number, y: number): boolean {
+  let top = document.elementFromPoint(x, y), inner = top
+  while (inner) {
+    top = inner
+    const found = top.shadowRoot?.elementFromPoint(x, y)
+    // May also be the host itself or something around it
+    inner = found && top.shadowRoot!.contains(found) ? found : null
+  }
+  return !!top && !ancestors(top).includes(element) && !ancestors(element).includes(top)
+}
+
 /** Whether at least a part of an element can be seen after something has been scrolled. */
 function isVisible(element: Element, scrolled: EventTarget | null): boolean {
   if (scrolled instanceof Element && ![element, ...shadowRoots(element).map(root => root.host)].some(node => scrolled.contains(node))) {
@@ -88,12 +114,15 @@ function isVisible(element: Element, scrolled: EventTarget | null): boolean {
   return bottom > area.top && top < area.bottom && right > area.left && left < area.right
 }
 
+/** If there is less room next to an element in px, the popup may cover it. */
+const MIN_ROOM = 100
+
 /**
  * Shows a popup next to an element. The popup is placed in the top layer, so it
  * is neither clipped nor covered by its surroundings. It closes on Escape, on a
- * click outside, when the focus moves elsewhere and when its anchor is scrolled
- * out of view. At a position it closes when the user turns the wheel outside of
- * it, because it would lie next to something else.
+ * click outside, when the focus moves elsewhere and when its anchor is removed or
+ * scrolled out of view. At a position it closes when the user turns the wheel
+ * outside of it, because it would lie next to something else.
  *
  * A double click counts as one click if the first one opens the popup or closes
  * it by something in the popup.
@@ -105,6 +134,7 @@ export class PopupController implements ReactiveController {
   /** Where scrolling is noticed: events within a shadow root do not leave it. */
   private roots: Node[] = []
   private readonly resizeObserver = new ResizeObserver(() => requestAnimationFrame(this.position))
+  private readonly mutationObserver = new MutationObserver(() => this.options.anchor()?.isConnected === false && this.position())
 
   constructor(private readonly host: ReactiveControllerHost & HTMLElement, private readonly options: PopupOptions) {
     host.addController(this)
@@ -142,6 +172,9 @@ export class PopupController implements ReactiveController {
       for (const root of [window, ...this.roots]) {
         root.addEventListener("scroll", this.scrolled, true)
       }
+      for (const root of [document, ...this.roots]) {
+        this.mutationObserver.observe(root, { childList: true, subtree: true })
+      }
       this.position()
       // A form in the popup gets its layout within the first frame, which the observer would report as an error
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -168,6 +201,7 @@ export class PopupController implements ReactiveController {
       }
       this.pressed = undefined
       this.resizeObserver.disconnect()
+      this.mutationObserver.disconnect()
       document.removeEventListener("pointerdown", this.pointerDown, true)
       document.removeEventListener("wheel", this.wheel, true)
       window.removeEventListener("resize", this.position)
@@ -216,7 +250,7 @@ export class PopupController implements ReactiveController {
     }
   }
 
-  /** Places the popup below the anchor or, if there is more room, above it. */
+  /** Places the popup below the anchor or, if there is more room, above it. If the anchor fills the window, it covers its start. */
   private position = () => {
     const point = this.options.point?.(), anchor = this.options.anchor()
     // The window may have become smaller, e.g. because a phone has been turned
@@ -237,10 +271,13 @@ export class PopupController implements ReactiveController {
     style.right = "auto"
     style.maxHeight = maxHeight || "none"
     style.minWidth = (typeof matchWidth == "function" ? matchWidth() : matchWidth) ? rect.width + "px" : ""
-    const above = this.shown.offsetHeight > below && rect.top > below
-    style.top = above ? "auto" : rect.bottom + "px"
+    const height = this.shown.offsetHeight
+    const covers = Math.max(rect.top, below) < Math.min(height, rect.height, MIN_ROOM)
+    const above = !covers && height > below && rect.top > below
+    const top = covers ? Math.max(0, rect.top) : rect.bottom
+    style.top = above ? "auto" : top + "px"
     style.bottom = above ? window.innerHeight - rect.top + "px" : "auto"
-    const room = (above ? rect.top : below) + "px"
+    const room = (above ? rect.top : window.innerHeight - top) + "px"
     style.maxHeight = maxHeight ? `min(${room}, ${maxHeight})` : room
     style.left = Math.max(0, Math.min(rect.left, document.documentElement.clientWidth - this.shown.offsetWidth)) + "px"
     // Has been lost if the whole content was visible for a moment

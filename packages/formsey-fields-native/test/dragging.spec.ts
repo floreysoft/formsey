@@ -9,8 +9,8 @@ import { accessible, createForm, find, press, record, settled, waitUntil } from 
 type Pointer = "mouse" | "touch" | "pen"
 
 /** What the browser sends. Without a real pointer nothing can be captured. */
-function point(target: EventTarget, type: string, clientX: number, clientY: number, pointerType: Pointer = "mouse") {
-  return target.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, pointerId: 7, isPrimary: true, button: type == "pointermove" ? -1 : 0, clientX, clientY, pointerType }))
+function point(target: EventTarget, type: string, clientX: number, clientY: number, pointerType: Pointer = "mouse", options: PointerEventInit = {}) {
+  return target.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, pointerId: 7, isPrimary: true, button: type == "pointermove" ? -1 : 0, clientX, clientY, pointerType, ...options }))
 }
 const click = (target: EventTarget) => target.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, detail: 1 }))
 const wait = (time: number) => new Promise(resolve => setTimeout(resolve, time))
@@ -125,6 +125,41 @@ describe("dragging items of a tree", () => {
     expect(touch()).to.be.false
   })
 
+  it("only follows the first button and the pointer that has been pressed", async () => {
+    const { drags, line } = await create(), phases = () => drags.map(({ phase }) => phase)
+    point(line("Text"), "pointerdown", 20, 20, "mouse", { button: 2 })
+    point(window, "pointermove", 60, 40)
+    point(window, "pointerup", 60, 40, "mouse", { button: 2 })
+    expect(phases(), "the button for the menu").to.deep.equal([])
+    const other = { pointerId: 8, isPrimary: false }
+    point(line("Text"), "pointerdown", 20, 20)
+    point(window, "pointermove", 60, 40, "mouse", other)
+    expect(phases()).to.deep.equal([])
+    point(window, "pointermove", 60, 40)
+    point(window, "pointermove", 90, 90, "mouse", other)
+    point(window, "pointerup", 90, 90, "mouse", other)
+    point(window, "pointercancel", 90, 90, "mouse", other)
+    expect(phases()).to.deep.equal(["start", "move"])
+    point(window, "pointerup", 60, 40)
+    expect(phases()).to.deep.equal(["start", "move", "drop"])
+  })
+
+  it("does not begin if the press opens a menu", async () => {
+    const { drags, line } = await create()
+    // Ctrl and a click on a Mac
+    const menu = new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true, ctrlKey: true })
+    point(line("Text"), "pointerdown", 20, 20, "mouse", { ctrlKey: true })
+    line("Text").dispatchEvent(menu)
+    point(window, "pointermove", 60, 40, "mouse", { ctrlKey: true })
+    point(window, "pointerup", 60, 40, "mouse", { ctrlKey: true })
+    expect(menu.defaultPrevented).to.be.false
+    expect(drags).to.deep.equal([])
+    point(line("Text"), "pointerdown", 20, 20, "touch")
+    line("Text").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true }))
+    await waitUntil(() => drags.length == 1, "a finger is held about as long for both")
+    point(window, "pointerup", 20, 20, "touch")
+  })
+
   it("is only possible for some items", async () => {
     const attempt = async ({ drags, line }: Awaited<ReturnType<typeof create>>, label: string, selector?: string) => {
       point(selector ? line(label).querySelector(selector)! : line(label), "pointerdown", 20, 20)
@@ -187,6 +222,8 @@ class TestSteps extends LitElement {
   declare options: SorterOptions<string>
   moves: [number, number][] = []
   sorter!: Sorter<string>
+  /** What the application does after an update. */
+  after = () => { }
 
   constructor() {
     super()
@@ -200,6 +237,9 @@ class TestSteps extends LitElement {
       names.splice(to, 0, ...names.splice(from, 1))
       this.names = names
     }, { ...own ? { handle: (i: number) => this.steps[i]?.header } : {}, ...options })
+  }
+  updated() {
+    this.after()
   }
   get list() {
     return this.renderRoot.querySelector<HTMLElement>(".list")
@@ -226,6 +266,13 @@ describe("Sorter with options", () => {
   const shifts = () => steps.steps.map(step => Math.round(new DOMMatrix(getComputedStyle(step).transform).m42))
   const marker = () => document.querySelector<HTMLElement>("body>[popover]")
   const header = (name: string) => steps.steps.find(step => step.dataset.name == name)!.header
+  const handle = (index: number, list = steps) => {
+    const button = list.renderRoot.querySelectorAll<HTMLElement>(".fs-move")[index]
+    // Without a real pointer nothing can be captured
+    button.setPointerCapture = () => { }
+    return button
+  }
+  const frames = async () => { for (let i = 0; i < 3; i++) { await new Promise(resolve => requestAnimationFrame(resolve)) } }
   const drop = async (y: number) => { point(window, "pointerup", 10, y); await steps.updateComplete; await wait(5) }
   afterEach(() => steps.remove())
 
@@ -319,6 +366,176 @@ describe("Sorter with options", () => {
     expect(steps.moves).to.deep.equal([[0, 2]])
   })
 
+  it("ends with Escape if the own button is dragged", async () => {
+    await create({}, false)
+    const button = handle(0), keys: string[] = []
+    steps.addEventListener("keydown", e => keys.push(e.key))
+    press(button, "Escape")
+    expect(keys.splice(0), "nothing is dragged").to.deep.equal(["Escape"])
+    point(button, "pointerdown", 10, 10)
+    point(button, "pointermove", 10, 75)
+    await steps.updateComplete
+    expect(steps.sorter.dragged).to.equal(0)
+    expect(press(button, "Escape").defaultPrevented).to.be.true
+    expect(keys, "does not close a dialog around the list").to.deep.equal([])
+    expect(steps.sorter.dragged).to.be.undefined
+    point(button, "pointermove", 10, 100)
+    point(button, "pointerup", 10, 100)
+    await steps.updateComplete
+    expect(steps.steps.map(step => step.style.transform)).to.deep.equal(["", "", "", ""])
+    expect(steps.moves).to.deep.equal([])
+  })
+
+  it("neither selects a text nor lets the browser drag something meanwhile", async () => {
+    await create()
+    // The first one does not leave its shadow root
+    const prevented = (target: EventTarget) => [["selectstart", false], ["dragstart", true]].map(([type, composed]) => {
+      const event = new Event(type as string, { bubbles: true, composed: composed as boolean, cancelable: true })
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+    const bold = header("a").querySelector("b")!, targets = [bold, steps.list!, document.body]
+    const all = (value: boolean) => targets.map(() => [value, value])
+    expect(targets.map(prevented)).to.deep.equal(all(false))
+    point(bold, "pointerdown", 10, 10)
+    expect(targets.map(prevented), "pressed").to.deep.equal(all(true))
+    point(window, "pointermove", 10, 75)
+    expect(targets.map(prevented), "dragged").to.deep.equal(all(true))
+    await drop(75)
+    expect(targets.map(prevented), "released").to.deep.equal(all(false))
+  })
+
+  it("follows the pointer when something is scrolled", async () => {
+    for (const scroll of [() => steps.renderRoot.querySelector<HTMLElement>(".area"), undefined]) {
+      await create({ scroll })
+      steps.names = [..."abcdefghijklmnop"]
+      await steps.updateComplete
+      const area = steps.renderRoot.querySelector(".area")!, top = () => steps.steps[0].getBoundingClientRect().top
+      point(header("a"), "pointerdown", 10, 10)
+      point(window, "pointermove", 10, 100)
+      expect(top()).to.equal(90)
+      area.scrollTop = 200
+      await frames()
+      expect(top(), "stays at the pointer").to.equal(90)
+      expect(area.scrollTop).to.equal(200)
+      await drop(100)
+      expect(steps.moves).to.deep.equal([[0, 7]])
+      area.scrollTop = 0
+      await frames()
+      expect(steps.steps.some(step => step.style.transform), "released").to.be.false
+      steps.remove()
+    }
+  })
+
+  it("lets the user scroll away from the list", async () => {
+    await create()
+    const area = steps.renderRoot.querySelector(".area")!
+    steps.list!.style.marginBottom = "500px"
+    point(header("a"), "pointerdown", 10, 10)
+    point(window, "pointermove", 10, 100)
+    area.scrollTop = 300
+    await frames()
+    expect(area.scrollTop, "is not pulled back").to.equal(300)
+    await drop(100)
+    expect(steps.moves).to.deep.equal([[0, 3]])
+  })
+
+  it("follows a finger that has not moved yet when something is scrolled", async () => {
+    await create()
+    steps.names = [..."abcdefghijklmnop"]
+    await steps.updateComplete
+    point(header("c"), "pointerdown", 10, 90, "touch")
+    await waitUntil(() => steps.sorter.dragged == 2)
+    steps.renderRoot.querySelector(".area")!.scrollTop = 80
+    await frames()
+    expect(steps.steps[2].getBoundingClientRect().top).to.equal(80)
+    await drop(90)
+    expect(steps.moves).to.deep.equal([[2, 4]])
+  })
+
+  it("ends if the list is removed, and can be used again afterwards", async () => {
+    for (const own of [true, false]) {
+      await create({}, own)
+      const pressed = () => own ? header("a") : handle(0)
+      point(pressed(), "pointerdown", 10, 10)
+      point(pressed(), "pointermove", 10, 75)
+      expect(steps.sorter.dragged).to.equal(0)
+      steps.remove()
+      point(window, "pointerup", 10, 75)
+      await wait(5)
+      expect(steps.moves, "own handle: " + own).to.deep.equal([])
+      document.body.append(steps)
+      await steps.updateComplete
+      expect(steps.sorter.dragged).to.be.undefined
+      expect(steps.steps.some(step => step.style.transform || step.hasAttribute("dragged")) || steps.list!.hasAttribute("sorting")).to.be.false
+      point(pressed(), "pointerdown", 10, 10)
+      point(pressed(), "pointermove", 10, 75)
+      point(pressed(), "pointerup", 10, 75)
+      await steps.updateComplete
+      expect(order(), "own handle: " + own).to.equal("bcad")
+      await wait(5)
+      steps.remove()
+    }
+  })
+
+  it("keeps the focus when an entry is dropped", async () => {
+    await create()
+    const focused = () => (steps.shadowRoot!.activeElement as TestStep | null)?.dataset.name
+    const other = document.body.appendChild(document.createElement("button"))
+    for (const [name, from, to, expected] of [["a", 10, 130, "bcda"], ["a", 130, 0, "abcd"], ["d", 130, 0, "dabc"], ["d", 10, 130, "abcd"]] as const) {
+      header(name).querySelector("input")!.focus()
+      point(header(name), "pointerdown", 10, from)
+      point(window, "pointermove", 10, to)
+      await drop(to)
+      expect(order()).to.equal(expected)
+      expect(focused(), name + " to " + to).to.equal(name)
+    }
+    steps.after = () => other.focus()
+    point(header("a"), "pointerdown", 10, 10)
+    point(window, "pointermove", 10, 130)
+    await drop(130)
+    expect(order()).to.equal("bcda")
+    expect(document.activeElement === other, "the application has moved it").to.be.true
+    other.remove()
+  })
+
+  it("only drags the inner one of two lists", async () => {
+    for (const own of [true, false]) {
+      await create()
+      const inner = document.createElement("test-steps") as TestSteps
+      inner.setup({}, own)
+      header("a").append(inner)
+      await inner.updateComplete
+      const pressed = own ? inner.steps[0].header : handle(0, inner)
+      point(pressed, "pointerdown", 10, 10)
+      point(pressed, "pointermove", 10, 75)
+      expect([steps.sorter.dragged, inner.sorter.dragged], "own handle: " + own).to.deep.equal([undefined, 0])
+      point(pressed, "pointerup", 10, 75)
+      await wait(5)
+      expect([steps.moves, inner.moves]).to.deep.equal([[], [[0, 2]]])
+      point(header("a").querySelector("b")!, "pointerdown", 10, 10)
+      point(window, "pointermove", 10, 75)
+      expect([steps.sorter.dragged, inner.sorter.dragged], "the outer one").to.deep.equal([0, undefined])
+      await drop(75)
+      steps.remove()
+    }
+  })
+
+  it("makes room including the gap between the entries", async () => {
+    await create()
+    steps.list!.style.cssText = "display:flex;flex-direction:column;gap:10px"
+    for (const [name, from, to, expected] of [["a", 10, 120, [110, -50, -50, 0]], ["d", 160, 60, [0, 50, 50, -100]]] as const) {
+      const others = () => steps.steps.filter(step => step.dataset.name != name).map(step => Math.round(step.getBoundingClientRect().top))
+      point(header(name), "pointerdown", 10, from)
+      point(window, "pointermove", 10, to)
+      expect(shifts()).to.deep.equal(expected)
+      const before = others()
+      await drop(to)
+      steps.shadowRoot!.getAnimations().forEach(animation => animation.finish())
+      expect(others(), "nothing jumps").to.deep.equal(before)
+    }
+  })
+
   it("does not move anything if the entries have changed meanwhile", async () => {
     await create()
     point(header("a"), "pointerdown", 10, 10)
@@ -381,6 +598,41 @@ describe("Sorter with options", () => {
     steps.names = []
     await steps.updateComplete
     expect(offer("drop", 5), "an empty list has no height").to.be.undefined
+  })
+
+  it("does not add something that is dropped on what lies above the list", async () => {
+    const added: number[] = []
+    await create({ insert: (value, to) => { added.push(to) } })
+    const offer = (phase: DragDetail["phase"] = "move") => steps.sorter.offer({ value: "x", phase, x: 100, y: 65 })
+    const above = document.body.appendChild(document.createElement("div"))
+    above.style.cssText = "position:fixed;inset:0 auto auto 0;width:300px;height:100px;z-index:1"
+    // Like a tree in a form
+    above.attachShadow({ mode: "open" }).innerHTML = "<p style='height:100px;margin:0'>Tree</p>"
+    expect(offer()).to.be.undefined
+    expect(!!marker()).to.be.false
+    expect(offer("drop")).to.be.undefined
+    expect(added).to.deep.equal([])
+    above.style.pointerEvents = "none"
+    expect(offer(), "a picture").to.equal(2)
+    // In the same shadow root as the list
+    steps.renderRoot.append(above)
+    expect(offer()).to.equal(2)
+    above.style.pointerEvents = ""
+    expect(offer()).to.be.undefined
+    above.remove()
+    steps.renderRoot.querySelector<HTMLElement>(".area")!.style.pointerEvents = "none"
+    expect(offer(), "the page behind the list").to.equal(2)
+    expect(offer("drop")).to.equal(2)
+    expect(added).to.deep.equal([2])
+  })
+
+  it("finds the list in the slot of the area", async () => {
+    const around = document.body.appendChild(document.createElement("div"))
+    around.attachShadow({ mode: "open" }).innerHTML = "<div style='position:fixed;inset:0 auto auto 0;width:300px;height:200px'><slot></slot></div>"
+    await create({ insert: () => { }, scroll: () => around.shadowRoot!.querySelector("div") })
+    around.append(steps)
+    expect(steps.sorter.offer({ value: "x", phase: "move", x: 100, y: 65 })).to.equal(2)
+    around.remove()
   })
 
   it("does not leave the line behind", async () => {
