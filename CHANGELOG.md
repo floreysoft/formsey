@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.9
+
+- `table` with `edit`: a column without a width in numbers is at least as wide as the longest
+  word of its name. Since 0.7.8 the names of narrow columns were broken into letters.
+
 ## 0.7.8
 
 - `table`: each `searchable` column has its own icon in front of its name. The search field

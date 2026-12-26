@@ -367,14 +367,14 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
       html`<button type="button" class=${classMap({ "fs-sort": true, active: !!direction })} @click=${(e: Event) => this.sort(e, field.name!)}><span>${field.label || field.name}</span>${getIcon(direction == "descending" ? "Sort descending" : "Sort ascending")}</button>` :
       html`<span>${field.label}</span>`
     if (search === undefined) {
-      return heading ? html`<div class="cell ${column.horizontal || ""}" role="columnheader" aria-sort=${ifDefined(direction)} title=${ifDefined(title)}>${heading}</div>` : html`<div class="cell" role=${this.editing ? "cell" : "gridcell"}></div>`
+      return heading ? html`<div class="cell ${column.horizontal || ""} ${widthClass(column)}" role="columnheader" aria-sort=${ifDefined(direction)} title=${ifDefined(title)}>${heading}</div>` : html`<div class="cell" role=${this.editing ? "cell" : "gridcell"}></div>`
     }
     const name = (typeof field.label == "string" && field.label) || field.name!
     const label = search ? translate("formsey.table.search", { column: name }) : translate("formsey.search")
     const open = this.searching.includes(search)
     const toggle = (e: Event) => this.toggleSearch(e, search)
     // Screen readers repeat the name of the column for each cell: without the one of the magnifier
-    return html`<div class="cell ${column.horizontal || ""} ${searchClass(column)}" role="columnheader" aria-label=${heading || search ? name : label} aria-sort=${ifDefined(direction)} aria-colspan=${ifDefined(span > 1 ? span : undefined)} style=${ifDefined(span > 1 ? `grid-column:span ${span}` : undefined)} title=${ifDefined(title)} @keydown=${open ? (e: KeyboardEvent) => this.searchKeyDown(e, search) : undefined}>
+    return html`<div class="cell ${column.horizontal || ""} ${searchClass(column)} ${widthClass(column)}" role="columnheader" aria-label=${heading || search ? name : label} aria-sort=${ifDefined(direction)} aria-colspan=${ifDefined(span > 1 ? span : undefined)} style=${ifDefined(span > 1 ? `grid-column:span ${span}` : undefined)} title=${ifDefined(title)} @keydown=${open ? (e: KeyboardEvent) => this.searchKeyDown(e, search) : undefined}>
       <button type="button" class=${classMap({ "fs-search": true, active: open })} aria-label=${label} title=${label} aria-expanded=${open ? "true" : "false"} @click=${toggle}>${getIcon("Search")}</button>${heading}
       ${open ? html`<div class="filters">${this.renderSearch(search, label)}<button type="button" class="fs-close" aria-label=${translate("formsey.closeSearch")} title=${translate("formsey.closeSearch")} @click=${toggle}>${getIcon("Cancel")}</button></div>` : undefined}</div>`
   }
@@ -990,6 +990,11 @@ function stop(e: Event) {
 /** Whether there is something to read or to click in the header of a column. */
 function hasHeading({ column, field }: FieldColumn): boolean {
   return !!field.label || !!column.sortable
+}
+
+/** For the header: without a width of its own the column adapts to what it shows. */
+function widthClass({ width }: Column): string {
+  return width?.selection == "minmax" && (width.value?.minWidth || width.value?.maxWidth) ? "" : "auto"
 }
 
 /** The magnifier is above the icons of a column. The cells of other columns keep the room for it free. */

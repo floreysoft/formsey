@@ -2096,6 +2096,10 @@ export const FORM_STYLES = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Such a table is scrolled if there is not enough room, so columns without a width of their own are as wide as the longest word */
+  formsey-table .editing .head .cell.auto, formsey-table .editing .head .cell.auto>:is(.fs-sort, span), formsey-table .editing .head .cell.auto>.fs-sort>span {
+    min-width: min-content;
+  }
   /* The room for the magnifier, so that the name of the column stays in line with the cells below it. In pixels, because
      the font of the header may have another size. At the right there is nothing to move */
   formsey-table .cell.searchable:not(.above, .row .right) {

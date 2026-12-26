@@ -533,6 +533,25 @@ describe("links", () => {
 
 describe("theme", () => {
   describe("header of tables", () => {
+    it("keeps the words of its names together if the table is edited, also without rows", async () => {
+      const edited = (width?: any) => ({
+        type: "table", name: "t", edit: true, fields: [{ type: "string", name: "a", label: "Item" }, { type: "checkbox", name: "b", label: "Finished" }, { type: "checkbox", name: "c", label: "Confirmed" }],
+        layout: { xs: { formatter: "table", columns: [{ field: "a", visible: true }, { field: "b", visible: true, horizontal: "center", width }, { field: "c", visible: true, sortable: true, searchable: true }] } }
+      })
+      const form = await createForm([edited({ selection: "minmax" })])
+      form.style.cssText = "display:block;width:120px;overflow-wrap:break-word"
+      await settled(form)
+      const names = () => [...find(form, "t").querySelectorAll<HTMLElement>("[role=columnheader] span")]
+      expect(names().map(({ textContent }) => textContent)).to.deep.equal(["Item", "Finished", "Confirmed"])
+      for (const name of names()) {
+        expect(name.offsetHeight, name.textContent!).to.be.below(30)
+        expect(name.offsetWidth, name.textContent!).to.be.at.least(name.scrollWidth)
+      }
+      form.definition = { type: "form", fields: [edited({ selection: "minmax", value: { minWidth: 40, minWidthUnit: "px", maxWidth: 40, maxWidthUnit: "px" } })] } as any
+      await settled(form)
+      expect(names()[1].offsetWidth, "with a width of its own it is cut").to.be.at.most(40)
+    })
+
     const definition = {
       type: "table", name: "t", mode: "readonly", selectable: true, multiselect: true, key: "id", search: true, height: "80px", fields: [{ type: "string", name: "a", label: "A" }, { type: "string", name: "b", label: "B" }],
       layout: { xs: { formatter: "table", fixedColumns: 1, columns: [{ field: "a", visible: true, sortable: true }, { field: "b", visible: true }] } }

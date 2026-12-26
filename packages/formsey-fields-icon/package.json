@@ -1,6 +1,6 @@
 {
   "name": "@formsey/fields-icon",
-  "version": "0.7.8",
+  "version": "0.7.9",
   "description": "Formsey field to pick one of more than 5,000 icons",
   "license": "MIT",
   "keywords": [
@@ -45,8 +45,8 @@
     "/*.d.ts.map"
   ],
   "dependencies": {
-    "@formsey/core": "^0.7.8",
-    "@formsey/fields-native": "^0.7.8",
+    "@formsey/core": "^0.7.9",
+    "@formsey/fields-native": "^0.7.9",
     "lit": "^3.3.3"
   },
   "publishConfig": {
