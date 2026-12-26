@@ -20,12 +20,6 @@ const FIELDS = [{ type: "label", name: "name", label: "Name" }, { type: "label",
 const table = (...columns: any[]) => ({ formatter: "table", columns: columns.map(column => ({ visible: true, ...column })) })
 const LIST = { type: "table", mode: "readonly", selectable: true, name: "x", label: "Files", source: "files", fields: FIELDS, height: "200px", pageLength: 20 }
 const rows = (list: TableField) => [...list.querySelectorAll<HTMLElement>(".row")]
-const until = async (condition: () => boolean, message: string) => {
-  for (let i = 0; i < 100 && !condition(); i++) {
-    await new Promise(resolve => setTimeout(resolve, 10))
-  }
-  expect(condition(), message).to.be.true
-}
 
 describe("readonly table", () => {
   beforeEach(() => {
@@ -42,14 +36,14 @@ describe("readonly table", () => {
   it("loads more while scrolling in its box until the end is reached", async () => {
     const form = await createForm([LIST])
     const list = find<TableField>(form, "x")
-    await until(() => list.items.length == 20, "first page")
+    await waitUntil(() => list.items.length == 20, "first page")
     await new Promise(resolve => setTimeout(resolve, 100))
     expect(queries.length, "only what is needed").to.equal(1)
     await accessible(form)
     const box = list.querySelector(".results")!
     for (const count of [40, 60]) {
       box.scrollTop = box.scrollHeight
-      await until(() => list.items.length == count, count + " files")
+      await waitUntil(() => list.items.length == count, count + " files")
     }
     box.scrollTop = box.scrollHeight
     await new Promise(resolve => setTimeout(resolve, 100))
@@ -59,7 +53,7 @@ describe("readonly table", () => {
   it("loads more while the page is scrolled", async () => {
     const form = await createForm([{ ...LIST, height: undefined }])
     const list = find<TableField>(form, "x")
-    await until(() => list.items.length >= 20, "first page")
+    await waitUntil(() => list.items.length >= 20, "first page")
     await new Promise(resolve => setTimeout(resolve, 100))
     expect(list.items.length, "does not load everything").to.be.lessThan(60)
     // How fast the pages arrive depends on the computer
@@ -67,14 +61,14 @@ describe("readonly table", () => {
       document.scrollingElement!.scrollTop = document.scrollingElement!.scrollHeight
       await new Promise(resolve => setTimeout(resolve, 50))
     }
-    await until(() => list.items.length == 60, "all files")
+    await waitUntil(() => list.items.length == 60, "all files")
     document.scrollingElement!.scrollTop = 0
   })
 
   it("fills a box that is higher than a page", async () => {
     const form = await createForm([{ ...LIST, pageLength: 2 }])
     const list = find<TableField>(form, "x")
-    await until(() => list.querySelector<HTMLElement>(".rows")?.offsetHeight! > 200, "box is full")
+    await waitUntil(() => list.querySelector<HTMLElement>(".rows")?.offsetHeight! > 200, "box is full")
   })
 
   it("selects with the mouse and the keyboard and accepts a record", async () => {
@@ -118,13 +112,13 @@ describe("readonly table", () => {
     await accessible(form)
     type(query(form, "x", ".filters input"), "File 42")
     press(query(form, "x", ".filters input"), "Enter")
-    await until(() => list.items.length == 1, "found")
+    await waitUntil(() => list.items.length == 1, "found")
     rows(list)[0].click()
     await settled(form)
     expect(form.value).to.deep.equal({ x: { selections: ["f0", "f1", "f42"] } })
     expect(list.selectedItems.map(item => item.id)).to.deep.equal(["f0", "f1", "f42"])
     type(query(form, "x", ".filters input"), "nothing")
-    await until(() => list.items.length == 0, "nothing found")
+    await waitUntil(() => list.items.length == 0, "nothing found")
     expect(list.querySelector(".state")!.textContent).to.contain("No matches")
     await accessible(form)
   })
@@ -135,7 +129,7 @@ describe("readonly table", () => {
     expect(form.value).to.deep.equal({ x: { selections: ["f0"] } })
     await openSearch(form)
     type(query(form, "x", ".filters input"), "File 3")
-    await until(() => list.items[0]?.id == "f3", "found")
+    await waitUntil(() => list.items[0]?.id == "f3", "found")
     await settled(form)
     expect(form.value).to.deep.equal({ x: { selections: ["f3"] } })
     const other = await createForm([{ ...LIST, preselect: true }], { x: { selections: ["f50"] } })
@@ -279,7 +273,7 @@ describe("readonly table", () => {
     const headers = () => list.querySelectorAll("[role=columnheader]").length
     expect(headers()).to.equal(2)
     form.style.cssText = "display:block;width:300px"
-    await until(() => headers() == 1, "narrow")
+    await waitUntil(() => headers() == 1, "narrow")
     await settled(form)
     expect(list.querySelector(".description")!.textContent).to.equal("Charles")
   })

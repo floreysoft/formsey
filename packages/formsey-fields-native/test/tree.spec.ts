@@ -2,7 +2,7 @@ import { DataPage, DataQuery, FormDefinition, registerDataSource } from "@formse
 import { expect } from "@open-wc/testing";
 import "../index";
 import type { TreeField } from "../index";
-import { accessible, createForm, find, press, query, record, settled } from "./helpers";
+import { accessible, createForm, find, press, query, record, settled, waitUntil } from "./helpers";
 
 const ITEMS = [
   { id: "drive", label: "My Drive", icon: "Copy", color: "red", hasChildren: true },
@@ -24,12 +24,6 @@ const nodes = (tree: TreeField) => [...tree.querySelectorAll<HTMLElement>(".node
 const labels = (tree: TreeField) => nodes(tree).map(node => node.querySelector(".text")!.textContent)
 const node = (tree: TreeField, label: string) => nodes(tree).find(node => node.querySelector(".text")!.textContent == label)!
 const toggle = (tree: TreeField, label: string) => node(tree, label).querySelector<HTMLElement>(".toggle")!.click()
-const until = async (condition: () => boolean, message: string) => {
-  for (let i = 0; i < 100 && !condition(); i++) {
-    await new Promise(resolve => setTimeout(resolve, 10))
-  }
-  expect(condition(), message).to.be.true
-}
 
 describe("tree", () => {
   beforeEach(() => {
@@ -52,7 +46,7 @@ describe("tree", () => {
     const box = tree.querySelector(".tree")!
     for (const count of [43, 48]) {
       node(tree, "Trash").scrollIntoView()
-      await until(() => nodes(tree).length == count, count + " nodes")
+      await waitUntil(() => nodes(tree).length == count, count + " nodes")
     }
     expect(tree.querySelector(".pending"), "everything has been loaded").to.be.null
     expect(node(tree, "drive 44").getAttribute("aria-posinset")).to.equal("45")
@@ -213,21 +207,21 @@ describe("tree", () => {
     const tree = find<TreeField>(form, "x"), box = tree.querySelector(".tree")!
     const active = () => form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement
     toggle(tree, "My Drive")
-    await until(() => !!tree.querySelector(".failed"), "error")
+    await waitUntil(() => !!tree.querySelector(".failed"), "error")
     node(tree, "My Drive").focus()
     press(active()!, "ArrowDown")
     expect(active() === tree.querySelector(".failed"), "the error has the focus").to.be.true
     fail = false
     press(active()!, "Enter")
-    await until(() => nodes(tree).length == 21, "first page")
+    await waitUntil(() => nodes(tree).length == 21, "first page")
     expect(active() === node(tree, "My Drive"), "the parent has the focus").to.be.true
     fail = true
     box.scrollTop = box.scrollHeight
-    await until(() => !!tree.querySelector(".failed"), "error of the second page")
+    await waitUntil(() => !!tree.querySelector(".failed"), "error of the second page")
     tree.querySelector<HTMLElement>(".failed")!.focus()
     fail = false
     press(active()!, " ")
-    await until(() => nodes(tree).length > 21, "second page")
+    await waitUntil(() => nodes(tree).length > 21, "second page")
     expect(active() === node(tree, "drive 19"), "the last item before has the focus").to.be.true
   })
 
@@ -239,7 +233,7 @@ describe("tree", () => {
     expect(tree.selectedItem?.label).to.equal("drive 19")
     for (const count of [42, 47]) {
       node(tree, "Trash").scrollIntoView()
-      await until(() => nodes(tree).length == count, count + " nodes")
+      await waitUntil(() => nodes(tree).length == count, count + " nodes")
     }
     expect(queries.map(({ start, cursor, parent }) => [start, cursor, parent.id])).to.deep.equal([[20, "20", "drive"], [40, "40", "drive"]])
     expect(tree.querySelector(".pending"), "everything has been loaded").to.be.null

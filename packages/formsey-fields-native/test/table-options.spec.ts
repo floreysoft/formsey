@@ -36,6 +36,25 @@ describe("position of a scrolled table", () => {
     }
   })
 
+  for (const followEnd of [false, true]) {
+    it(`shows the same rows if others are removed or added above them${followEnd ? ", also with followEnd" : ""}`, async () => {
+      const form = await createForm([{ ...LOG, followEnd, selectable: true, selectOnFocus: false, items: entries(0, 100) }])
+      await frames(form)
+      box(form).scrollTop = 2000
+      await frames(form)
+      const row = rows(form)[60], top = () => row.getBoundingClientRect().top - box(form).getBoundingClientRect().top
+      row.focus({ preventScroll: true })
+      const before = top()
+      expect(before, "visible").to.be.within(0, 200)
+      for (const options of [{ items: entries(30, 101) }, { items: entries(10, 101) }, { actions: [{ type: "button", name: "a", text: "A" }] }]) {
+        await show(form, options)
+        expect(top(), Object.keys(options)[0]).to.be.closeTo(before, 1)
+        expect(row.dataset.key).to.equal("e60")
+        expect((row.getRootNode() as ShadowRoot).activeElement, "keeps the focus").to.equal(row)
+      }
+    })
+  }
+
   it("does not follow the end by default", async () => {
     const form = await createForm([{ ...LOG, items: entries(0, 100) }])
     expect(box(form).scrollTop).to.equal(0)
