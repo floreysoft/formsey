@@ -168,6 +168,17 @@ describe("fixed texts, descriptions and warnings", () => {
       await waitUntil(() => [row, node].every(({ backgroundColor }) => backgroundColor == "rgb(1, 2, 3)"))
     })
 
+    it("change scrollbars, which are always visible", async () => {
+      const items = Array.from({ length: 50 }, (_, i) => ({ id: String(i), label: "Entry " + i }))
+      const bar = async (spacing: object, part = "-thumb") => {
+        const form = await createForm([{ type: "tree", name: "n", items, height: "100px" }], {}, "native", { colors: { light: { "--formsey-surface": "#fff" }, dark: {} }, spacing })
+        return getComputedStyle(query(form, "n", ".tree"), "::-webkit-scrollbar" + part)
+      }
+      expect((await bar({})).backgroundColor).not.to.equal("rgb(255, 255, 255)")
+      expect((await bar({ "--formsey-scrollbar-color": "rgb(1, 2, 3)" })).backgroundColor).to.equal("rgb(1, 2, 3)")
+      expect((await bar({ "--formsey-scrollbar-size": "9px" }, "")).width).to.equal("9px")
+    })
+
     it("are not needed", async () => {
       const { plain, main, title, box, table } = await create({ colors: { light: { "--formsey-accent-color": "rgb(1, 2, 3)" }, dark: {} }, spacing: { "--formsey-border-radius": "7px", "--formsey-space-wide": "11px" } })
       expect([plain.borderTopLeftRadius, box.borderTopLeftRadius]).to.deep.equal(["7px", "7px"])

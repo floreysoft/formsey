@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.14
+
+- Scrollbars are visible again if `--formsey-surface` has the color of the background.
+- New settings for the look of scrollbars, see the table in the README.
+
 ## 0.7.13
 
 - New settings `--formsey-selected-background` and `--formsey-selected-color` for the selected rows of a `table`

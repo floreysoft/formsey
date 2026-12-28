@@ -1,4 +1,5 @@
 import { css } from "lit";
+import { SCROLLBAR_STYLES } from "./scrollbar";
 
 export const FORM_STYLES = css`
   :host {
@@ -38,16 +39,7 @@ export const FORM_STYLES = css`
     display: none !important;
   }
 
-  ::-webkit-scrollbar {
-    width: .75em;
-    height: .75em;
-  }
-  ::-webkit-scrollbar-track {
-      background-color: var(--formsey-background, Canvas);
-  }
-  ::-webkit-scrollbar-thumb {
-      background-color: var(--formsey-surface, #80808018);
-  }
+  ${SCROLLBAR_STYLES}
 
   * {
     font: var(--formsey-font, inherit);

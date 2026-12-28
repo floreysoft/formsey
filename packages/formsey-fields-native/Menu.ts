@@ -3,6 +3,7 @@ import { css, html, LitElement, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderOptions, Typeahead } from './helpers';
 import { focusedElement, PopupController, pressedRecently, shadowRoots } from './Popup';
+import { SCROLLBAR_STYLES } from './scrollbar';
 
 export interface MenuOptions {
   /** Name for screen readers. By default the text of the element the menu belongs to. */
@@ -87,6 +88,7 @@ export class Menu extends LitElement {
   }
 
   static styles = css`
+    ${SCROLLBAR_STYLES}
     :host {
       display: contents;
     }
