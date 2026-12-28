@@ -116,8 +116,10 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-table-border`, `--formsey-table-line` | `1px solid` in the color of borders | Borders around a `table` and between its rows, `none` for a table without lines |
 | `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table`. The background lies above the one of the form. The font is the one of the texts, a relative size like `.9em` refers to the default size of the header |
 | `--formsey-table-cell-padding`, `--formsey-table-row-gap` | `--formsey-input-padding`, `.5em` | Space within the cells of a `table`, and between rows with inputs |
-| `--formsey-table-bleed` | `0px` | How far a `table` reaches over the fields around it at both sides. With the space within the cells its texts are in line with the other fields |
+| `--formsey-table-bleed` | `0px` | How far a `table` reaches over the fields around it at both sides. With the space within the cells its texts are in line with the other fields. Not for tables with rows to select |
+| `--formsey-table-selected-shadow` | a line in `--formsey-accent-color` at the left | Shadow of the selected rows of a `table`, `none` for only a color |
 | `--formsey-table-group-padding`, `--formsey-table-group-weight`, `--formsey-table-row-radius` | the usual spacing, `bold`, `0` | Headings of the groups of a `table`, and corners of its rows |
+| `--formsey-tree-padding`, `--formsey-tree-node-radius` | `0` | Space around the entries of a `tree`, and their corners |
 | `--formsey-popup-border`, `--formsey-popup-radius` | `--formsey-border`, `--formsey-border-radius` | Color of the border and corners of dialogs, popups and menus |
 | `--formsey-menu-font`, `--formsey-menu-padding`, `--formsey-menu-item-height`, `--formsey-menu-item-padding` | the font of the form, half of `--formsey-space-narrow`, `--formsey-input-height`, the usual spacing | Menus and their entries |
 | `--formsey-menu-chevron` | `inline` | `none` hides the arrow of buttons that open a menu |

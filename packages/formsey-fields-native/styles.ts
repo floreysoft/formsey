@@ -1976,6 +1976,10 @@ export const FORM_STYLES = css`
     border-radius: var(--formsey-border-radius, 4px);
     overflow: auto;
   }
+  /* The color of a selected row is seen, so it ends where the other fields end */
+  formsey-table>.lfw>section>.results.choosing {
+    margin-inline: 0;
+  }
   formsey-table>.lfw>section>.results.shrink {
     align-self: flex-start;
     max-width: 100%;
@@ -2419,9 +2423,10 @@ export const FORM_STYLES = css`
   }
   formsey-table .row.selected.selected {
     background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, var(--formsey-background, Canvas));
-    box-shadow: inset 3px 0 0 var(--fs-row-color, var(--formsey-accent-color, #1d4ed8));
+    box-shadow: var(--formsey-table-selected-shadow, inset 3px 0 0 var(--fs-row-color, var(--formsey-accent-color, #1d4ed8)));
   }
-  formsey-table .row.row:focus {
+  /* After a click the color of the selected row is enough */
+  formsey-table .row.row:focus-visible {
     box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-table .row[aria-disabled] {
@@ -2575,6 +2580,9 @@ export const FORM_STYLES = css`
     border-radius: var(--formsey-border-radius, 4px);
     overflow: hidden;
   }
+  formsey-tree .nodes {
+    padding: var(--formsey-tree-padding, 0);
+  }
   formsey-tree>.lfw>.tree.scroll {
     overflow-y: auto;
   }
@@ -2587,6 +2595,7 @@ export const FORM_STYLES = css`
     gap: var(--formsey-space-narrow, 8px);
     padding: calc(var(--formsey-space-narrow, 8px) / 2) var(--formsey-space-narrow, 8px);
     padding-left: calc(var(--formsey-level) * var(--formsey-tree-indent, 1.25em));
+    border-radius: var(--formsey-tree-node-radius, 0);
     outline: none;
     user-select: none;
     transition: background-color 0.15s ease-out;
@@ -2602,7 +2611,7 @@ export const FORM_STYLES = css`
   formsey-tree .node.selected.selected {
     background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent);
   }
-  formsey-tree .node:focus {
+  formsey-tree .node:focus-visible {
     box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
   formsey-tree .node[aria-disabled]:not(.pending) {

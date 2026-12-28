@@ -339,7 +339,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
       columns.map((column, i) => i == 0 ? this.renderHeaderCell(column, "", fixed || columns.length) : i < fixed || !fixed ? html`` : empty)
     const pending = loading && (visible.length == 0 || !replacing)
     return html`<section style="${outer};${inner};${background}"><div class="fbg" style=${elevation}></div>
-      <div class=${classMap({ results: true, editing, busy: loading && replacing, shrink: layout.fill == "shrink" })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
+      <div class=${classMap({ results: true, editing, choosing: selectable, busy: loading && replacing, shrink: layout.fill == "shrink" })} style=${ifDefined(height ? `height:${cssSize(height)}` : undefined)}>
         ${head || visible.length ? html`<div class="rows" role=${editing ? "table" : "grid"} aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-multiselectable=${ifDefined(multiple && !editing ? "true" : undefined)} aria-busy=${loading ? "true" : "false"} aria-rowcount=${ifDefined(more ? "-1" : undefined)} style="grid-template-columns:${tracks.join(" ")}${rowStyle}" @keydown=${this.keyDown}>
           ${head ? html`<div class="head"><div class="line" role="row">${line(html`${movable ? empty : undefined}${multiple ? this.renderSelectAll(rows, selected) : undefined}`, headers, buttons ? html`<div class="cell tools" role=${cell}></div>` : undefined)}</div></div>` : undefined}
           ${repeat(visible, row => row.id, (row, i) => {

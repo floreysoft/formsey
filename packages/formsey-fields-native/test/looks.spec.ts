@@ -149,6 +149,23 @@ describe("fixed texts, descriptions and warnings", () => {
       expect(table.marginLeft).to.equal("-5px")
     })
 
+    it("change rows and entries that can be selected", async () => {
+      const items = [{ id: "a", label: "A" }, { id: "b", label: "B" }]
+      const fields = [{ type: "table", name: "t", mode: "readonly", selectable: true, items, fields: [{ type: "label", name: "label" }] }, { type: "tree", name: "n", items }]
+      const look = async (spacing: object) => {
+        const form = await createForm(fields, { t: { selections: ["a"] }, n: "a" }, "native", { spacing })
+        const style = (path: string, selector: string) => getComputedStyle(query(form, path, selector))
+        await waitUntil(() => find(form, "t").querySelector(".row.selected") && find(form, "n").querySelector(".node.selected"))
+        return { table: style("t", ".results"), row: style("t", ".row.selected"), nodes: style("n", ".nodes"), node: style("n", ".node.selected") }
+      }
+      const plain = await look({})
+      expect(plain.row.boxShadow).to.contain("inset")
+      expect([plain.nodes.paddingTop, plain.node.borderTopLeftRadius]).to.deep.equal(["0px", "0px"])
+      const { table, row, nodes, node } = await look({ "--formsey-table-bleed": "5px", "--formsey-table-selected-shadow": "none", "--formsey-table-row-radius": "6px", "--formsey-tree-padding": "4px", "--formsey-tree-node-radius": "7px" })
+      expect([table.marginLeft, row.boxShadow, row.borderTopLeftRadius]).to.deep.equal(["0px", "none", "6px"])
+      expect([nodes.paddingTop, node.borderTopLeftRadius]).to.deep.equal(["4px", "7px"])
+    })
+
     it("are not needed", async () => {
       const { plain, main, title, box, table } = await create({ colors: { light: { "--formsey-accent-color": "rgb(1, 2, 3)" }, dark: {} }, spacing: { "--formsey-border-radius": "7px", "--formsey-space-wide": "11px" } })
       expect([plain.borderTopLeftRadius, box.borderTopLeftRadius]).to.deep.equal(["7px", "7px"])

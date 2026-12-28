@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.11
+
+- `table` and `tree`: the frame of the row with the focus is only there for the keyboard. After a click
+  the color of the selected row is enough.
+- `table` with rows to select: `--formsey-table-bleed` does not apply, it would cut off the sides of the
+  selected row.
+- New settings `--formsey-table-selected-shadow`, `--formsey-tree-padding` and `--formsey-tree-node-radius`.
+
 ## 0.7.10
 
 - New settings for the look of buttons, the main button, dialogs, popups, menus, groups of a
