@@ -170,6 +170,33 @@ describe("tree", () => {
     expect(node(tree, "My Drive").getAttribute("aria-expanded")).to.equal("true")
   })
 
+  it("closes the others of the same level with singleOpen", async () => {
+    const items = ["a", "b", "c"].map(id => ({ id, label: id, children: [1, 2].map(i => ({ id: `${id}${i}`, label: `${id}${i}`, children: [{ id: `${id}${i}x`, label: `${id}${i}x` }] })) }))
+    const form = await createForm([{ ...TREE, items, source: undefined, height: "80px", singleOpen: true, selectOnFocus: false }])
+    const tree = find<TreeField>(form, "x"), box = tree.querySelector(".tree")!
+    const active = () => form.querySelector("formsey-styled-form")!.shadowRoot!.activeElement!
+    toggle(tree, "a")
+    await settled(form)
+    toggle(tree, "a1")
+    await settled(form)
+    expect(labels(tree), "the item above stays open").to.deep.equal(["a", "a1", "a1x", "a2", "b", "c"])
+    toggle(tree, "a2")
+    await settled(form)
+    expect(labels(tree)).to.deep.equal(["a", "a1", "a2", "a2x", "b", "c"])
+    node(tree, "c").scrollIntoView()
+    node(tree, "c").focus()
+    press(active(), "ArrowRight")
+    await settled(form)
+    expect(labels(tree)).to.deep.equal(["a", "b", "c", "c1", "c2"])
+    expect(active(), "keeps the focus").to.equal(node(tree, "c"))
+    const line = node(tree, "c").getBoundingClientRect(), frame = box.getBoundingClientRect()
+    expect(line.top >= frame.top - 1 && line.bottom <= frame.bottom + 1, "can be seen").to.be.true
+    await accessible(form)
+    toggle(tree, "c")
+    await settled(form)
+    expect(labels(tree), "nothing else opens").to.deep.equal(["a", "b", "c"])
+  })
+
   it("only moves the focus with the arrow keys and tells what has been chosen", async () => {
     const form = await createForm([{ ...TREE, selectOnFocus: false }], { x: "trash" })
     const tree = find<TreeField>(form, "x")

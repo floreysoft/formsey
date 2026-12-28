@@ -348,6 +348,9 @@ The arrow keys select an item at once. With `"selectOnFocus": false` they only m
 focus until a click or Enter chooses an item, which also fires a click event with
 `<name>.accept`. Use it for a tree in a popup and close the popup then.
 
+With `"singleOpen": true` opening an item closes the others of the same level, e.g. for
+categories of which the user needs only one at a time.
+
 `itemActions` of an item are buttons at the end of its line. They fire a click event with
 `<name>.<name of the button>`, `detail.value` is the item. With `"draggable": true` items
 without children can be dragged out of the tree. It fires the event `drag`, and the

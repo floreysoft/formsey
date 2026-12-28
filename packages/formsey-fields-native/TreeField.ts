@@ -319,7 +319,9 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
       return
     }
     node.open = open
-    const hidden = !open && this.current?.startsWith(node.path + "/")
+    const others = open && this.definition?.singleOpen ? node.parent?.children?.filter(other => other !== node && other.open) ?? [] : []
+    others.forEach(other => other.open = false)
+    const hidden = [...others, ...open ? [] : [node]].some(({ path }) => this.current?.startsWith(path + "/"))
     if (hidden) {
       this.current = node.path
     }
@@ -329,6 +331,10 @@ export class TreeField extends LabeledField<TreeFieldDefinition, string> {
     const lines = this.lineElements
     if (focused) {
       lines.find(line => line.dataset.path === node.path)?.focus()
+    }
+    if (others.length) {
+      // What was above it is gone, so it may have moved out of sight
+      lines.find(line => line.dataset.path === node.path)?.scrollIntoView({ block: "nearest" })
     }
     if (open) {
       lines.filter(line => line.dataset.path!.startsWith(node.path + "/")).slice(0, 50).forEach(appear)

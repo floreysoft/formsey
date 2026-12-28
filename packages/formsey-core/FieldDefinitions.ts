@@ -455,6 +455,7 @@ export interface TreeItem {
  * - `height`: the tree scrolls in a box of this height, otherwise with the page
  * - `selectOnFocus`: with `false` the arrow keys only move the focus. A click, Enter or the space bar chooses an item
  *   and fires the click event `accept` with it, also if it is selected already, e.g. to close a popup
+ * - `singleOpen`: opening an item closes the others of the same level
  * - `draggable`: items without children can be dragged out of the tree, by a finger after it has been held for a moment.
  *   Fires the event `drag`, see `FieldDragEvent`, also if the tree is removed meanwhile. Offer the same without
  *   dragging, e.g. with `accept`
@@ -468,6 +469,7 @@ export interface TreeFieldDefinition extends InputFieldDefinition {
   height?: string
   emptyText?: string
   selectOnFocus?: boolean
+  singleOpen?: boolean
   draggable?: boolean
 }
 

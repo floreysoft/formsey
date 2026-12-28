@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.12
+
+- `tree`: with `singleOpen` opening an item closes the others of the same level.
+
 ## 0.7.11
 
 - `table` and `tree`: the frame of the row with the focus is only there for the keyboard. After a click
