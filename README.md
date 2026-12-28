@@ -85,6 +85,9 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-input-padding` | `--formsey-space-narrow` | Space within inputs, dropdowns and their options |
 | `--formsey-input-font` | the one of the form | Text in inputs and dropdowns |
 | `--formsey-button-padding` | `--formsey-space-narrow` | Space within buttons with a text and tabs |
+| `--formsey-button-font`, `--formsey-button-color`, `--formsey-button-background`, `--formsey-button-border`, `--formsey-button-radius` | those of the form | Font, text, background, color of the border and corners of buttons. `transparent` for buttons without a frame |
+| `--formsey-primary-background`, `--formsey-primary-background-hover`, `--formsey-primary-color`, `--formsey-primary-border` | `--formsey-accent-color`, the same, `--formsey-accent-contrast`, `--formsey-border` | Colors of buttons with the `theme` `primary` |
+| `--formsey-primary-transform` | `uppercase` | `none` keeps the text of these buttons as it is |
 | `--formsey-border-radius` | `3px` | Corners |
 | `--formsey-link-color`, `--formsey-link-font`, `--formsey-link-decoration` | `--formsey-accent-color`, the one of the form, `underline` | Text of the field type `link`. It is always underlined below the mouse |
 | `--formsey-border-focus` | `--formsey-accent-color` | Border of the focused control |
@@ -113,6 +116,14 @@ These variables change the layout of the native fields. All of them are optional
 | `--formsey-table-border`, `--formsey-table-line` | `1px solid` in the color of borders | Borders around a `table` and between its rows, `none` for a table without lines |
 | `--formsey-table-header-background`, `--formsey-table-header-font` | a light shade, bold and a bit smaller | Header of a `table`. The background lies above the one of the form. The font is the one of the texts, a relative size like `.9em` refers to the default size of the header |
 | `--formsey-table-cell-padding`, `--formsey-table-row-gap` | `--formsey-input-padding`, `.5em` | Space within the cells of a `table`, and between rows with inputs |
+| `--formsey-table-bleed` | `0px` | How far a `table` reaches over the fields around it at both sides. With the space within the cells its texts are in line with the other fields |
+| `--formsey-table-group-padding`, `--formsey-table-group-weight`, `--formsey-table-row-radius` | the usual spacing, `bold`, `0` | Headings of the groups of a `table`, and corners of its rows |
+| `--formsey-popup-border`, `--formsey-popup-radius` | `--formsey-border`, `--formsey-border-radius` | Color of the border and corners of dialogs, popups and menus |
+| `--formsey-menu-font`, `--formsey-menu-padding`, `--formsey-menu-item-height`, `--formsey-menu-item-padding` | the font of the form, half of `--formsey-space-narrow`, `--formsey-input-height`, the usual spacing | Menus and their entries |
+| `--formsey-menu-chevron` | `inline` | `none` hides the arrow of buttons that open a menu |
+| `--formsey-dialog-title-background`, `--formsey-dialog-title-color`, `--formsey-dialog-title-font`, `--formsey-dialog-title-padding` | `--formsey-accent-color`, `--formsey-accent-contrast`, the one of the form, `--formsey-space-wide` | Title of dialogs. The colors and the space are also those of the title of `pages` |
+| `--formsey-dialog-actions-padding`, `--formsey-dialog-button-width` | `--formsey-space-wide`, `0` | Space around the buttons of a dialog, and how wide they are at least |
+| `--formsey-markdown-padding`, `--formsey-markdown-margin` | `--formsey-space-narrow`, the usual spacing | Space around the text of `markdown`, and above its first and below its last line |
 
 `spacing: { "--formsey-error-layout": "line" }` in the settings brings back the error messages of version 0.7.5. So
 does `formsey-form { --formsey-error-layout: line }` in the style sheet of the page. The variable can also be set

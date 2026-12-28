@@ -121,4 +121,39 @@ describe("fixed texts, descriptions and warnings", () => {
     expect(form.value.t.data[1]).to.deep.equal({ id: "b", name: "Conditions.pdf" })
     expect(form.value.t.selections).to.deep.equal(["b"])
   })
+
+  describe("settings for buttons, dialogs, menus and tables", () => {
+    const FIELDS = [
+      { type: "button", name: "b", text: "Plain" }, { type: "button", name: "p", text: "Main", theme: "primary" },
+      { type: "table", name: "t", addRows: false, sortable: false, fields: [{ type: "string", name: "name", label: "Name" }] },
+      { type: "dialogSection", name: "d", header: "Details", trigger: { type: "button", text: "Open" }, fields: [{ type: "string", name: "a", label: "A" }] }
+    ]
+    const create = async (settings = {}) => {
+      const form = await createForm(FIELDS, { t: { data: [{ name: "One" }] } }, "native", settings)
+      query(form, "d", "button").click()
+      await waitUntil(() => find(form, "d").querySelector("dialog[open] .dialog>header"))
+      finishAnimations(form)
+      const style = (path: string, selector: string) => getComputedStyle(query(form, path, selector))
+      return { plain: style("b", "button"), main: style("p", "button"), title: style("d", ".dialog>header"), box: style("d", ".dialog"), table: style("t", ".results") }
+    }
+
+    it("change the look", async () => {
+      const { plain, main, title, box, table } = await create({
+        colors: { light: { "--formsey-button-background": "rgb(1, 2, 3)", "--formsey-button-border": "transparent", "--formsey-primary-background": "rgb(4, 5, 6)", "--formsey-dialog-title-background": "rgb(7, 8, 9)", "--formsey-popup-border": "rgb(9, 9, 9)" }, dark: {} },
+        spacing: { "--formsey-button-radius": "14px", "--formsey-primary-transform": "none", "--formsey-dialog-title-padding": "3px", "--formsey-popup-radius": "9px", "--formsey-table-bleed": "5px" }
+      })
+      expect([plain.backgroundColor, plain.borderTopColor, plain.borderTopLeftRadius]).to.deep.equal(["rgb(1, 2, 3)", "rgba(0, 0, 0, 0)", "14px"])
+      expect([main.backgroundColor, main.textTransform]).to.deep.equal(["rgb(4, 5, 6)", "none"])
+      expect([title.backgroundColor, title.paddingLeft]).to.deep.equal(["rgb(7, 8, 9)", "3px"])
+      expect([box.borderTopColor, box.borderTopLeftRadius]).to.deep.equal(["rgb(9, 9, 9)", "9px"])
+      expect(table.marginLeft).to.equal("-5px")
+    })
+
+    it("are not needed", async () => {
+      const { plain, main, title, box, table } = await create({ colors: { light: { "--formsey-accent-color": "rgb(1, 2, 3)" }, dark: {} }, spacing: { "--formsey-border-radius": "7px", "--formsey-space-wide": "11px" } })
+      expect([plain.borderTopLeftRadius, box.borderTopLeftRadius]).to.deep.equal(["7px", "7px"])
+      expect([main.backgroundColor, title.backgroundColor]).to.deep.equal(["rgb(1, 2, 3)", "rgb(1, 2, 3)"])
+      expect([main.textTransform, title.paddingLeft, table.marginLeft]).to.deep.equal(["uppercase", "11px", "0px"])
+    })
+  })
 })

@@ -94,13 +94,13 @@ export class Menu extends LitElement {
       position: fixed;
       inset: auto;
       margin: 0;
-      padding: calc(var(--formsey-space-narrow, 8px) / 2) 0;
+      padding: var(--formsey-menu-padding, calc(var(--formsey-space-narrow, 8px) / 2) 0);
       box-sizing: border-box;
       max-width: min(24em, 100vw);
       overflow: auto;
       overscroll-behavior: contain;
       flex-direction: column;
-      font: var(--formsey-font, inherit);
+      font: var(--formsey-menu-font, var(--formsey-font, inherit));
       text-align: start;
       text-transform: none;
       white-space: normal;
@@ -109,8 +109,8 @@ export class Menu extends LitElement {
       -webkit-user-select: none;
       color: var(--formsey-color, CanvasText);
       background: var(--formsey-background, Canvas);
-      border: 1px solid var(--formsey-border, #80808099);
-      border-radius: var(--formsey-border-radius, 4px);
+      border: 1px solid var(--formsey-popup-border, var(--formsey-border, #80808099));
+      border-radius: var(--formsey-popup-radius, var(--formsey-border-radius, 4px));
       box-shadow: var(--formsey-elevation-2-shadow, 0 3px 6px #00000029, 0 3px 6px #0000003b);
       outline: none;
     }
@@ -124,8 +124,8 @@ export class Menu extends LitElement {
       align-items: center;
       gap: var(--formsey-space-narrow, 8px);
       box-sizing: border-box;
-      min-height: var(--formsey-input-height, 2em);
-      padding: 2px var(--formsey-space-wide, 16px) 2px var(--formsey-space-narrow, 8px);
+      min-height: var(--formsey-menu-item-height, var(--formsey-input-height, 2em));
+      padding: var(--formsey-menu-item-padding, 2px var(--formsey-space-wide, 16px) 2px var(--formsey-space-narrow, 8px));
       cursor: pointer;
     }
     button:focus {

@@ -248,6 +248,16 @@ export const FORM_STYLES = css`
     color: var(--formsey-color, inherit);
     transition: border-color 0.15s ease-out, background-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out, transform 0.12s ease-out;
   }
+  formsey-button button {
+    font: var(--formsey-button-font, inherit);
+    color: var(--formsey-button-color, var(--formsey-color, inherit));
+    background: var(--formsey-button-background, var(--formsey-surface, #80808018));
+    border-color: var(--formsey-button-border, var(--formsey-border, #80808099));
+    border-radius: var(--formsey-button-radius, var(--formsey-border-radius, 4px));
+  }
+  formsey-button button>span:not(.spinner) {
+    font: inherit;
+  }
   formsey-button button:active:not([disabled]) {
     transform: scale(0.98);
   }
@@ -256,10 +266,6 @@ export const FORM_STYLES = css`
   }
   button.left {
     justify-content: flex-start;
-  }
-  button.primary {
-    background-color: var(--formsey-accent-color, #1d4ed8);
-    color: var(--formsey-accent-contrast, #ffffff);
   }
   button .photo {
     width: 1.5em;
@@ -277,9 +283,15 @@ export const FORM_STYLES = css`
     opacity: 0.5;
   }
   button.primary {
-    background: var(--formsey-accent-color, #1d4ed8);
-    color: var(--formsey-accent-contrast, #ffffff);
-    text-transform: uppercase;
+    background: var(--formsey-primary-background, var(--formsey-accent-color, #1d4ed8));
+    border-color: var(--formsey-primary-border, var(--formsey-border, #80808099));
+    color: var(--formsey-primary-color, var(--formsey-accent-contrast, #ffffff));
+    text-transform: var(--formsey-primary-transform, uppercase);
+  }
+  @media (hover: hover) {
+    button.primary:hover:not([disabled]) {
+      background: var(--formsey-primary-background-hover, var(--formsey-primary-background, var(--formsey-accent-color, #1d4ed8)));
+    }
   }
   button.danger {
     background: var(--formsey-confirm-color, #b91c1c);
@@ -524,6 +536,7 @@ export const FORM_STYLES = css`
 
   formsey-label .l.w span {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
   formsey-label .l.lines span, formsey-table .title>.text.lines {
     white-space: pre-wrap;
@@ -936,8 +949,8 @@ export const FORM_STYLES = css`
     overflow: hidden;
     color: var(--formsey-color, inherit);
     background: var(--formsey-background, Canvas);
-    border: 1px solid var(--formsey-border, #80808099);
-    border-radius: var(--formsey-border-radius, 4px);
+    border: 1px solid var(--formsey-popup-border, var(--formsey-border, #80808099));
+    border-radius: var(--formsey-popup-radius, var(--formsey-border-radius, 4px));
   }
   .popup:popover-open {
     display: flex;
@@ -1132,6 +1145,9 @@ export const FORM_STYLES = css`
       min-height: 2.75em;
     }
   }
+  formsey-button button[aria-haspopup="menu"]>.chevron {
+    display: var(--formsey-menu-chevron, inline);
+  }
   .chevron {
     flex-shrink: 0;
     margin-left: auto;
@@ -1290,9 +1306,9 @@ export const FORM_STYLES = css`
     display: flex;
     align-items: center;
     gap: var(--formsey-space-narrow, 8px);
-    padding: var(--formsey-space-wide, 16px);
-    color: var(--formsey-accent-contrast, #ffffff);
-    background: var(--formsey-accent-color, #1d4ed8);
+    padding: var(--formsey-dialog-title-padding, var(--formsey-space-wide, 16px));
+    color: var(--formsey-dialog-title-color, var(--formsey-accent-contrast, #ffffff));
+    background: var(--formsey-dialog-title-background, var(--formsey-accent-color, #1d4ed8));
     font-size: larger;
   }
   formsey-pages>.container>header>fs-icon {
@@ -1954,6 +1970,7 @@ export const FORM_STYLES = css`
   }
   formsey-table>.lfw>section>.results {
     position: relative;
+    margin-inline: calc(-1 * var(--formsey-table-bleed, 0px));
     box-sizing: border-box;
     border: var(--formsey-table-border, 1px solid var(--formsey-border, #80808099));
     border-radius: var(--formsey-border-radius, 4px);
@@ -2357,14 +2374,15 @@ export const FORM_STYLES = css`
   }
   formsey-table .rows>.group>div {
     grid-column: 1 / -1;
-    padding: var(--formsey-space-wide, 16px) var(--formsey-space-narrow, 8px) var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-table-group-padding, var(--formsey-space-wide, 16px) var(--formsey-space-narrow, 8px) var(--formsey-space-narrow, 8px));
     color: var(--formsey-label-color, inherit);
-    font-weight: bold;
+    font-weight: var(--formsey-table-group-weight, bold);
   }
   formsey-table .row {
     min-height: var(--fs-row-height, 0);
     outline: none;
     background-color: var(--formsey-background, transparent);
+    border-radius: var(--formsey-table-row-radius, 0);
     transition: background-color 0.15s ease-out;
   }
   formsey-table .row+.row {
@@ -3106,14 +3124,19 @@ export const FORM_STYLES = css`
     overflow: hidden;
     color: var(--formsey-color, inherit);
     background-color: var(--formsey-background, Canvas);
-    border: 1px solid var(--formsey-border, #80808099);
-    border-radius: var(--formsey-border-radius, 4px);
+    border: 1px solid var(--formsey-popup-border, var(--formsey-border, #80808099));
+    border-radius: var(--formsey-popup-radius, var(--formsey-border-radius, 4px));
     box-shadow: var(--formsey-elevation-2-shadow, none);
   }
+  /* The element is as large as the window: a frame for the focus would be around the whole page */
+  dialog.dialogWrapper:focus {
+    outline: none;
+  }
   .dialog>header {
-    color: var(--formsey-accent-contrast, #ffffff);
-    background: var(--formsey-accent-color, #1d4ed8);
-    padding: var(--formsey-space-wide, 16px);
+    font: var(--formsey-dialog-title-font, inherit);
+    color: var(--formsey-dialog-title-color, var(--formsey-accent-contrast, #ffffff));
+    background: var(--formsey-dialog-title-background, var(--formsey-accent-color, #1d4ed8));
+    padding: var(--formsey-dialog-title-padding, var(--formsey-space-wide, 16px));
     cursor: move;
     touch-action: none;
     user-select: none;
@@ -3128,7 +3151,10 @@ export const FORM_STYLES = css`
     align-items: center;
     justify-content: flex-end;
     column-gap: var(--formsey-space-narrow, 8px);
-    padding: var(--formsey-space-wide, 16px);
+    padding: var(--formsey-dialog-actions-padding, var(--formsey-space-wide, 16px));
+  }
+  .dialog>footer>formsey-button button {
+    min-width: var(--formsey-dialog-button-width, 0);
   }
 
   /* Text field */
@@ -3566,7 +3592,7 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     white-space: pre-wrap;
   }
   formsey-markdown .content {
-    padding: var(--formsey-space-narrow, 8px);
+    padding: var(--formsey-markdown-padding, var(--formsey-space-narrow, 8px));
   }
   formsey-markdown pre {
     margin: var(--formsey-space-wide, 16px) 0;
@@ -3583,6 +3609,16 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   formsey-markdown h1, formsey-markdown h2, formsey-markdown h3, formsey-markdown h4 {
     margin: var(--formsey-space-wide, 16px) 0 var(--formsey-space-narrow, 8px) 0;
     font-weight: bolder;
+  }
+  /* Above the first line of the text and below the last one */
+  formsey-markdown .content>:is(p, ul):first-child {
+    margin-top: var(--formsey-markdown-margin, var(--formsey-space-narrow, 8px));
+  }
+  formsey-markdown .content>:is(h1, h2, h3, h4, pre):first-child {
+    margin-top: var(--formsey-markdown-margin, var(--formsey-space-wide, 16px));
+  }
+  formsey-markdown .content>:is(p, ul, h1, h2, h3, h4):last-child {
+    margin-bottom: var(--formsey-markdown-margin, var(--formsey-space-narrow, 8px));
   }
   formsey-markdown h3 {
     font-size: large;

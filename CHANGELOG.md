@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.10
+
+- New settings for the look of buttons, the main button, dialogs, popups, menus, groups of a
+  `table` and `markdown`, see the table in the README. Without them everything looks as before.
+- `dialogSection`: no frame around the whole page anymore when the dialog itself has the focus.
+- `label`: a word that is longer than the line is broken instead of being cut off.
+
 ## 0.7.9
 
 - `table` with `edit`: a column without a width in numbers is at least as wide as the longest
