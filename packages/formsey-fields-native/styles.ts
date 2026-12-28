@@ -2422,7 +2422,8 @@ export const FORM_STYLES = css`
     color: inherit;
   }
   formsey-table .row.selected.selected {
-    background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, var(--formsey-background, Canvas));
+    color: var(--formsey-selected-color, inherit);
+    background-color: var(--formsey-selected-background, color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, var(--formsey-background, Canvas)));
     box-shadow: var(--formsey-table-selected-shadow, inset 3px 0 0 var(--fs-row-color, var(--formsey-accent-color, #1d4ed8)));
   }
   /* After a click the color of the selected row is enough */
@@ -2609,7 +2610,8 @@ export const FORM_STYLES = css`
     }
   }
   formsey-tree .node.selected.selected {
-    background-color: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent);
+    color: var(--formsey-selected-color, inherit);
+    background-color: var(--formsey-selected-background, color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 14%, transparent));
   }
   formsey-tree .node:focus-visible {
     box-shadow: inset 0 0 0 2px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));

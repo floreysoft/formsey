@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.13
+
+- New settings `--formsey-selected-background` and `--formsey-selected-color` for the selected rows of a `table`
+  and the selected entry of a `tree`.
+
 ## 0.7.12
 
 - `tree`: with `singleOpen` opening an item closes the others of the same level.

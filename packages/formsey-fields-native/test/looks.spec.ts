@@ -161,9 +161,11 @@ describe("fixed texts, descriptions and warnings", () => {
       const plain = await look({})
       expect(plain.row.boxShadow).to.contain("inset")
       expect([plain.nodes.paddingTop, plain.node.borderTopLeftRadius]).to.deep.equal(["0px", "0px"])
-      const { table, row, nodes, node } = await look({ "--formsey-table-bleed": "5px", "--formsey-table-selected-shadow": "none", "--formsey-table-row-radius": "6px", "--formsey-tree-padding": "4px", "--formsey-tree-node-radius": "7px" })
+      const { table, row, nodes, node } = await look({ "--formsey-table-bleed": "5px", "--formsey-table-selected-shadow": "none", "--formsey-table-row-radius": "6px", "--formsey-tree-padding": "4px", "--formsey-tree-node-radius": "7px", "--formsey-selected-background": "rgb(1, 2, 3)", "--formsey-selected-color": "rgb(4, 5, 6)" })
       expect([table.marginLeft, row.boxShadow, row.borderTopLeftRadius]).to.deep.equal(["0px", "none", "6px"])
       expect([nodes.paddingTop, node.borderTopLeftRadius]).to.deep.equal(["4px", "7px"])
+      expect([row.color, node.color]).to.deep.equal(["rgb(4, 5, 6)", "rgb(4, 5, 6)"])
+      await waitUntil(() => [row, node].every(({ backgroundColor }) => backgroundColor == "rgb(1, 2, 3)"))
     })
 
     it("are not needed", async () => {
