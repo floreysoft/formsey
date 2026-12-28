@@ -116,6 +116,8 @@ function isVisible(element: Element, scrolled: EventTarget | null): boolean {
 
 /** If there is less room next to an element in px, the popup may cover it. */
 const MIN_ROOM = 100
+/** Distance to the edges of the window in px. Not if the anchor itself is closer to them, and not at a position. */
+const EDGE = 8
 
 /**
  * Shows a popup next to an element. The popup is placed in the top layer, so it
@@ -265,6 +267,7 @@ export class PopupController implements ReactiveController {
     const { style, scrollTop } = this.shown
     const { matchWidth } = this.options
     const maxHeight = this.options.maxHeight?.()
+    const edge = point ? 0 : EDGE
     const below = window.innerHeight - rect.bottom
     // Long entries may use the whole width
     style.left = "0"
@@ -273,13 +276,16 @@ export class PopupController implements ReactiveController {
     style.minWidth = (typeof matchWidth == "function" ? matchWidth() : matchWidth) ? rect.width + "px" : ""
     const height = this.shown.offsetHeight
     const covers = Math.max(rect.top, below) < Math.min(height, rect.height, MIN_ROOM)
-    const above = !covers && height > below && rect.top > below
+    const above = !covers && height > below - edge && rect.top > below
     const top = covers ? Math.max(0, rect.top) : rect.bottom
     style.top = above ? "auto" : top + "px"
     style.bottom = above ? window.innerHeight - rect.top + "px" : "auto"
-    const room = (above ? rect.top : window.innerHeight - top) + "px"
+    const room = Math.max(0, (above ? rect.top : window.innerHeight - top) - edge) + "px"
     style.maxHeight = maxHeight ? `min(${room}, ${maxHeight})` : room
-    style.left = Math.max(0, Math.min(rect.left, document.documentElement.clientWidth - this.shown.offsetWidth)) + "px"
+    const { clientWidth } = document.documentElement, width = this.shown.offsetWidth
+    const side = Math.min(edge, Math.max(0, (clientWidth - width) / 2))
+    const end = Math.max(clientWidth - side, Math.min(clientWidth, rect.right))
+    style.left = Math.max(0, Math.min(side, rect.left), Math.min(rect.left, end - width)) + "px"
     // Has been lost if the whole content was visible for a moment
     this.shown.scrollTop = scrollTop
   }

@@ -709,6 +709,44 @@ describe("dialog and popup", () => {
     expect(root.activeElement === trigger, "focus").to.be.true
   })
 
+  it("popup stays open after a click on something in it that cannot have the focus", async () => {
+    // Like a card or a row of the page around the form
+    const around = document.body.appendChild(document.createElement("div"))
+    around.tabIndex = 0
+    const form = await createForm([{ type: "popupSection", name: "x", trigger: { type: "button", text: "Open" }, fields: [...REQUIRED, { type: "label", label: "Text" }] }])
+    around.append(form)
+    const field = find<PopupSectionField>(form, "x")
+    await field.open()
+    await settled(form)
+    const popup = field.querySelector<HTMLElement>(".popup")!, root = form.querySelector("formsey-styled-form")!.shadowRoot!
+    // What the browser does after a press on the text
+    popup.focus()
+    await settled(form)
+    expect(field.visible).to.be.true
+    expect(root.activeElement === popup, "focus").to.be.true
+    around.focus()
+    await settled(form)
+    expect(field.visible, "the focus has left the popup").to.be.false
+    around.remove()
+  })
+
+  it("popup keeps a distance to the edges of the window", async () => {
+    const form = await createForm([{ type: "popupSection", name: "x", width: "5000px", trigger: { type: "button", text: "Open" }, fields: Array.from({ length: 60 }, (_, i) => ({ type: "string", name: "a" + i, label: "A" })) }])
+    const field = find<PopupSectionField>(form, "x")
+    form.style.cssText = "position:fixed;left:40px;top:20px"
+    await field.open()
+    await settled(form)
+    for (let i = 0; i < 4; i++) {
+      await new Promise(requestAnimationFrame)
+    }
+    const popup = field.querySelector(".popup")!
+    popup.getAnimations().forEach(animation => animation.finish())
+    const { left, right, bottom } = popup.getBoundingClientRect(), { clientWidth } = document.documentElement
+    expect(left).to.be.closeTo(8, 1)
+    expect(clientWidth - right).to.be.closeTo(8, 1)
+    expect(innerHeight - bottom).to.be.closeTo(8, 1)
+  })
+
   for (const maxHeight of [undefined, "50vh"]) it(`popup with a trigger like a select, ${maxHeight || "as high as possible"}`, async () => {
     const items = Array.from({ length: 80 }, (_, i) => ({ id: "i" + i, label: "Item " + i }))
     const text = "A long name that does not fit into the button ".repeat(5)

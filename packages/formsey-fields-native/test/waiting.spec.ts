@@ -139,6 +139,29 @@ describe("button that waits for the application", () => {
     })
   }
 
+  for (const horizontal of ["left", "center", "right", undefined]) {
+    it(`keeps its size above a longer error, ${horizontal || "as wide as the form"}`, async () => {
+      const buttons = [{ type: "button", name: "cancel", text: "Cancel" }, { type: "button", name: "save", text: "Save" }]
+      const form = await createForm(horizontal ? [{ type: "form", layout: { xs: { formatter: "flex", direction: "horizontal", horizontal, vertical: "top" } }, fields: buttons }] : buttons)
+      form.style.cssText = "display:block;width:600px"
+      await settled(form)
+      const clicks = onClick(form), box = () => query(form, "save", "button").getBoundingClientRect(), { width, right } = box()
+      for (let i = 0; i < 2; i++) {
+        query(form, "save", "button").click()
+        await settled(form)
+        clicks[i].reject("The disk is full, please delete something")
+        await settled(form)
+        const message = query(form, "save", ".lfet>div").getBoundingClientRect()
+        expect(box().width).to.be.closeTo(width, 1)
+        horizontal ? expect(message.width).to.be.greaterThan(width) : expect(width).to.be.greaterThan(500)
+        const field = find(form, "save").getBoundingClientRect()
+        if (horizontal == "right") expect(box().right).to.be.closeTo(right, 1)
+        else if (horizontal == "center") expect(box().left - field.left).to.be.closeTo(field.right - box().right, 1)
+        else expect(box().left).to.be.closeTo(field.left, 1)
+      }
+    })
+  }
+
   for (const type of ["button", "link"]) {
     it(`${type}: the application can say that it is busy, also in a table, and the focus stays`, async () => {
       const definition = (busy: boolean) => ({ type: "form", fields: [{ type, name: "save", text: "Save", busy },

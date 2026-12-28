@@ -961,6 +961,10 @@ export const FORM_STYLES = css`
   }
   formsey-popup-section .popup {
     overflow: auto;
+    outline: none;
+  }
+  formsey-popup-section .popup:not(.dropdown) {
+    max-width: calc(100vw - 16px);
   }
   formsey-popup-section .popup.dropdown formsey-tree>.lfw>.tree {
     border: none;

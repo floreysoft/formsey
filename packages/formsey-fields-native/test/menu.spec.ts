@@ -346,7 +346,7 @@ describe("openMenu()", () => {
     expect(await open(-200, innerHeight + 400)).to.deep.equal([0, height])
     expect(await open(30, innerHeight + 400), "from its start").to.deep.equal([30, 30 + height])
     expect(await open(30, innerHeight - 60), "hardly any room").to.deep.equal([30, 30 + height])
-    expect(await open(110, innerHeight - 210), "scrolled in the room above it").to.deep.equal([0, 110])
+    expect(await open(110, innerHeight - 210), "scrolled in the room above it").to.deep.equal([8, 110])
     const original = Object.getOwnPropertyDescriptor(window, "innerHeight")!
     Object.defineProperty(window, "innerHeight", { value: 120, configurable: true })
     try {

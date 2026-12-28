@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.15
+
+- `popupSection`: a click on something in the popup that cannot have the focus, e.g. on a checkbox or a text, no longer
+  closes the popup if something around the form can have the focus.
+- Popups keep a distance of 8 pixels to the edges of the window, unless their field is closer to them.
+- `button`: an error that is longer than the button no longer makes the button wider.
+
 ## 0.7.14
 
 - Scrollbars are visible again if `--formsey-surface` has the color of the background.

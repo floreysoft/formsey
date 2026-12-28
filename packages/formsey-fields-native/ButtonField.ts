@@ -123,6 +123,32 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     return this.definition?.confirmationMessage || translate("formsey.confirmAgain")
   }
 
+  protected updated(changed: Map<PropertyKey, unknown>) {
+    super.updated(changed)
+    if (changed.has("failure")) {
+      this.keepSize()
+    }
+  }
+
+  /** An error that is longer than the button makes the field wider, but not the button. It stays where it was. */
+  private keepSize() {
+    const { button } = this, message = this.failure && this.renderRoot.querySelector<HTMLElement>(".lfet.line")
+    if (!button) {
+      return
+    }
+    button.style.alignSelf = ""
+    if (message) {
+      message.style.display = "none"
+      const before = button.getBoundingClientRect()
+      message.style.display = ""
+      const { left, right, width } = button.getBoundingClientRect()
+      if (width - before.width >= 1) {
+        const [start, end] = [before.left - left < 1, right - before.right < 1]
+        button.style.alignSelf = start == end ? "center" : start == (getComputedStyle(this).direction != "rtl") ? "start" : "end"
+      }
+    }
+  }
+
   protected willUpdate() {
     if (this.confirming && (this.disabled || !this.confirmsItself)) {
       this.stopConfirming()
