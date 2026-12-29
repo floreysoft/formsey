@@ -1,7 +1,7 @@
 import "@formsey/fields-native";
 import { getLibrary } from "@formsey/core";
 import { expect } from "@open-wc/testing";
-import { createForm, press, query, settled } from "../../formsey-fields-native/test/helpers";
+import { accessible, createForm, press, query, settled } from "../../formsey-fields-native/test/helpers";
 import { testLibrary } from "../../formsey-fields-native/test/library-tests";
 import "../index";
 
@@ -56,6 +56,21 @@ describe("vaadin: table", () => {
     expect(box(".filters input").right).to.be.at.most(box(".fs-close").left)
     expect(box(".fs-close").right).to.be.at.most(box(".filters").right)
     expect(box(".filters input").bottom).to.be.at.most(box(".head").bottom)
+  })
+})
+
+describe("vaadin: multipleChoice", () => {
+  it("options have descriptions and icons", async () => {
+    const options = [{ label: "Upload", value: "upload", description: "Stores the document", icon: "Plus" }, { label: "Print", value: "print" }]
+    const form = await createForm([{ type: "multipleChoice", name: "m", label: "Action", options }], { m: "print" }, "vaadin")
+    const radios = [...form.findField("m")!.querySelectorAll<any>("vaadin-radio-button")]
+    expect(radios.map(radio => radio.querySelectorAll("label").length)).to.deep.equal([1, 1])
+    expect(radios.map(radio => radio.querySelector("label").textContent)).to.deep.equal(["Upload Stores the document", "Print"])
+    expect(radios.map(radio => radio.querySelectorAll(".oi svg").length)).to.deep.equal([1, 0])
+    query(form, "m", ".od").click()
+    await settled(form)
+    expect(form.value).to.deep.equal({ m: "upload" })
+    await accessible(form)
   })
 })
 

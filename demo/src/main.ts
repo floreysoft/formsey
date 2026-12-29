@@ -11,7 +11,7 @@ import '@formsey/fields-material';
 import '@formsey/fields-vaadin';
 // Vaadin 25 components are unstyled until a theme stylesheet is loaded
 import '@vaadin/vaadin-lumo-styles/lumo.css';
-import { getLibrary, type Form } from '@formsey/core';
+import { FieldClickEvent, getLibrary, InvalidError, type Form } from '@formsey/core';
 import { EXAMPLES, logEntry } from './examples';
 import { createSettings } from './settings';
 import { StepsField } from './StepsField';
@@ -89,6 +89,13 @@ form.addEventListener('click', e => {
     const { items } = definition.fields[0]
     items.push(logEntry(items.length))
     form.definition = definition
+  }
+  // The button is busy until the promise is settled. A rejected one shows its text below the button
+  if (e instanceof FieldClickEvent && name == "wait") {
+    e.waitUntil(new Promise(resolve => setTimeout(resolve, 2000)))
+  }
+  if (e instanceof FieldClickEvent && name == "fail") {
+    e.waitUntil(new Promise((_, reject) => setTimeout(() => reject(new InvalidError("The server is not available")), 1000)))
   }
   if (name == "parts.accept") {
     (form.findField("steps") as StepsField).add(detail(e).value.label)

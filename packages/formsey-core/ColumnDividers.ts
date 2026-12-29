@@ -37,7 +37,7 @@ export class ColumnDividers {
     const key = keyOf(layout)
     const widths = this.widths.get(key) || layout.columns.map((column: any) => Number(column.width ?? column) || 1)
     const gap = layout.gaps == "wide" ? "var(--formsey-space-wide, 16px)" : layout.gaps == "none" ? "0px" : "var(--formsey-space-narrow, 8px)"
-    return widths.slice(1).map((width: number, i: number) => html`<div class="fdv" role="separator" tabindex="0" aria-orientation="vertical" aria-label=${translate("formsey.resizeColumns")} aria-valuenow=${Math.round(widths[i] * 100 / (widths[i] + width))} style="grid-column:${i + 1}/${i + 2};left:calc(100% + ${gap} / 2)" @pointerdown=${(e: PointerEvent) => this.dragStart(e, i)} @pointermove=${(e: PointerEvent) => this.dragMove(e, key)} @pointerup=${this.dragEnd} @pointercancel=${this.dragEnd} @keydown=${(e: KeyboardEvent) => this.moveKey(e, i, key)} @dblclick=${(e: Event) => this.reset(e, key)}></div>`)
+    return widths.slice(1).flatMap((width: number, i: number) => rowsBetween(layout, i).map(rows => html`<div class="fdv" role="separator" tabindex="0" aria-orientation="vertical" aria-label=${translate("formsey.resizeColumns")} aria-valuenow=${Math.round(widths[i] * 100 / (widths[i] + width))} style="grid-column:${i + 1}/${i + 2};${rows}left:calc(100% + ${gap} / 2)" @pointerdown=${(e: PointerEvent) => this.dragStart(e, i)} @pointermove=${(e: PointerEvent) => this.dragMove(e, key)} @pointerup=${this.dragEnd} @pointercancel=${this.dragEnd} @keydown=${(e: KeyboardEvent) => this.moveKey(e, i, key)} @dblclick=${(e: Event) => this.reset(e, key)}></div>`))
   }
 
   /** The current widths in pixels. */
@@ -99,6 +99,27 @@ export class ColumnDividers {
 function isResizable(layout: Layout | undefined): layout is ColumnsLayout | AreasLayout {
   const { resizable, columns } = (layout || {}) as Partial<ColumnsLayout>
   return !!resizable && Array.isArray(columns) && columns.length > 1
+}
+
+/**
+ * The styles that place the dividers after a column: one for all rows, or with
+ * areas one for each group of rows without a field across both columns.
+ */
+function rowsBetween(layout: ColumnsLayout | AreasLayout, index: number): string[] {
+  const { areas } = layout as AreasLayout
+  if (!areas?.length) {
+    return [""]
+  }
+  const groups: number[][] = []
+  areas.forEach((row, i) => {
+    const names = row.trim().split(/\s+/)
+    if (names[index] == "." || names[index] != names[index + 1]) {
+      const last = groups[groups.length - 1]
+      last?.[1] == i ? last[1]++ : groups.push([i, i + 1])
+    }
+  })
+  // The area of a grid is without its padding
+  return groups.map(([start, end]) => `grid-row:${start + 1}/${end + 1};padding-block:0;`)
 }
 
 function keyOf(layout: ColumnsLayout | AreasLayout): string {

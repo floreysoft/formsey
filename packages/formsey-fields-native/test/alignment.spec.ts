@@ -1,6 +1,8 @@
 import type { Form } from "@formsey/core";
 import { expect } from "@open-wc/testing";
 import "../index";
+import "@formsey/fields-material";
+import "@formsey/fields-vaadin";
 import { createForm, OPTIONS } from "./helpers";
 
 const COLUMNS = { xs: { formatter: "columns", columns: [1, 1] } }
@@ -30,6 +32,22 @@ describe("alignment of the fields in a row", () => {
     it(`${type}: with and without labels and help texts`, async () => {
       for (const [a, b] of [[{ label: "A" }, { label: "B" }], [{ label: "A" }, {}], [{}, { label: "B" }], [{ label: LONG }, { label: "B" }], [{ label: "A", helpText: "Help" }, { label: "B" }]]) {
         expect(distance(await create(a, { type, ...extra, ...b })), JSON.stringify([a, b])).to.be.below(1)
+      }
+    })
+  }
+
+  for (const library of ["native", "vaadin", "material"]) {
+    it(`the descriptions of options do not count: ${library}`, async () => {
+      const choices = (type: string, name: string, description?: string) => ({ type, name, label: name, layout: "vertical", options: [{ label: "One", value: "1", description }, { label: "Two", value: "2" }] })
+      for (const type of ["multipleChoice", "checkboxes"]) {
+        const form = await createForm([{ type: "form", name: "", layout: COLUMNS, fields: [choices(type, "a", "For a single person"), choices(type, "b")] }] as any, undefined, library)
+        await painted()
+        await painted()
+        const [a, b] = ["a", "b"].map(name => {
+          const control = form.findField(name)!.querySelector(".rb, .cm, vaadin-radio-button, vaadin-checkbox, md-radio, md-checkbox")!
+          return (control.shadowRoot?.querySelector("[part=radio], [part=checkbox]") || control).getBoundingClientRect()
+        })
+        expect(Math.abs(a.top + a.height / 2 - b.top - b.height / 2), type).to.be.below(1.5)
       }
     })
   }

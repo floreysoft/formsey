@@ -79,8 +79,9 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   public get alignmentElement(): Element | undefined {
     const { container } = this.constructor as typeof LabeledField
     const control = container ? undefined : [...this.renderRoot?.querySelector(":scope>.lfw")?.children ?? []].find(child => !child.matches(".lfl, .lfet, .lfht, style, link"))
-    // The first of several options counts
-    return control?.matches(".choices:not(.horizontal)") && control.firstElementChild || control
+    // The first of several options counts, without the description below its label
+    const option = control?.matches(".choices:not(.horizontal)") ? control.firstElementChild : undefined
+    return option?.querySelector(".rl:has(>.od)>:first-child, .lfw:has(>.lfht)>:not(.lfl, .lfet, .lfht)") || option || control
   }
 
   protected willUpdate(changedProperties: PropertyValues) {

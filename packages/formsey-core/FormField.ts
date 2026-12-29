@@ -142,7 +142,7 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
     const boxStyle = !this.definition?.deferLayout ? `${formatter?.outerBoxStyle?.(layout) || ""};${formatter?.innerBoxStyle?.(layout) || ""};${formatter?.backgroundStyle?.(layout) || ""};` : ""
     const style = `${boxStyle}${formatter?.containerStyle?.(withoutHidden(layout, invisible), this.definition) || ""}`
     return html`<section role=${ifDefined(this.labelledBy ? "group" : undefined)} aria-labelledby=${ifDefined(this.labelledBy)} aria-describedby=${ifDefined(this.labelledBy ? this.describedBy : undefined)}>
-      <div class="ffg" style="${style}">${!this.definition?.deferLayout && formatter?.backgroundStyle ? html`<div class="fbg" style=${formatter?.elevationStyle?.(layout) || ""}></div>` : undefined}${templates}${this.dividers.render(this.layoutController.layout)}</div>${hidden}
+      <div class="ffg" style="${style}">${!this.definition?.deferLayout && formatter?.backgroundStyle ? html`<div class="fbg" style=${formatter?.elevationStyle?.(layout) || ""}></div>` : undefined}${templates}${this.dividers.render(withoutHidden(this.layoutController.layout, invisible))}</div>${hidden}
     </section>`
   }
 

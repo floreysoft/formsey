@@ -30,6 +30,14 @@ registerDataSource("files", async ({ search = "", filters = {}, keys, parameters
   return { items: matches.slice(start, end), cursor: end < matches.length ? String(end) : undefined }
 })
 
+/** The same files as options of a select. */
+registerDataSource("names", async ({ search = "", keys, cursor, length }) => {
+  await new Promise(resolve => setTimeout(resolve, 600))
+  const matches = FILES.filter(file => keys ? keys.includes(file.id) : file.name.toLowerCase().includes(search.toLowerCase()))
+  const start = Number(cursor || 0), end = start + length
+  return { items: matches.slice(start, end).map(({ id, name }) => ({ value: id, label: name })), cursor: end < matches.length ? String(end) : undefined }
+})
+
 /** Folders with subfolders. The archive has many of them, one can never be opened. */
 registerDataSource("folders", async ({ parent, cursor, length }) => {
   await new Promise(resolve => setTimeout(resolve, 600))

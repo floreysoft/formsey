@@ -72,6 +72,11 @@ export const VAADIN_STYLES = css`
     font: inherit;
   }
 
+  /* The component has a space in front of the label */
+  vaadin-radio-button .oi {
+    margin-left: 0;
+  }
+
   /* The marker of required fields follows the text of the label */
   [slot="label"] {
     display: inline;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.18
+
+- The handle between resizable columns is a thin line as high as the fields. With the layout `areas` it does not cross
+  fields that span both columns.
+- Vaadin: `multipleChoice` shows the icons and descriptions of its options.
+- Choices next to other fields are aligned by the label of their first option, no matter if it has a description.
+- The demo has examples for all types of fields.
+
 ## 0.7.17
 
 - Fields next to each other are aligned by their inputs, no matter whether they have a label or a help text, whether a

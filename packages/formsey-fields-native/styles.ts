@@ -926,13 +926,15 @@ export const FORM_STYLES = css`
     background-color: currentColor;
     opacity: 0;
   }
-  /* Divider in the space between two resizable columns */
+  /* Divider in the space between two resizable columns. The line is as high as the fields: it has the same padding as the form */
   .fdv {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: 1;
+    box-sizing: border-box;
     width: 14px;
+    padding-block: inherit;
     transform: translateX(-50%);
     cursor: col-resize;
     touch-action: none;
@@ -941,24 +943,23 @@ export const FORM_STYLES = css`
   }
   .fdv::before {
     content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 4px;
-    height: min(2.5em, 100%);
-    border-radius: 2px;
+    display: block;
+    width: 2px;
+    height: 100%;
+    margin: 0 auto;
+    border-radius: 1px;
     background: var(--formsey-border, #80808099);
-    transform: translate(-50%, -50%);
-    transition: height 0.15s ease-out, background-color 0.15s ease-out;
+    opacity: 0.4;
+    transition: opacity 0.15s ease-out, background-color 0.15s ease-out;
   }
   .fdv:is(:focus-visible, :active)::before {
-    height: 100%;
     background: var(--formsey-accent-color, #1d4ed8);
+    opacity: 0.7;
   }
   @media (hover: hover) {
     .fdv:hover::before {
-      height: 100%;
       background: var(--formsey-accent-color, #1d4ed8);
+      opacity: 0.7;
     }
   }
   .fff {

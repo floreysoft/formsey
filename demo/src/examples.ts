@@ -1,4 +1,5 @@
 import type { FormDefinition } from '@formsey/core';
+import { MORE_EXAMPLES } from './more-examples';
 import './sources';
 
 /** One entry in the playground's example switcher. */
@@ -397,5 +398,6 @@ export const EXAMPLES: Example[] = [
       ]
     }),
     value: { source: "function hello() {\n  return 'Formsey'\n}" }
-  }
+  },
+  ...MORE_EXAMPLES
 ]

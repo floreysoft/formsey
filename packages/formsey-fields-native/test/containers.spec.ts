@@ -398,6 +398,38 @@ describe("sections", () => {
     expect(dividers().length).to.equal(0)
   })
 
+  it("the line between resizable areas does not cross fields over both columns", async () => {
+    const layout = { formatter: "areas", columns: [1, 1], areas: ["a a", "b c", "d c", "e e", "f g"], gaps: "wide", padding: "wide", resizable: true }
+    const fields = [..."abcdefg"].map(name => ({ type: "string", name, label: name }))
+    const form = await createForm([{ type: "form", name: "s", fields: fields.slice(1), layout: { xs: { ...layout, areas: layout.areas.slice(1) } } }, { type: "form", name: "t", fields, layout: { xs: layout } }])
+    form.style.cssText = "display:block;width:900px"
+    await settled(form)
+    const box = (element: Element) => element.getBoundingClientRect()
+    for (const name of ["s", "t"]) {
+      const dividers = [...find(form, name).querySelectorAll<HTMLElement>(".fdv")]
+      const cell = (field: string) => box(find(form, `${name}.${field}`).closest(".fff")!)
+      expect(dividers.length).to.equal(2)
+      expect(box(dividers[0]).top).to.be.closeTo(cell("b").top, 1)
+      expect(box(dividers[0]).bottom).to.be.closeTo(cell("d").bottom, 1)
+      expect(box(dividers[1]).top).to.be.closeTo(cell("f").top, 1)
+      expect(box(dividers[1]).bottom).to.be.closeTo(cell("f").bottom, 1)
+      const width = cell("b").width
+      press(dividers[1], "ArrowRight")
+      await settled(form)
+      expect(cell("b").width, "all rows change").to.be.closeTo(width + 16, 1)
+    }
+    await accessible(form)
+  })
+
+  it("the line between resizable areas starts below a field only if it is visible", async () => {
+    const layout = { formatter: "areas", columns: [1, 1], areas: ["a a", "b c"], gaps: "wide", resizable: true }
+    const form = await createForm([{ type: "form", name: "s", layout: { xs: layout }, fields: ["a", "b", "c"].map(name => ({ type: "string", name, label: name, visible: name == "a" ? false : undefined })) }])
+    const divider = find(form, "s").querySelector(".fdv")!.getBoundingClientRect()
+    const cell = find(form, "s.b").closest(".fff")!.getBoundingClientRect()
+    expect(divider.top).to.be.closeTo(cell.top, 1)
+    expect(divider.bottom).to.be.closeTo(cell.bottom, 1)
+  })
+
   it("tabs show the tab with the error and work with the keyboard", async () => {
     const form = await createForm([CONTAINERS.tabs.definition])
     const tabs = find<TabsField>(form, "x")
