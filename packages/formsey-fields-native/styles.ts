@@ -424,12 +424,65 @@ export const FORM_STYLES = css`
     color: #ffffff;
     background: var(--formsey-confirm-color, #b91c1c);
     border-color: var(--formsey-confirm-color, #b91c1c);
-    animation: formsey-confirm 1s ease-in-out infinite;
+    animation: formsey-confirm 0.8s step-end infinite;
   }
+  /* Changes at once: halfway the text could not be read. Never more than three times a second */
   @keyframes formsey-confirm {
     50% {
-      background: color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 72%, #000000);
-      box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 35%, transparent);
+      color: var(--formsey-confirm-color, #b91c1c);
+      background: #ffffff;
+      box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--formsey-confirm-color, #b91c1c) 45%, transparent);
+    }
+  }
+  /* The question of a button that waits for the second click. ButtonField.ts places it */
+  .question[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0.35em 0.8em;
+    border: 0;
+    border-radius: 1em;
+    overflow: visible;
+    box-sizing: border-box;
+    max-width: min(20em, calc(100vw - 16px));
+    font: var(--formsey-font, inherit);
+    font-weight: bold;
+    text-align: center;
+    color: #ffffff;
+    background: var(--formsey-confirm-color, #b91c1c);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    transform-origin: var(--fs-arrow, 50%) 100%;
+    animation: formsey-question 0.2s cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  .question[popover]::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: var(--fs-arrow, 50%);
+    border: 6px solid transparent;
+    border-top-color: var(--formsey-confirm-color, #b91c1c);
+    border-bottom-width: 0;
+    translate: -50% 0;
+  }
+  .question[popover].below {
+    transform-origin: var(--fs-arrow, 50%) 0;
+  }
+  .question[popover].below::after {
+    top: auto;
+    bottom: 100%;
+    border-width: 0 6px 6px;
+    border-bottom-color: var(--formsey-confirm-color, #b91c1c);
+  }
+  @keyframes formsey-question {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .question[popover] {
+      animation: none;
     }
   }
   /* Waits for what the click has started */

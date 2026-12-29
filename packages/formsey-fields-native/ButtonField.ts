@@ -12,6 +12,8 @@ import './PopupSectionField';
 const CONFIRMATION_TIME = 5000
 /** The second click of a double click does not count. */
 const DOUBLE_CLICK_TIME = 300
+/** Distance between the button and its question in px, with room for the arrow, and the one to the edges of the window. */
+const GAP = 9, EDGE = 8
 
 /**
  * `<formsey-button>`, field type `button`: A button. Fires a click event with
@@ -44,8 +46,8 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
 
   private confirmationTimer: ReturnType<typeof setTimeout> | undefined
   private confirmingSince = 0
-  /** The width before the text has changed, so that the button stays below the pointer. */
-  private width = 0
+  /** The next time the question is placed. */
+  private frame = 0
 
   /** The control. */
   get button(): HTMLElement | null {
@@ -67,9 +69,9 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     const dropdown = expanded !== undefined, menu = !!this.menuItems
     const image = this.busy ? html`<span class="spinner"></span>` : resolveIcon(icon)
     const type = buttonType == "submit" || buttonType == "reset" ? buttonType : "button"
-    const { text, busy, confirming, classes } = this
+    const { text, busy, classes } = this
     const content = !text ? undefined : dropdown ? html`<span class="text">${text}</span>` : html`<span>${text}</span>`
-    return html`<button class=${classMap(classes)} type=${type} style=${ifDefined(confirming ? `min-width:${this.width}px` : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
+    return html`<button class=${classMap(classes)} type=${type} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-haspopup=${ifDefined(menu ? "menu" : dropdown ? "dialog" : undefined)} aria-expanded=${ifDefined(menu || dropdown ? ((menu ? this.menuOpen : expanded) ? "true" : "false") : undefined)} aria-busy=${ifDefined(busy || undefined)} aria-disabled=${ifDefined(busy || undefined)} @click=${this.clicked} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred} ?disabled=${this.disabled} ?autofocus=${autofocus} title=${ifDefined(this.tooltip)}>${iconPosition == "end" ? [content, image] : [image, content]}${dropdown || menu && text ? ICON_EXPAND : undefined}</button>${this.renderStatus()}`;
   }
 
   /** The field type. An element that is used directly needs none in its definition. */
@@ -82,9 +84,9 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     return { left: align == "left", primary: theme == "primary", success: theme == "success", warning: theme == "warning", danger: theme == "danger", confirming, busy, dropdown: expanded !== undefined }
   }
 
-  /** Tells screen readers that a second click is needed. */
+  /** Tells screen readers that a second click is needed. Everybody else sees the question in a bubble, so the button keeps its text and size. */
   protected renderStatus(): TemplateResult | undefined {
-    return this.confirmsItself ? html`<span class="hint" role="status">${this.confirming ? this.confirmation : ""}</span>` : undefined
+    return this.confirmsItself ? html`<span class="hint" role="status">${this.confirming ? this.confirmation : ""}</span>${this.confirming ? html`<span class="question" popover="manual" aria-hidden="true">${this.definition!.confirmationMessage || translate("formsey.confirmQuestion")}</span>` : undefined}` : undefined
   }
 
   protected renderFooter(): TemplateResult | undefined {
@@ -111,8 +113,7 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
   }
 
   protected get text(): string | TemplateResult | undefined {
-    const { text, confirmationMessage } = this.definition!
-    return this.confirming && text && confirmationMessage ? confirmationMessage : text
+    return this.definition!.text
   }
 
   protected get tooltip(): string | undefined {
@@ -128,6 +129,29 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
     if (changed.has("failure")) {
       this.keepSize()
     }
+    if (changed.has("confirming")) {
+      cancelAnimationFrame(this.frame)
+      this.placeQuestion()
+    }
+  }
+
+  /** Above the button, or below it without room there. It follows the button as long as it is shown. */
+  private placeQuestion = () => {
+    const bubble = this.renderRoot.querySelector<HTMLElement>(".question"), { button } = this
+    if (!bubble?.isConnected || !button) {
+      return
+    }
+    if (!bubble.matches(":popover-open")) {
+      bubble.showPopover()
+    }
+    const { left, top, bottom, width } = button.getBoundingClientRect(), { offsetWidth, offsetHeight } = bubble
+    const center = left + width / 2, below = top < offsetHeight + GAP + EDGE
+    const start = Math.max(EDGE, Math.min(center - offsetWidth / 2, document.documentElement.clientWidth - EDGE - offsetWidth))
+    bubble.classList.toggle("below", below)
+    bubble.style.left = `${start}px`
+    bubble.style.top = `${below ? bottom + GAP : top - offsetHeight - GAP}px`
+    bubble.style.setProperty("--fs-arrow", `${center - start}px`)
+    this.frame = requestAnimationFrame(this.placeQuestion)
   }
 
   /** An error that is longer than the button makes the field wider, but not the button. It stays where it was. */
@@ -208,7 +232,6 @@ export class ButtonField extends LabeledField<ButtonFieldDefinition, void> {
       this.stopConfirming()
       return true
     }
-    this.width = this.button?.offsetWidth || 0
     this.confirming = true
     this.failure = undefined
     this.confirmingSince = performance.now()

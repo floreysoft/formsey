@@ -98,7 +98,7 @@ export interface MenuItem {
  * `confirm` asks for confirmation before the click event is fired: `true` or
  * `"popup"` in a popup, `"click"` by the button itself, which blinks in red and
  * needs a second click. `confirmationMessage` is the question, in the second case
- * the text of the button until then.
+ * in a bubble next to the button until then.
  *
  * With `buttonType: "menu"` the button opens a menu with its `items`. They are read when the menu opens, a function is
  * asked for them each time. Choosing an item fires the click event with its name after the one of the button, e.g. `file.copy`, and the

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.16
+
+- `button` with `confirm: "click"`: the question is shown in a bubble next to the button. The button keeps its text and
+  its size, and blinks more clearly.
+
 ## 0.7.15
 
 - `popupSection`: a click on something in the popup that cannot have the focus, e.g. on a checkbox or a text, no longer

@@ -66,11 +66,24 @@ describe("button that has to be confirmed with a second click", () => {
     expect(clicks.length, "asks again").to.equal(1)
   })
 
-  it("shows the question as its text", async () => {
-    const form = await create({ confirmationMessage: "Really?" })
-    button(form).click()
-    await settled(form)
-    expect(button(form).textContent!.trim()).to.equal("Really?")
+  it("shows the question in a bubble and keeps its text and size", async () => {
+    for (const [confirmationMessage, question] of [["Really?", "Really?"], [undefined, "Are you sure?"]]) {
+      const form = await create({ confirmationMessage })
+      const size = () => { const { x, y, width, height } = button(form).getBoundingClientRect(); return [x, y, width, height] }
+      const before = size(), bubble = () => button(form).parentElement!.querySelector<HTMLElement>(".question")
+      expect(bubble()).to.equal(null)
+      button(form).click()
+      await settled(form)
+      expect([bubble()!.textContent, bubble()!.matches(":popover-open"), button(form).textContent!.trim()]).to.deep.equal([question, true, "Delete"])
+      expect(size()).to.deep.equal(before)
+      await aTimeout(300)
+      const box = bubble()!.getBoundingClientRect(), { top, bottom } = button(form).getBoundingClientRect()
+      expect(box.bottom < top || box.top > bottom, "does not cover the button").to.equal(true)
+      expect([box.left >= 8, box.right <= innerWidth - 8, box.top >= 8]).to.deep.equal([true, true, true])
+      press(button(form), "Escape")
+      await settled(form)
+      expect(bubble()).to.equal(null)
+    }
   })
 
   it("forgets the first click", async () => {
