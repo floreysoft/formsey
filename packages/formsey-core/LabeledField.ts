@@ -20,12 +20,14 @@ import { getUniqueElementId, translate } from './Registry';
  * `required` is checked here for all fields that are not based on a native
  * input, see {@link LabeledField.isEmpty}.
  *
- * CSS classes used in the markup: `lfw` wrapper, `lfi` invalid, `lfl` label,
+ * CSS classes used in the markup: `lfw` wrapper, `lfi` invalid, `lfd` disabled, `lfo` read-only, `lfl` label,
  * `lfr` required marker (its text comes from the style sheet), `lfht` help text, `lfet` error text.
  */
 export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T, V> {
   /** Set to true in a subclass if the label does not belong to a single control. */
   static group = false
+  /** Set to true in a subclass if the control can have several lines. The first one is aligned with the fields next to it. */
+  static multiline = false
 
   /** Unique prefix of all ids used by this field. */
   protected readonly elementId = getUniqueElementId()
@@ -70,6 +72,17 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
     return this.disabled || !!(<InputFieldDefinition>this.definition)?.readonly
   }
 
+  /**
+   * The input, by which the field is aligned with the fields next to it, see `RowAlignment`. By default it is what
+   * `renderField` returns. Undefined if there is none, e.g. for containers, whose fields are aligned on their own.
+   */
+  public get alignmentElement(): Element | undefined {
+    const { container } = this.constructor as typeof LabeledField
+    const control = container ? undefined : [...this.renderRoot?.querySelector(":scope>.lfw")?.children ?? []].find(child => !child.matches(".lfl, .lfet, .lfht, style, link"))
+    // The first of several options counts
+    return control?.matches(".choices:not(.horizontal)") && control.firstElementChild || control
+  }
+
   protected willUpdate(changedProperties: PropertyValues) {
     super.willUpdate(changedProperties)
     const previous = changedProperties.get("definition") as InputFieldDefinition | undefined
@@ -80,7 +93,7 @@ export abstract class LabeledField<T extends FieldDefinition, V> extends Field<T
   }
 
   protected render(): TemplateResult | undefined {
-    return html`<div class="${classMap({ lfw: true, lfi: !!this.error })}">${this.renderHeader()}${this.renderFooter()}</div>`
+    return html`<div class="${classMap({ lfw: true, lfi: !!this.error, lfd: this.disabled, lfo: this.locked && !this.disabled })}">${this.renderHeader()}${this.renderFooter()}</div>`
   }
 
   /** Renders the actual control. */

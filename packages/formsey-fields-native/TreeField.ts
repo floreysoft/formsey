@@ -42,6 +42,7 @@ type Line = { node: Node, state?: "loading" | "failed", position: number }
 @customField("formsey-tree")
 export class TreeField extends LabeledField<TreeFieldDefinition, string> {
   static group = true
+  static multiline = true
 
   /** The place of the selected item, as it may appear several times. */
   @state()

@@ -15,8 +15,13 @@ export class DateField extends InputField<DateFieldDefinition, string> {
 
   protected updated(changedProperties: PropertyValues) {
     super.updated(changedProperties)
+    Object.assign(this.component, this.limits)
+  }
+
+  /** The properties of the component that restrict the value. */
+  protected get limits(): { [key: string]: any } {
     const { min, max } = this.definition || {}
-    Object.assign(this.component, { min, max })
+    return { min, max }
   }
 
   /** The text typed into the picker is not a value yet. */

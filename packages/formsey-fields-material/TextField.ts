@@ -7,6 +7,8 @@ import { InputField } from './InputField';
  */
 @customField("formsey-text-material")
 export class TextField extends InputField<TextFieldDefinition, string> {
+  static multiline = true
+
   constructor() {
     super()
     // Keys that edit the text must not trigger actions of an enclosing dialog or toolbar

@@ -1,7 +1,7 @@
 import { PropertyValues } from "lit";
 import { property, query } from "lit/decorators.js";
 import { FieldChangeEvent, FieldClickEvent, FieldInputEvent } from './Events';
-import { Field } from './Field';
+import { Field, type FieldState } from './Field';
 import type { FieldDefinition, FormDefinition } from './FieldDefinitions';
 import { isFormDefinition, removeDeletedFields } from './FormField';
 import { InvalidErrors, InvalidEvent } from './InvalidEvent';
@@ -30,6 +30,9 @@ export const set = setPath
  *   form.addEventListener('change', e => console.log(e.detail.name, form.value))
  * </script>
  * ```
+ *
+ * `library` can be replaced at any time, e.g. by a list the user chooses the look
+ * from. The form keeps its value, its errors and the visible tabs and pages.
  *
  * @fires load - once the definition has been rendered for the first time
  * @fires change - {@link FieldChangeEvent}; `detail.name` is the path of the changed field, `detail.value` the value of the form
@@ -112,6 +115,10 @@ export class Form extends Field<FieldDefinition, any> {
   private _ownValue: any
   private _hiddenValues = new HiddenValues(path => this.dropErrors(path, true))
   private _fieldContext: any
+  /** The states of the fields of the previous library, until those of the new one are rendered. */
+  private _states: Map<string, FieldState> | undefined
+  /** Fields the user has changed. Those of a new library must not apply their defaults again. */
+  private readonly _touchedPaths = new Set<string>()
 
   constructor() {
     super()
@@ -146,6 +153,10 @@ export class Form extends Field<FieldDefinition, any> {
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
+    const previousLibrary = changedProperties.get("library")
+    if (this.root && previousLibrary && previousLibrary !== this.library && !this._states) {
+      this.saveStates()
+    }
     if (this.root && changedProperties.has("value") && this.value !== this._ownValue) {
       // The application has set a new value: start over
       this._ownValue = this.value
@@ -158,7 +169,7 @@ export class Form extends Field<FieldDefinition, any> {
         this.value = this._ownValue = this.withoutHidden(this.value)
       }
       if (changedProperties.has("context") || !this._fieldContext) {
-        this._fieldContext = { ...this.context, hiddenValues: this._hiddenValues }
+        this._fieldContext = { ...this.context, hiddenValues: this._hiddenValues, touchedPaths: this._touchedPaths }
       }
     }
     this.errors = this.errors || new InvalidErrors()
@@ -179,10 +190,43 @@ export class Form extends Field<FieldDefinition, any> {
   }
 
   updated(changedProperties: PropertyValues) {
+    if (this._states && changedProperties.has("library")) {
+      this.restoreStates()
+    }
     if (!this._loaded && this.definition) {
       this._loaded = true;
       this.dispatchEvent(new CustomEvent('load', { detail: { definition: this.definition, value: this.value, library: this.library, settings: this.settings } }))
     }
+  }
+
+  private saveStates() {
+    this._states = new Map()
+    for (const [key, field] of statefulFields(this)) {
+      const state = field.saveState()
+      this._states.set(key, state)
+      if (state.touched) {
+        this._touchedPaths.add(field.path())
+      }
+    }
+  }
+
+  private async restoreStates() {
+    await this.updateComplete
+    const states = this._states
+    this._states = undefined
+    this._touchedPaths.clear()
+    for (const [key, field] of statefulFields(this)) {
+      const state = states?.get(key)
+      if (state) {
+        field.restoreState(state)
+      }
+    }
+  }
+
+  public untouch() {
+    this._touchedPaths?.clear()
+    this._states?.forEach(state => state.touched = false)
+    super.untouch()
   }
 
   /** Reads a part of the value, e.g. `getValue("address.city")`. */
@@ -322,4 +366,26 @@ export class Form extends Field<FieldDefinition, any> {
       }, 0)
     }
   }
+}
+
+
+/** The fields of a form that can hand over their state, by type and path. Fields without a name have the path of their parent, so they are numbered. */
+function statefulFields(form: Form): Map<string, Field<any, any>> {
+  const fields = new Map<string, Field<any, any>>()
+  const collect = (parent: Field<any, any>) => {
+    for (const field of parent.nestedFields()) {
+      const name = `${field.definition?.type}:${field.path()}`
+      let key = name
+      for (let i = 1; fields.has(key); i++) {
+        key = `${name}#${i}`
+      }
+      // A field of another copy of Formsey may be older
+      if (typeof field.saveState == "function") {
+        fields.set(key, field)
+      }
+      collect(field)
+    }
+  }
+  collect(form)
+  return fields
 }

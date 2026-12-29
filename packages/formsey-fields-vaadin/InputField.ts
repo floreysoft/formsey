@@ -5,6 +5,11 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { html, unsafeStatic } from 'lit/static-html.js';
 
+/** The part of a Vaadin component between its label and its help text. */
+export function inputBox(component: Element | undefined): Element | undefined {
+  return component?.shadowRoot?.querySelector("[part~=input-field], #controls") || component
+}
+
 /**
  * Base class of the fields that wrap a Vaadin input component. The component
  * shows label, help text and error message itself. Vaadin puts a native input
@@ -23,6 +28,10 @@ export abstract class InputField<T extends InputFieldDefinition, V> extends Nati
   /** The native input within the Vaadin component. */
   get input(): HTMLInputElement | undefined {
     return this.component?.inputElement || undefined
+  }
+
+  public get alignmentElement(): Element | undefined {
+    return inputBox(this.component)
   }
 
   protected render(): TemplateResult | undefined {

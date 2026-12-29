@@ -1,4 +1,4 @@
-import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, hasRules, isVisible, joinPath, LayoutController, Page, PagesFieldDefinition, resolveIcon, translate, withScope } from '@formsey/core';
+import { ButtonFieldDefinition, createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, hasRules, isVisible, joinPath, LayoutController, Page, PagesFieldDefinition, resolveIcon, translate, withScope, type FieldState } from '@formsey/core';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -86,6 +86,16 @@ export class PagesField extends Field<PagesFieldDefinition, { [key: string]: any
         </div>
       </div>`
     }
+  }
+
+  /** The visible one stays visible if the form gets another library. */
+  public saveState(): FieldState {
+    return { ...super.saveState(), selectedIndex: this.selectedIndex }
+  }
+
+  public restoreState(state: FieldState) {
+    this.selectedIndex = state.selectedIndex ?? this.selectedIndex
+    super.restoreState(state)
   }
 
   /** Rules can also refer to the values of the pages. */

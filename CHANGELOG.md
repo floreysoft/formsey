@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.17
+
+- Fields next to each other are aligned by their inputs, no matter whether they have a label or a help text, whether a
+  label wraps and what else is above the input, e.g. the units of a `duration` or the numbers of a `scale`. Buttons are
+  aligned in the same way. This applies to the layouts `columns`, `areas` and `flex`, except for fields placed at the
+  bottom of a row. Fields of your own tell with `alignmentElement` what their input is.
+- `currency`, `timezone` and `locale` have the same frame of the focus, colors of an error and cut off text as `select`,
+  in all libraries.
+- Vaadin: all fields look the same in every state (mouse over, focus, error, disabled, read-only), no matter if they are
+  components of Vaadin or fields of the native library. This includes labels, help texts, messages and popups. Messages of
+  errors are in lines of their own.
+- Material: the message of an error takes the place of the help text in all fields.
+- Vaadin: `range`, `time`, `datetime` and `select` use the components of Vaadin. The fields of the native library have
+  the same labels and boxes as those of Vaadin. The frame of the focus and the marker of required fields are not cut off
+  anymore. `list` falls back to the native list for icons, groups, descriptions
+  and a `source`.
+- `form.library` can be replaced at any time. The new fields keep the value, the errors, the defaults the user has
+  cleared and the selected tab or page.
+- Material: `select` and `range` use the components of Material. Numbers show `prefix` and `suffix`, checkboxes and
+  choices their icons.
+- Material: a new style sheet in the look of Material 3 for all fields that come from the native library, such as
+  buttons, tabs, tables, trees, pickers, menus and dialogs.
+- Material: `list` falls back to the native list for what the menu of Material cannot do, e.g. `multiselect` and search.
+- Material and Vaadin: without an own `theme` the setting `mode` of the native library applies, also `auto`.
+- The list in the popup of `select` and `icon` is always the native one. With Material a second menu opened in the popup.
+
 ## 0.7.16
 
 - `button` with `confirm: "click"`: the question is shown in a bubble next to the button. The button keeps its text and

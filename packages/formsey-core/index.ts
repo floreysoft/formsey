@@ -32,6 +32,7 @@ export * from './Migration';
 export { clone, containsPath, getPath, joinPath, relativePath, setPath, splitPath } from './Paths';
 export { fromRecords, toRecords } from './PlainValues';
 export * from './Registry';
+export { RowAlignment } from './RowAlignment';
 export { evaluateRule, hasRules, HiddenValues, isVisible, resolveRules, withScope } from './Rules';
 export type { Rule, RuleScope, RuleValue } from './Rules';
 

@@ -277,6 +277,22 @@ Field types a library does not provide are looked up in the other registered
 libraries, which is how the material and vaadin libraries reuse the native
 containers.
 
+The library can be replaced at any time, e.g. to let users choose the look:
+
+```js
+form.library = getLibrary("material")
+```
+
+The form is rendered anew with the other fields. The value, the errors, the
+defaults the user has cleared and the selected tab or page are kept. A field
+that has a state of its own hands it over with `saveState` and `restoreState`.
+The setting `mode` (`light`, `dark` or `auto`) applies to all three libraries.
+
+Fields next to each other are aligned by their inputs, also if only one of them
+has a label. If something else is above the input of your own field, return the
+input with the getter `alignmentElement`. Set `static multiline = true` if it can
+have several lines, then the first one counts.
+
 To add your own field, extend `LabeledField` (or `Field`) and register it:
 
 ```ts
@@ -383,7 +399,8 @@ forms in [demo/src/examples.ts](demo/src/examples.ts) straight from the
 TypeScript sources of the packages, shows the live value and logs the events.
 Edit any file under `packages/` and the page reloads. The link
 "Material / Vaadin" opens a second page that renders a form with the two
-alternative field libraries.
+alternative field libraries. "Fields" switches the library of the current
+example.
 
 | Command | What it does |
 |---------|--------------|

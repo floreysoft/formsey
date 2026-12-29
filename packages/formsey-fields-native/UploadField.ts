@@ -94,6 +94,8 @@ function send(upload: Upload, url: string, progress: () => void): Promise<string
  */
 @customField("formsey-upload")
 export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[]> {
+  static multiline = true
+
   @property({ type: Object })
   value: FileObject[] | undefined
 

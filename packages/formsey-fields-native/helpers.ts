@@ -1,4 +1,4 @@
-import { getFormatter, LayoutController, Option } from '@formsey/core';
+import { getFormatter, LayoutController, ListFieldDefinition, Option, Resources } from '@formsey/core';
 import { html, TemplateResult } from "lit";
 
 /** The arrow of controls that open something. */
@@ -168,4 +168,15 @@ export function formatDuration(parts: (number | undefined)[]): string {
 /** The number a text stands for, undefined if there is none. */
 export function parseNumber(text: string): number | undefined {
   return text === "" || isNaN(+text) ? undefined : +text
+}
+
+/**
+ * Whether the simple dropdown of a component library can show everything. It has no search and no place for icons, groups
+ * and descriptions, cannot load options and would hide a value that is not among them.
+ */
+export function isPlain({ definition, value }: Resources<ListFieldDefinition, any>): boolean {
+  const { options = [], source, searchThreshold, multiselect } = definition || {} as ListFieldDefinition
+  return !multiselect && !source && !(searchThreshold !== undefined && options.length >= searchThreshold) &&
+    !options.some(option => option.icon || option.group || option.description) &&
+    (value === undefined || value === null || value === "" || options.some(option => optionValue(option) === value))
 }

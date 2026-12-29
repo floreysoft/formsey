@@ -187,7 +187,7 @@ export const FORM_STYLES = css`
   }
 
   @media (hover: hover) {
-    .input:hover:not(:disabled), :is(formsey-select, formsey-icon) .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]) {
+    .input:hover:not(:disabled), :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-icon) .trigger:hover:not([disabled]), formsey-button button:hover:not([disabled]) {
       border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-border, #80808099)));
     }
     formsey-checkbox label:hover :where(input:not([disabled]))~.cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid) label:hover :where(input:not([disabled]))~.rb {
@@ -196,7 +196,7 @@ export const FORM_STYLES = css`
   }
 
   /* An error is shown by the control itself, so that nothing has to move */
-  .lfw.lfi.lfi>.input, .lfw.lfi.lfi>:is(.cf, .ti)>.input, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input, formsey-select>.lfw.lfi.lfi>.trigger:not([disabled]), formsey-list>.lfw.lfi>.options,
+  .lfw.lfi.lfi>.input, .lfw.lfi.lfi>:is(.cf, .ti)>.input, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input, :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale)>.lfw.lfi.lfi>.trigger:not([disabled]), formsey-list>.lfw.lfi>.options,
   formsey-checkbox>.lfw.lfi .cm, formsey-checkboxes>.lfw.lfi .cm, :is(formsey-multiple-choice, formsey-scale, formsey-grid)>.lfw.lfi .rb, formsey-switch>.lfw.lfi .sl {
     border-color: var(--formsey-error-text-color, #b91c1c);
     /* Above the background, which may have its own color */
@@ -210,14 +210,14 @@ export const FORM_STYLES = css`
   }
 
   /* The shadow is within the input, the fields around it cut off what is outside */
-  .input:focus-within:focus-within, :is(formsey-select, formsey-icon) .trigger:focus:not([disabled]), formsey-button button:focus:not([disabled]) {
+  .input:focus-within:focus-within, :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-icon) .trigger:focus:not([disabled]), formsey-button button:focus:not([disabled]) {
     border: 1px solid var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
   }
-  .input:focus-within, :is(formsey-select, formsey-icon) .trigger:focus:not([disabled]) {
+  .input:focus-within, :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-icon) .trigger:focus:not([disabled]) {
     box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8)));
   }
   /* The first field with an error gets the focus: it still has to look like one */
-  .lfw.lfi.lfi>.input:focus-within, .lfw.lfi.lfi>:is(.cf, .ti)>.input:focus-within, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input:focus-within, formsey-select>.lfw.lfi.lfi>.trigger:focus:not([disabled]) {
+  .lfw.lfi.lfi>.input:focus-within, .lfw.lfi.lfi>:is(.cf, .ti)>.input:focus-within, .lfw.lfi.lfi>:is(.du, .nu)>formsey-number>.lfw>.input:focus-within, :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale)>.lfw.lfi.lfi>.trigger:focus:not([disabled]) {
     box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-error-text-color, #b91c1c));
   }
 
@@ -1158,13 +1158,13 @@ export const FORM_STYLES = css`
     flex-grow: 0;
   }
 
-  :is(formsey-select, formsey-icon) .trigger {
+  :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-icon) .trigger {
     width: 100%;
     padding: var(--formsey-input-padding, var(--formsey-space-narrow, 8px));
     background: var(--formsey-shade, #80808040);
     font: var(--formsey-input-font, inherit);
   }
-  :is(formsey-select, formsey-icon) .trigger .text {
+  :is(formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-icon) .trigger .text {
     font: inherit;
     flex-grow: 1;
     overflow: hidden;
@@ -2081,7 +2081,7 @@ export const FORM_STYLES = css`
   formsey-table .editing .row .cell.auto:has(.input, .trigger) {
     min-width: 5em;
   }
-  formsey-table .editing .row .cell.auto:has(>:is(formsey-string, formsey-text, formsey-select, formsey-combobox) :is(.input, .trigger)) {
+  formsey-table .editing .row .cell.auto:has(>:is(formsey-string, formsey-text, formsey-select, formsey-currency, formsey-timezone, formsey-locale, formsey-combobox) :is(.input, .trigger)) {
     min-width: 8em;
   }
   formsey-table .cell.center {
@@ -3056,7 +3056,7 @@ export const FORM_STYLES = css`
     display: flex;
     gap: var(--formsey-space-narrow, 8px);
   }
-  formsey-duration .du>formsey-number {
+  formsey-duration .du>* {
     flex: 1 1 0;
     min-width: 0;
     max-width: 8em;
@@ -3232,7 +3232,6 @@ export const FORM_STYLES = css`
 formsey-toggle>.lfw>div {
     display: flex;
     flex-direction: row;
-    flex-grow: 1;
 }
 formsey-toggle>.lfw>div>button {
   border-radius: 0;

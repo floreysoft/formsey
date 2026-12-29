@@ -18,7 +18,7 @@ testLibrary({
     const element = component(field)
     if (typeof value == "boolean") {
       element.click()
-    } else if (["vaadin-combo-box", "vaadin-date-picker"].includes(element.localName)) {
+    } else if (["vaadin-combo-box", "vaadin-date-picker", "vaadin-time-picker", "vaadin-date-time-picker"].includes(element.localName)) {
       element.value = value
       element.dispatchEvent(new CustomEvent("change", { bubbles: true }))
     } else {

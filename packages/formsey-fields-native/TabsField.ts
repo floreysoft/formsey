@@ -1,4 +1,4 @@
-import { createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, joinPath, LayoutController, resolveIcon, TabsFieldDefinition, translate } from '@formsey/core';
+import { createField, customField, Field, FieldClickEvent, FormDefinition, getLibrary, getUniqueElementId, joinPath, LayoutController, resolveIcon, TabsFieldDefinition, translate, type FieldState } from '@formsey/core';
 import { html, TemplateResult } from "lit";
 import { property } from "lit/decorators.js";
 import { classMap } from 'lit/directives/class-map.js';
@@ -46,6 +46,16 @@ export class TabsField extends Field<TabsFieldDefinition, { [key: string]: any }
       const tabList = html`<div part="tabs" class="tabs ${bottom ? "bottom" : "top"}" role="tablist">${tabs}</div>`
       return html`<div class="container">${bottom ? undefined : tabList}${panels}${bottom ? tabList : undefined}</div>`
     }
+  }
+
+  /** The visible one stays visible if the form gets another library. */
+  public saveState(): FieldState {
+    return { ...super.saveState(), selectedIndex: this.selectedIndex }
+  }
+
+  public restoreState(state: FieldState) {
+    this.selectedIndex = state.selectedIndex ?? this.selectedIndex
+    super.restoreState(state)
   }
 
   /** Shows the tab that contains the field before the field gets the focus. */

@@ -104,7 +104,7 @@ export class IconField extends LabeledField<IconFieldDefinition, IconDrawing | s
   }
 
   private renderIcons(library: IconLibrary): TemplateResult {
-    const search = createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off" } as StringFieldDefinition, value: this.query, parentPath: this.path(), inputHandler: this.search, changeHandler: this.search })
+    const search = createField({ library: getLibrary("native"), context: this.context, settings: this.settings, definition: { type: "search", placeholder: translate("formsey.search"), ariaLabel: translate("formsey.search"), autocomplete: "off" } as StringFieldDefinition, value: this.query, parentPath: this.path(), inputHandler: this.search, changeHandler: this.search })
     const current = this.currentGroup
     const last = this.top + this.visibleRows + MARGIN
     const rendered = this.rows.slice(Math.max(0, this.top - MARGIN), last)

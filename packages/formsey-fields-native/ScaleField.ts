@@ -23,6 +23,11 @@ export class ScaleField extends LabeledField<ScaleFieldDefinition, number> {
     }
   }
 
+  /** The numbers are above the radio buttons. */
+  public get alignmentElement(): Element | undefined {
+    return this.renderRoot.querySelector(".rb") || undefined
+  }
+
   /** Renders one radio button. The descriptions of the ends are part of its name. */
   protected renderNumber(number: number, description: string | undefined) {
     return html`<label><span>${number}</span><input class="hid" type="radio" name=${this.path() || this.elementId} value=${number} aria-label=${ifDefined(description ? `${number}, ${description}` : undefined)} .checked=${live(this.value === number)} ?disabled=${this.locked} @change=${(e: Event) => this.select(e, number)} @input=${this.ignored} @focus=${this.focused} @blur=${this.blurred}><span class="rb"><span class="r"></span></span></label>`

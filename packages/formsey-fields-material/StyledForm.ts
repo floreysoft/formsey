@@ -1,4 +1,4 @@
-import { customField, getLibrary } from '@formsey/core';
+import { customField, getLibrary, type Settings } from '@formsey/core';
 import { StyledForm as NativeStyledForm } from '@formsey/fields-native/StyledForm';
 import { MATERIAL_STYLES } from './styles';
 
@@ -46,9 +46,11 @@ const THEMES = {
  * of a form rendered with the Material library. Fields without a Material
  * component use the native ones, with the colors, fonts and sizes of the theme.
  *
- * The setting `theme` is an object. `theme.selected` is "light" (default),
- * "dark", "custom" for the light theme with the changes in `theme.custom`, or
- * "none" if the page defines the custom properties `--md-sys-color-*` itself.
+ * The setting `theme` is an object. `theme.selected` is "light", "dark",
+ * "custom" for the changes in `theme.custom`, or "none" if the page defines the
+ * custom properties `--md-sys-color-*` itself. Without it, and for "custom", the
+ * setting `mode` of the native library decides: "light" (default), "dark" or
+ * "auto". So a form can change its library and keep its settings.
  */
 @customField("formsey-styled-form-material")
 export class StyledForm extends NativeStyledForm {
@@ -56,18 +58,20 @@ export class StyledForm extends NativeStyledForm {
     return [...super.styles, MATERIAL_STYLES]
   }
 
-  private get selectedTheme(): string {
-    return this.settings?.['theme']?.['selected'] ?? "light"
+  private get selectedTheme(): string | undefined {
+    const { theme } = (this.settings || {}) as Settings
+    return typeof theme == "string" ? theme : theme?.selected
   }
 
   protected get themeMode(): string {
-    return this.selectedTheme == "dark" ? "dark" : "light"
+    const { selectedTheme } = this
+    return selectedTheme == "light" || selectedTheme == "dark" || selectedTheme == "auto" ? selectedTheme : super.themeMode
   }
 
   protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {
     switch (this.selectedTheme) {
       case "none": return {}
-      case "custom": return { ...THEMES.light, ...this.settings?.['theme']?.['custom'] }
+      case "custom": return { ...THEMES[mode], ...this.settings?.['theme']?.['custom'] }
       default: return THEMES[mode]
     }
   }

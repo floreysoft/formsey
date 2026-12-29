@@ -40,6 +40,11 @@ export class DurationField extends LabeledField<DurationFieldDefinition, string>
     }
   }
 
+  /** The units are above the inputs. */
+  public get alignmentElement(): Element | undefined {
+    return ([...this.nestedFields()][0] as LabeledField<any, any> | undefined)?.alignmentElement
+  }
+
   validate(report: boolean): boolean {
     for (const part of this.nestedFields()) {
       if (!part.checkValidity()) {

@@ -86,6 +86,7 @@ export class SelectField extends LabeledField<ListFieldDefinition, string> {
     return page
   }
 
+  /** Always the native one: those of other libraries are dropdowns of their own. */
   private get list(): ListField | undefined {
     return this.open ? this.nestedFields()[0] as ListField | undefined : undefined
   }
@@ -116,7 +117,7 @@ export class SelectField extends LabeledField<ListFieldDefinition, string> {
     const text = loading ? translate("formsey.records.loading") : selected ? optionLabel(selected) : this.value ?? ""
     const popupId = this.elementId + "-popup"
     return html`<button type="button" class="left trigger" id=${this.controlId} role="combobox" aria-haspopup="listbox" aria-expanded=${this.open ? "true" : "false"} aria-controls=${ifDefined(this.open ? popupId : undefined)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} aria-invalid=${ifDefined(this.ariaInvalidState)} aria-required=${ifDefined(this.required || undefined)} ?disabled=${this.locked} ?autofocus=${this.definition.autofocus} @click=${this.toggle} @keydown=${this.keyDown} @focus=${this.focused} @blur=${this.blurred}>${loading ? html`<span class="spinner"></span>` : resolveIcon(selected?.icon)}<span class="text">${text}</span>${ICON_EXPAND}</button>
-    ${this.open ? html`<div class="popup" id=${popupId} popover="manual" style=${popupStyle()}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "list", ariaLabel: typeof this.definition.label == "string" ? this.definition.label : this.definition.ariaLabel || this.accessibleName, options: this.options, ...this.definition.source ? { source: this.loadOptions, parameters: this.definition.parameters } : {}, hideCheckmark: this.definition.hideCheckmark, searchThreshold: this.definition.searchThreshold ?? this.searchThreshold } as ListFieldDefinition, value: this.value, parentPath: this.path(), changeHandler: this.selected })}</div>` : undefined}`
+    ${this.open ? html`<div class="popup" id=${popupId} popover="manual" style=${popupStyle()}>${createField({ library: getLibrary("native"), context: this.context, settings: this.settings, definition: { type: "list", ariaLabel: typeof this.definition.label == "string" ? this.definition.label : this.definition.ariaLabel || this.accessibleName, options: this.options, ...this.definition.source ? { source: this.loadOptions, parameters: this.definition.parameters } : {}, hideCheckmark: this.definition.hideCheckmark, searchThreshold: this.definition.searchThreshold ?? this.searchThreshold } as ListFieldDefinition, value: this.value, parentPath: this.path(), changeHandler: this.selected })}</div>` : undefined}`
   }
 
   protected get requiredMessage() {

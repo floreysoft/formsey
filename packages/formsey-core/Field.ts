@@ -36,6 +36,17 @@ export const createField = (resources: Resources<FieldDefinition, any>): Templat
 
 const FOCUSABLE = 'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
 
+/** What a field knows besides its definition and its value, see {@link Field.saveState}. */
+export interface FieldState {
+  /** The user has changed the value. */
+  touched?: boolean
+  /** The error is shown. */
+  failed?: boolean
+  customErrors?: InvalidErrors
+  /** Tabs and pages: the visible one. */
+  selectedIndex?: number
+}
+
 /** Works for fields of another copy of Formsey as well, where `instanceof` fails. */
 function isField(element: Element): element is Field<any, any> {
   return typeof (<any>element).reportValidity === "function" && typeof (<any>element).path === "function"
@@ -247,6 +258,27 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
     this.context?.hiddenValues?.forget(path)
   }
 
+  /** What has to be handed over to the field that takes the place of this one if the form gets another library. */
+  public saveState(): FieldState {
+    const { report, customErrors } = this
+    return { touched: this._touchedPath !== undefined && this._touchedPath === this.path(), failed: this._failed && report, customErrors }
+  }
+
+  /** Continues where the field left off that was in this place before. */
+  public restoreState({ touched, failed, customErrors }: FieldState) {
+    if (touched) {
+      this._touchedPath = this.path()
+    }
+    this.customErrors = customErrors
+    if (failed && this.ownsPath && this.errors?.has(this.path())) {
+      this._failed = true
+      this.report = true
+      this.valid = false
+    }
+    // Containers mark the errors of the fields in them
+    this.requestUpdate()
+  }
+
   /** Resolves once all nested fields have been rendered as well. */
   protected async getUpdateComplete(): Promise<boolean> {
     const result = await super.getUpdateComplete()
@@ -339,7 +371,7 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
 
   /** Uses `default` of the definition as value until the user has changed the field. */
   protected applyDefault() {
-    if (typeof this.value === "undefined" && typeof this.definition?.default !== "undefined" && this._touchedPath !== this.path()) {
+    if (typeof this.value === "undefined" && typeof this.definition?.default !== "undefined" && this._touchedPath !== this.path() && !this.context?.touchedPaths?.has(this.path())) {
       this.value = clone(this.definition.default) as V;
       if (this.definition.name) {
         this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))

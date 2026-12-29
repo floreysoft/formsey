@@ -1,20 +1,26 @@
 import { customField, fieldTemplate, getLibrary, LabeledField, ListFieldDefinition, Resources, translate } from '@formsey/core';
-import { optionLabel, optionValue } from '@formsey/fields-native/helpers';
+import { isPlain, optionLabel, optionValue } from '@formsey/fields-native/helpers';
 import '@formsey/fields-native/ListField';
 import '@vaadin/combo-box';
 import { html, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { inputBox } from './InputField';
 
 /**
  * `<formsey-list-vaadin>`, field type `list`: A dropdown with search rendered
- * with Vaadin web components. Lists with `multiselect` use the native field.
+ * with Vaadin web components. Lists it cannot show use the native field, e.g.
+ * with `multiselect`, a `source` or icons.
  */
 @customField("formsey-list-vaadin")
 export class ListField extends LabeledField<ListFieldDefinition, string> {
   /** The Vaadin component. */
   get component(): any {
     return this.renderRoot?.querySelector("vaadin-combo-box") || undefined
+  }
+
+  public get alignmentElement(): Element | undefined {
+    return inputBox(this.component)
   }
 
   protected render(): TemplateResult | undefined {
@@ -46,10 +52,15 @@ export class ListField extends LabeledField<ListFieldDefinition, string> {
   }
 }
 
-const single = fieldTemplate("formsey-list-vaadin")
-const multiple = fieldTemplate("formsey-list")
+const plain = fieldTemplate("formsey-list-vaadin")
+const native = fieldTemplate("formsey-list")
+
+/** The component has a search. */
+function withoutSearch(resources: Resources<ListFieldDefinition, any>): Resources<ListFieldDefinition, any> {
+  return { ...resources, definition: resources.definition && { ...resources.definition, searchThreshold: undefined } }
+}
 
 getLibrary("vaadin").registerComponent("list", {
   importPath: "@formsey/fields-vaadin/ListField",
-  template: (resources: Resources<ListFieldDefinition, any>) => (resources.definition?.multiselect ? multiple : single)(resources)
+  template: (resources: Resources<ListFieldDefinition, any>) => (isPlain(withoutSearch(resources)) ? plain : native)(resources)
 })

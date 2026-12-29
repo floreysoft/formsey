@@ -61,7 +61,8 @@ main {
   border: 1px solid var(--border);
   border-radius: 6px;
 }
-.form { min-width: 0; overflow: hidden; }
+/* The bubble of a slider can be above the form */
+.form { min-width: 0; }
 formsey-form { display: block; }
 aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }

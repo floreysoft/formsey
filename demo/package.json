@@ -1,6 +1,6 @@
 {
   "name": "@formsey/demo",
-  "version": "0.7.16",
+  "version": "0.7.17",
   "private": true,
   "type": "module",
   "description": "Local playground for developing and testing Formsey",
@@ -10,13 +10,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@formsey/core": "^0.7.16",
-    "@formsey/fields-compound": "^0.7.16",
-    "@formsey/fields-material": "^0.7.16",
-    "@formsey/fields-native": "^0.7.16",
-    "@formsey/fields-icon": "^0.7.16",
-    "@formsey/fields-native-extended": "^0.7.16",
-    "@formsey/fields-vaadin": "^0.7.16",
+    "@formsey/core": "^0.7.17",
+    "@formsey/fields-compound": "^0.7.17",
+    "@formsey/fields-material": "^0.7.17",
+    "@formsey/fields-native": "^0.7.17",
+    "@formsey/fields-icon": "^0.7.17",
+    "@formsey/fields-native-extended": "^0.7.17",
+    "@formsey/fields-vaadin": "^0.7.17",
     "@vaadin/vaadin-lumo-styles": "^25.4.1",
     "lit": "^3.3.3"
   }

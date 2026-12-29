@@ -8,6 +8,7 @@ import { LabeledField } from "./LabeledField";
 import { LayoutController } from "./LayoutController";
 import type { AreasLayout, Layout } from "./Layouts";
 import { area, Components, customField, fieldTemplate, findComponent, getFormatter, getLibrary, Library, Resources } from './Registry';
+import { RowAlignment } from './RowAlignment';
 import { isVisible, withScope } from './Rules';
 
 export { DEFAULT_BREAKPOINTS, SUPPORTED_BREAKPOINTS } from './Layouts';
@@ -93,11 +94,13 @@ export class FormField<D extends FormDefinition, V extends { [key: string]: any 
   protected layoutController = new LayoutController(this)
   /** The user has changed the value, the context still has the one before until the parent has been rendered. */
   private outdated = false
-  private dividers = new ColumnDividers(this, () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.ffg, :scope>section>.ffg"))
+  private readonly grid = () => this.renderRoot.querySelector<HTMLElement>(":scope>.lfw>section>.ffg, :scope>section>.ffg")
+  private dividers = new ColumnDividers(this, this.grid)
 
   constructor() {
     super()
     this.addController(this.layoutController)
+    this.addController(new RowAlignment(this, this.grid))
   }
 
   protected willUpdate(changedProperties: PropertyValues) {

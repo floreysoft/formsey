@@ -8,7 +8,9 @@ import { VAADIN_STYLES } from './styles';
  * use the native ones, with the colors, fonts and sizes of the Lumo theme.
  *
  * The page has to load the Lumo theme (`@vaadin/vaadin-lumo-styles/lumo.css`).
- * The setting `theme` is "light", "dark" or "auto", the settings `light` and
+ * The setting `theme` is "light", "dark" or "auto". Without it the setting
+ * `mode` of the native library decides, so that a form can change its library
+ * and keep its settings. The settings `light` and
  * `dark` contain custom properties that change the theme.
  */
 @customField("formsey-styled-form-vaadin")
@@ -18,7 +20,8 @@ export class StyledForm extends NativeStyledForm {
   }
 
   protected get themeMode(): string {
-    return this.settings?.['theme'] ?? "light"
+    const theme = this.settings?.['theme']
+    return typeof theme == "string" ? theme : super.themeMode
   }
 
   protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {

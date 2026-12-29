@@ -13,7 +13,9 @@ export { MultipleChoiceField } from './MultipleChoiceField';
 export { NumberField } from './NumberField';
 export { PasswordField } from './PasswordField';
 export { PhoneField } from './PhoneField';
+export { RangeField } from './RangeField';
 export { SearchField } from './SearchField';
+export { SelectField } from './SelectField';
 export { StringField } from './StringField';
 export { StyledForm } from './StyledForm';
 export { SwitchField } from './SwitchField';
@@ -45,7 +47,9 @@ library.settingsEditor = {
             { type: "color", name: "--md-sys-color-primary", label: "Primary color", helpText: "Focused and selected controls" },
             { type: "color", name: "--md-sys-color-on-primary", label: "Text on primary color", helpText: "Texts and icons on the primary color" },
             { type: "color", name: "--md-sys-color-surface", label: "Background color", helpText: "The background of the form" },
-            { type: "color", name: "--md-sys-color-surface-container-highest", label: "Field color", helpText: "The background of the fields" }
+            { type: "color", name: "--md-sys-color-surface-container-highest", label: "Field color", helpText: "The background of the fields" },
+            { type: "color", name: "--md-sys-color-secondary-container", label: "Selection color", helpText: "The background of selected options, rows and toggles" },
+            { type: "color", name: "--md-sys-color-on-secondary-container", label: "Text on selection color", helpText: "Texts and icons of what is selected" }
           ]
         },
         { label: "None", value: "none" }

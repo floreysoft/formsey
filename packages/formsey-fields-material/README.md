@@ -1,8 +1,8 @@
 # @formsey/fields-material
 
 Fields for [Formsey](https://github.com/floreysoft/formsey) rendered with the Material Design components of
-`@material/web`. Everything without a Material counterpart, such as sections,
-tabs and tables, comes from `@formsey/fields-native` in matching colors.
+`@material/web`. Everything else, such as buttons, sections, tabs, tables and
+dialogs, comes from `@formsey/fields-native` in the look of Material 3.
 
 ```
 npm install @formsey/fields-material
@@ -19,7 +19,8 @@ form.settings = { theme: { selected: "dark" } }
 `selected` is `light`, `dark`, `custom` or `none`. A custom theme sets the
 design tokens of Material:
 `{ selected: "custom", custom: { "--md-sys-color-primary": "#00639b" } }`.
-With `none` the tokens of the page apply.
+With `none` the tokens of the page apply. Without a `theme` the setting `mode` of
+the native library decides: `light`, `dark` or `auto`.
 
 ## More
 

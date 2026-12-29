@@ -31,6 +31,7 @@ export interface SourceCodeFieldDefinition extends InputFieldDefinition {
 @customField("formsey-sourcecode")
 export class SourceCodeField extends LabeledField<SourceCodeFieldDefinition, string> {
   static group = true
+  static multiline = true
 
   @property({ type: String })
   value: string | undefined

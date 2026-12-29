@@ -14,6 +14,7 @@ import SignaturePad from 'signature_pad';
 @customField("formsey-signature")
 export class SignatureField extends LabeledField<SignatureFieldDefinition, string> {
   static group = true
+  static multiline = true
 
   @property({ type: String })
   value: string | undefined

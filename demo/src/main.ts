@@ -7,7 +7,11 @@ import '@formsey/fields-native';
 import '@formsey/fields-icon';
 import '@formsey/fields-native-extended';
 import '@formsey/fields-compound';
-import type { Form } from '@formsey/core';
+import '@formsey/fields-material';
+import '@formsey/fields-vaadin';
+// Vaadin 25 components are unstyled until a theme stylesheet is loaded
+import '@vaadin/vaadin-lumo-styles/lumo.css';
+import { getLibrary, type Form } from '@formsey/core';
 import { EXAMPLES, logEntry } from './examples';
 import { createSettings } from './settings';
 import { StepsField } from './StepsField';
@@ -20,6 +24,7 @@ const definitionView = document.querySelector<HTMLElement>('#definition')!
 const validateButton = document.querySelector<HTMLButtonElement>('#validate')!
 const errorsButton = document.querySelector<HTMLButtonElement>('#errors')!
 const modeButton = document.querySelector<HTMLButtonElement>('#mode')!
+const libraryList = document.querySelector<HTMLSelectElement>('#library')!
 
 let mode: "light" | "dark" = "light"
 let errorLayout: "pill" | "line" = "pill"
@@ -115,10 +120,21 @@ errorsButton.addEventListener('click', () => {
   errorLayout = errorLayout == "pill" ? "line" : "pill"
   applySettings()
 })
+// The library can be replaced at any time: the form keeps its value and its errors
+libraryList.addEventListener('change', () => {
+  form.library = getLibrary(libraryList.value)
+  const address = new URL(location.href)
+  address.searchParams.set("library", libraryList.value)
+  history.replaceState(null, "", address)
+})
 modeButton.addEventListener('click', () => {
   mode = mode == "light" ? "dark" : "light"
   applySettings()
 })
 
+const parameters = new URLSearchParams(location.search)
+mode = parameters.get("mode") == "dark" ? "dark" : "light"
+libraryList.value = ["material", "vaadin"].find(name => name == parameters.get("library")) ?? "native"
+form.library = getLibrary(libraryList.value)
 applySettings()
 show(Math.min(Number(location.hash.slice(1)) || 0, EXAMPLES.length - 1))

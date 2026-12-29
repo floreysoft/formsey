@@ -1,21 +1,27 @@
 import { customField, fieldTemplate, getLibrary, LabeledField, ListFieldDefinition, Resources, translate } from '@formsey/core';
-import { optionLabel, optionValue } from '@formsey/fields-native/helpers';
+import { isPlain, optionLabel, optionValue } from '@formsey/fields-native/helpers';
 import '@formsey/fields-native/ListField';
 import '@material/web/select/filled-select.js';
 import type { MdFilledSelect } from '@material/web/select/filled-select.js';
 import '@material/web/select/select-option.js';
 import { html, PropertyValues, TemplateResult } from "lit";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { inputBox } from './InputField';
 
 /**
  * `<formsey-list-material>`, field type `list`: A dropdown rendered with
- * Material Web components. Lists with `multiselect` use the native field.
+ * Material Web components. Lists it cannot show use the native field, e.g.
+ * with `multiselect`, a search or icons.
  */
 @customField("formsey-list-material")
 export class ListField extends LabeledField<ListFieldDefinition, string> {
   /** The Material component. */
   get component(): MdFilledSelect | undefined {
     return this.renderRoot?.querySelector<MdFilledSelect>("md-filled-select") || undefined
+  }
+
+  public get alignmentElement(): Element | undefined {
+    return inputBox(this.component)
   }
 
   /** Labels with markup do not fit into the component and are shown above it. */
@@ -69,10 +75,10 @@ export class ListField extends LabeledField<ListFieldDefinition, string> {
   }
 }
 
-const single = fieldTemplate("formsey-list-material")
-const multiple = fieldTemplate("formsey-list")
+const plain = fieldTemplate("formsey-list-material")
+const native = fieldTemplate("formsey-list")
 
 getLibrary("material").registerComponent("list", {
   importPath: "@formsey/fields-material/ListField",
-  template: (resources: Resources<ListFieldDefinition, any>) => (resources.definition?.multiselect ? multiple : single)(resources)
+  template: (resources: Resources<ListFieldDefinition, any>) => (isPlain(resources) ? plain : native)(resources)
 })

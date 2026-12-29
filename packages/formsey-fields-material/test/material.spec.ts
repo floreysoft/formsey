@@ -5,7 +5,7 @@ import { createForm } from "../../formsey-fields-native/test/helpers";
 import { testLibrary } from "../../formsey-fields-native/test/library-tests";
 import "../index";
 
-const component = (field: Element) => field.querySelector<any>("md-filled-text-field, md-filled-select, md-checkbox, md-switch")
+const component = (field: Element) => field.querySelector<any>("md-filled-text-field, md-filled-select, md-checkbox, md-switch, md-slider")
 
 testLibrary({
   library: "material",
@@ -57,5 +57,56 @@ describe("material: theme", () => {
   it("settings editor produces the format the form understands", async () => {
     const form = await createForm([getLibrary("material").settingsEditor as any], { theme: { selected: "custom", custom: { "--md-sys-color-primary": "#123456" } } })
     expect(form.findField("theme.custom.--md-sys-color-primary")?.value).to.equal("#123456")
+  })
+})
+
+describe("material: fields", () => {
+  const options = [{ label: "Red", value: "red" }, { label: "Green", value: "green" }]
+
+  it("renders select and range with the components of Material", async () => {
+    const form = await createForm([{ type: "select", name: "s", label: "S", options }, { type: "range", name: "r", label: "R" }], { s: "green", r: 30 }, "material")
+    expect(form.findField("s")!.querySelector<any>("md-filled-select").value).to.equal("green")
+    expect(form.findField("r")!.querySelector<any>("md-slider").value).to.equal(30)
+  })
+
+  it("uses the native list for what the menu of Material cannot do", async () => {
+    const form = await createForm([{ type: "list", name: "l", label: "L", multiselect: true, options }], { l: ["red"] }, "material")
+    expect(form.findField("l")!.querySelector("md-filled-select")).to.equal(null)
+  })
+})
+
+describe("material: change of the library at runtime", () => {
+  it("keeps the value, the errors, cleared defaults and the selected tab", async () => {
+    const form = await createForm([
+      { type: "string", name: "required", label: "Required", required: true },
+      { type: "string", name: "cleared", label: "Cleared", default: "default" },
+      { type: "string", name: "text", label: "Text" },
+      {
+        type: "tabs", name: "tabs", selections: [
+          { label: "A", value: "a", name: "a", fields: [{ type: "string", name: "x", label: "X" }] },
+          { label: "B", value: "b", name: "b", fields: [{ type: "string", name: "y", label: "Y" }] }
+        ]
+      } as any
+    ], { text: "Text" }, "native")
+    const field = (path: string) => form.findField(path) as any
+    const settled = async () => {
+      for (let i = 0; i < 4; i++) {
+        await form.updateComplete
+        await new Promise(resolve => setTimeout(resolve, 20))
+      }
+    }
+    field("cleared").commit(undefined)
+    field("tabs").selectedIndex = 1
+    form.reportValidity()
+    await settled()
+    for (const name of ["material", "native", "material"]) {
+      form.library = getLibrary(name)
+      await settled()
+      expect(field("required").localName).to.equal(name == "native" ? "formsey-string" : "formsey-string-material")
+      expect(field("text").value).to.equal("Text")
+      expect(field("cleared").value).to.equal(undefined)
+      expect(field("required").error?.validityMessage).to.be.a("string")
+      expect(field("tabs").selectedIndex).to.equal(1)
+    }
   })
 })

@@ -46,6 +46,7 @@ const DIALOG_LAYOUT = {
 @customField("formsey-picker")
 export class PickerField extends LabeledField<PickerFieldDefinition, Key | Key[]> {
   static group = true
+  static multiline = true
 
   private draft: Draft = {}
   /** The errors of the fields in the dialog, those of the form do not concern them. */

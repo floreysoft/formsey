@@ -28,6 +28,11 @@ export class GridField extends LabeledField<GridFieldDefinition, GridValue> {
     }
   }
 
+  /** The names of the columns are above the first row. */
+  public get alignmentElement(): Element | undefined {
+    return this.renderRoot.querySelector("div.grc") || undefined
+  }
+
   protected renderRow(row: Option, index: number, columns: Option[]) {
     const labelId = `${this.elementId}-row${index}`
     const multiselect = this.definition?.multiselect

@@ -18,6 +18,7 @@ import './SearchField';
 @customField("formsey-list")
 export class ListField extends LabeledField<ListFieldDefinition, string | string[]> {
   static group = true
+  static multiline = true
 
   /** The text entered into the search box. */
   @state()

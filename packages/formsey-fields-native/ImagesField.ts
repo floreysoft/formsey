@@ -13,6 +13,7 @@ import { moveFocus } from './helpers';
 @customField("formsey-images")
 export class ImagesField extends LabeledField<ImagesFieldDefinition, string[] | string> {
   static group = true
+  static multiline = true
 
   @state()
   private width = 0

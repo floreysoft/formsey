@@ -1,4 +1,4 @@
-import { customField, getLibrary } from '@formsey/core';
+import { customField, getLibrary, resolveIcon } from '@formsey/core';
 import { CheckboxField as NativeCheckboxField } from '@formsey/fields-native/CheckboxField';
 import '@material/web/checkbox/checkbox.js';
 import { html, TemplateResult } from "lit";
@@ -19,7 +19,8 @@ export class CheckboxField extends NativeCheckboxField {
   }
 
   renderField(): TemplateResult<1> {
-    return html`<label class="control">${this.renderControl()}${this.definition?.controlLabel}</label>`
+    const icon = resolveIcon(this.definition?.icon)
+    return html`<label class="control">${this.renderControl()}${icon ? html`<span class="oi">${icon}</span>` : undefined}${this.definition?.controlLabel}</label>`
   }
 
   protected renderControl(): TemplateResult {
