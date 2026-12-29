@@ -1,5 +1,5 @@
 import { ButtonFieldDefinition, Closeable, createField, customField, FieldClickEvent, FormDefinition, getLibrary, joinPath, LabeledField, LayoutController, PopupSectionFieldDefinition, translate } from '@formsey/core';
-import { html } from "lit";
+import { html, PropertyValues } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './ButtonField';
@@ -18,6 +18,10 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
   /** Whether the popup is open. */
   @property({ type: Boolean })
   visible: boolean = false
+
+  /** Whether something has been entered in the popup, for styles that tell so while it is closed. */
+  @property({ type: Boolean, reflect: true })
+  filled: boolean = false
 
   private layoutController: LayoutController | undefined
 
@@ -58,6 +62,11 @@ export class PopupSectionField extends LabeledField<PopupSectionFieldDefinition,
       return html`${createField({ library: this.library, context: this.context, settings: this.settings, definition: disabled ? { ...trigger, disabled } as ButtonFieldDefinition : trigger, parentPath: this.path(), errors: this.errors, clickHandler: this.toggle, invalidHandler: this.invalid })}
     ${this.visible ? html`<div class=${dropdown ? "popup dropdown" : "popup"} id="${this.elementId}-popup" tabindex="-1" role="dialog" aria-label=${ifDefined(name)} popover="manual" style="width:${width || (dropdown ? "0" : "max-content")};${outer};${inner};${background}">${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", deferLayout: true, fields, layout } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>` : undefined}`
     }
+  }
+
+  protected willUpdate(changed: PropertyValues) {
+    super.willUpdate(changed)
+    this.filled = Object.values(this.value || {}).some(value => value !== undefined && value !== null && value !== "")
   }
 
   updated() {

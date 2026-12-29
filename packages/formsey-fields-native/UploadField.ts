@@ -2,6 +2,7 @@ import { customField, drawOutline, getLibrary, LabeledField, OUTLINES, translate
 import { html } from "lit";
 import { property } from "lit/decorators.js";
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { formatSize, read, refuse, send, Upload } from './uploads';
 
 /**
  * A picked file. `data` is the content as data URL. Files that have been sent to
@@ -15,76 +16,9 @@ export interface FileObject {
   key?: string
 }
 
-/** A file on its way to the server. It becomes part of the value when it has arrived. */
-interface Upload {
-  file: File
-  /** 0 to 1 */
-  progress: number
-  cancelled: boolean
-  request?: XMLHttpRequest
-}
-
 export const ICON_FILE = drawOutline(OUTLINES.file)
 export const ICON_UPLOAD = drawOutline(OUTLINES.upload)
 export const ICON_REMOVE = drawOutline(OUTLINES.trash)
-
-/** `2048` becomes `2.0 KB`. */
-function formatSize(size: number): string {
-  const units = ["B", "KB", "MB", "GB", "TB"]
-  let unit = 0
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024
-    unit++
-  }
-  return `${unit == 0 ? size : size.toFixed(1)} ${units[unit]}`
-}
-
-/** Same rules as the `accept` attribute, which browsers do not apply to dropped files. */
-function isAccepted(file: File, accept: string[] | undefined): boolean {
-  return !accept?.length || accept.map(type => type.trim().toLowerCase()).some(type => {
-    if (type.startsWith(".")) {
-      return file.name.toLowerCase().endsWith(type)
-    }
-    return type.endsWith("/*") ? file.type.toLowerCase().startsWith(type.slice(0, -1)) : file.type.toLowerCase() == type
-  })
-}
-
-function read(file: File): Promise<FileObject> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve({ data: reader.result as string, name: file.name, type: file.type, size: file.size })
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
-
-/** Sends a file and returns the key of the stored file. Not `fetch`, which does not report the progress. */
-function send(upload: Upload, url: string, progress: () => void): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const request = upload.request = new XMLHttpRequest()
-    const failed = () => reject(new Error(`Upload failed with status ${request.status}`))
-    request.upload.onprogress = e => {
-      if (e.lengthComputable && e.total > 0) {
-        upload.progress = e.loaded / e.total
-        progress()
-      }
-    }
-    request.onload = () => {
-      const key = request.responseText.trim()
-      // Markup is a login or error page, not a key
-      if (request.status >= 200 && request.status < 300 && key && !key.startsWith("<")) {
-        resolve(key)
-      } else {
-        failed()
-      }
-    }
-    request.onerror = request.onabort = failed
-    const body = new FormData()
-    body.append("file", upload.file)
-    request.open("POST", url)
-    request.send(body)
-  })
-}
 
 /**
  * `<formsey-upload>`, field type `upload`: Picks files via file dialog or drag
@@ -210,15 +144,11 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
     const { accept, multiple, maxSize, maxFiles, uploadUrl } = this.definition!
     const refused: string[] = []
     let accepted = files.filter(file => {
-      if (!isAccepted(file, accept)) {
-        refused.push(translate("formsey.upload.wrongType", { name: file.name }))
-        return false
+      const reason = refuse(file, accept, maxSize)
+      if (reason) {
+        refused.push(reason)
       }
-      if (maxSize && file.size > maxSize) {
-        refused.push(translate("formsey.upload.tooLarge", { name: file.name, limit: formatSize(maxSize) }))
-        return false
-      }
-      return true
+      return !reason
     })
     const limit = Math.max(0, (multiple ? maxFiles ?? Infinity : 1) - this.files.length - this.uploads.length)
     if (accepted.length > limit) {
@@ -231,10 +161,11 @@ export class UploadField extends LabeledField<UploadFieldDefinition, FileObject[
     const results = await Promise.allSettled(accepted.map(read))
     const added: FileObject[] = []
     results.forEach((result, i) => {
+      const { name, type, size } = accepted[i]
       if (result.status == "fulfilled") {
-        added.push(result.value)
+        added.push({ data: result.value, name, type, size })
       } else {
-        refused.push(translate("formsey.upload.failed", { name: accepted[i].name }))
+        refused.push(translate("formsey.upload.failed", { name }))
       }
     })
     if (added.length > 0) {

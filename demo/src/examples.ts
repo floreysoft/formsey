@@ -387,7 +387,7 @@ export const EXAMPLES: Example[] = [
         { type: "markdown", default: "## Markdown\nRendered with **marked**, cleaned by DOMPurify and highlighted by highlight.js:\n```javascript\nconst answer = 42\n```" },
         { type: "sourceCode", name: "source", label: "Source code", mode: "javascript", gutter: true, height: 140 },
         { type: "templateText", name: "greeting", label: "Text with variables", placeholder: "Type \"cust\"", completions: ["customer.name", "customer.email", "orders[].total"] },
-        { type: "signature", name: "signature", label: "Signature", width: "100%", height: "140px" },
+        { type: "signature", name: "signature", label: "Signature" },
         { type: "name", name: "name", label: "Name (compound field)" },
         {
           type: "address", name: "address", label: "Address (compound field)",

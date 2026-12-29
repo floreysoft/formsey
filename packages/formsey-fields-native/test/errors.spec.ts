@@ -24,7 +24,8 @@ const FIELDS = [
   { type: "grid", rows: [{ label: "Monday", value: "m" }], columns: OPTIONS },
   { type: "numberUnit", units: ["px", "em"], buttons: [{ name: "px", text: "px" }, { name: "em", text: "em" }] },
   { type: "repeatingSection", fields: [{ type: "string", name: "x", label: "X" }], min: 1 },
-  { type: "upload" }
+  { type: "upload" },
+  { type: "imageUpload" }
 ].map((field, i) => ({ name: "f" + i, label: field.type, helpText: i % 3 ? undefined : "This helps", ...field }))
 
 function root(form: Form): ShadowRoot {

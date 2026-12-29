@@ -59,7 +59,7 @@ describe("signature", () => {
     await drawn(form, "the signature is not displayed")
     await accessible(form)
     expect(alpha(form, 150)).to.equal(0)
-    query(form, "s", ".input").style.width = "150px"
+    query(form, "s", ".paper").style.width = "150px"
     await waitUntil(() => query<any>(form, "s", "canvas").width < 200 * devicePixelRatio, "the canvas keeps its size")
     await drawn(form, "the signature is not displayed after a resize")
     expect(form.value.s).to.equal(drawing())
@@ -67,6 +67,56 @@ describe("signature", () => {
     await settled(form)
     expect(form.value.s).to.be.undefined
     expect(alpha(form, 20)).to.equal(0)
+  })
+
+  it("is a sheet of paper in the middle of the field, which is not wider than the field", async () => {
+    const box = (form: any, selector: string) => query(form, "s", selector).getBoundingClientRect()
+    for (const [width, size, definition] of [[800, 480, {}], [300, 300, {}], [800, 800, { width: "100%" }], [800, 200, { width: "200px", height: "80px" }]] as [number, number, any][]) {
+      const form = await createForm([{ type: "signature", name: "s", ...definition }])
+      form.style.cssText = `display:block;width:${width}px`
+      await settled(form)
+      const field = box(form, ".input"), paper = box(form, ".paper"), canvas = box(form, "canvas")
+      expect(field.width).to.equal(width)
+      const { paddingLeft, paddingRight } = getComputedStyle(query(form, "s", ".input"))
+      expect(paper.width).to.equal(Math.min(size, width - parseFloat(paddingLeft) - parseFloat(paddingRight) - 2))
+      expect(paper.height).to.equal(definition.height ? 80 : 160)
+      expect(paper.left - field.left).to.be.closeTo(field.right - paper.right, 1)
+      expect([canvas.x, canvas.y, canvas.width, canvas.height]).to.deep.equal([paper.x, paper.y, paper.width, paper.height])
+    }
+  })
+
+  it("shows a signature of other proportions in the middle", async () => {
+    const form = await createForm([{ type: "signature", name: "s", width: "400px", height: "100px" }], { s: drawing() })
+    form.style.cssText = "display:block;width:600px"
+    await waitUntil(() => alpha(form, 120) > 200, "the signature is not displayed")
+    expect([90, 160].map(x => alpha(form, x))).to.deep.equal([0, 0])
+  })
+
+  it("draws below the pointer and only exports the strokes, in dark forms as well", async () => {
+    const form = await createForm([{ type: "signature", name: "s", width: "200px", height: "100px" }], undefined, "native", { mode: "dark" })
+    form.style.cssText = "display:block;width:500px"
+    await settled(form)
+    expect(getComputedStyle(query(form, "s", ".paper")).backgroundColor).to.equal("rgb(255, 255, 255)")
+    const { left, top } = query(form, "s", "canvas").getBoundingClientRect()
+    await sendMouse({ type: "move", position: [Math.round(left) + 50, Math.round(top) + 20] })
+    await sendMouse({ type: "down" })
+    await sendMouse({ type: "move", position: [Math.round(left) + 80, Math.round(top) + 20] })
+    await sendMouse({ type: "move", position: [Math.round(left) + 120, Math.round(top) + 20] })
+    await sendMouse({ type: "up" })
+    await settled(form)
+    const image = new Image()
+    image.src = form.value.s
+    await image.decode()
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height })
+    const context = canvas.getContext("2d")!
+    context.drawImage(image, 0, 0)
+    const pixel = (x: number, y: number) => [...context.getImageData(x * devicePixelRatio, y * devicePixelRatio, 1, 1).data]
+    const stroke = pixel(80, 20)
+    expect(stroke[3], "below the pointer").to.be.greaterThan(100)
+    expect(Math.max(...stroke.slice(0, 3)), "a dark pen").to.be.lessThan(60)
+    for (const [x, y] of [[30, 20], [150, 20], [80, 40], [100, 78]]) {
+      expect(pixel(x, y)[3], "transparent").to.equal(0)
+    }
   })
 
   it("is empty until something has been drawn", async () => {

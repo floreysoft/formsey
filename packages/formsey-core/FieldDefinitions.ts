@@ -270,6 +270,33 @@ export interface UploadFieldDefinition extends InputFieldDefinition {
   uploadUrl?: string
 }
 
+/**
+ * A single picture, which is shown in the area where it is picked, dropped or pasted. The value is
+ * its address: a data URL or, if `uploadUrl` is set, the address of the uploaded file.
+ *
+ * - `uploadUrl`: the picture is sent to this URL as soon as it has been picked, see {@link UploadFieldDefinition}
+ * - `keyUrl`: makes an address of the key returned by the server, e.g. `"https://host/bucket/{key}"`. Without `{key}`
+ *   the key is appended. Without `keyUrl` the answer of the server is the address
+ * - `accept`: accepted file types, default `["image/*"]`. Also checked for dropped and pasted files
+ * - `maxSize`: maximum size of the file in bytes
+ * - `width`, `height`: CSS sizes of the area, by default as wide as the field and `"160px"` high
+ * - `fit`: `"cover"` (default) fills the area and cuts off what is outside, `"contain"` shows the whole picture
+ * - `placeholder`: address of a picture that is dimly shown as long as there is no other
+ * - `clearable`: whether the picture can be removed, default true. It can always be replaced
+ */
+export interface ImageUploadFieldDefinition extends InputFieldDefinition {
+  uploadUrl?: string
+  keyUrl?: string
+  accept?: string[]
+  capture?: string
+  maxSize?: number
+  width?: string
+  height?: string
+  fit?: "cover" | "contain"
+  placeholder?: string
+  clearable?: boolean
+}
+
 export interface TextFieldDefinition extends StringFieldDefinition {
 }
 
@@ -738,7 +765,11 @@ export interface PickerFieldDefinition extends InputFieldDefinition, Pick<TableF
   height?: string
 }
 
-
+/**
+ * A sheet of paper to sign on, in the middle of the field. The value is a PNG as data URL with nothing but what has been drawn.
+ *
+ * - `width`, `height`: CSS sizes of the paper, default `"480px"` and `"160px"`. It is never wider than the field
+ */
 export interface SignatureFieldDefinition extends InputFieldDefinition {
   width?: string
   height?: string

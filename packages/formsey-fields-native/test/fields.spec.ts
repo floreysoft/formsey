@@ -41,6 +41,7 @@ const FIELDS: { [type: string]: { definition?: any, value: any, required?: false
   toggle: { definition: { buttons: [{ name: "left", text: "Left" }, { name: "right", text: "Right" }] }, value: "left" },
   images: { definition: { images: [{ src: IMAGE, label: "One", value: "1" }, { src: IMAGE, label: "Two", value: "2" }] }, value: "1" },
   upload: { value: [{ name: "a.txt", type: "text/plain", size: 1, data: "data:text/plain,a" }] },
+  imageUpload: { value: IMAGE },
   numberUnit: { definition: { units: [{ label: "px", value: "px" }, { label: "em", value: "em" }] }, value: undefined, required: false },
   currency: { value: "EUR" },
   timezone: { value: "Europe/Berlin" },

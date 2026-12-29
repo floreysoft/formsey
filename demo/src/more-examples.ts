@@ -348,5 +348,23 @@ export const MORE_EXAMPLES: Example[] = [
       ]
     }),
     value: { tags: { data: ["new", "important"] } }
+  },
+  {
+    title: "Pictures and signature",
+    definition: define({
+      type: "form",
+      layout: TWO_COLUMNS,
+      fields: [
+        { type: "imageUpload", name: "photo", label: "Picture", required: true, maxSize: 1048576, helpText: "Pick, drop or paste a picture of up to 1 MB" },
+        { type: "imageUpload", name: "cover", label: "Fills the area" },
+        { type: "imageUpload", name: "logo", label: "Shows the whole picture", fit: "contain" },
+        { type: "imageUpload", name: "banner", label: "With a default, cannot be removed", placeholder: landscape("#93c5fd", "#15803d"), clearable: false },
+        { type: "imageUpload", name: "avatar", label: "Small", width: "96px", height: "96px" },
+        { type: "imageUpload", name: "missing", label: "Cannot be loaded", height: "96px" },
+        { type: "signature", name: "signature", label: "Signature" },
+        { type: "signature", name: "small", label: "Small paper", width: "240px", height: "100px" }
+      ]
+    }),
+    value: { cover: landscape("#fdba74", "#7c2d12"), logo: landscape("#93c5fd", "#15803d"), avatar: landscape("#1e3a8a", "#0f172a"), missing: "data:image/png;base64,AAAA" }
   }
 ]

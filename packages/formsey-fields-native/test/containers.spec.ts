@@ -727,6 +727,7 @@ describe("dialog and popup", () => {
   it("popup opens, focuses its form and closes with Escape", async () => {
     const form = await createForm([{ type: "popupSection", name: "x", trigger: { type: "button", text: "Open" }, fields: REQUIRED }])
     const field = find<PopupSectionField>(form, "x")
+    expect(field.hasAttribute("filled")).to.be.false
     const trigger = query(form, "x", "button")
     trigger.click()
     await settled(form)
@@ -737,6 +738,7 @@ describe("dialog and popup", () => {
     expect(form.value).to.deep.equal({ x: { a: "hello" } })
     press(root.activeElement!, "Escape")
     await settled(form)
+    expect(field.hasAttribute("filled")).to.be.true
     expect(field.visible).to.be.false
     expect(root.activeElement === trigger, "focus").to.be.true
   })

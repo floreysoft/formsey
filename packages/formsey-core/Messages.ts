@@ -55,6 +55,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         progress: "Uploading {name}",
         cancel: "Cancel the upload of {name}"
       },
+      imageUpload: {
+        prompt: "Click to pick or drop a picture",
+        replace: "Replace",
+        remove: "Remove",
+        broken: "The picture cannot be displayed"
+      },
       signature: {
         canvas: "Signature: draw with the mouse, a pen or a finger",
         clear: "Clear signature"
@@ -198,6 +204,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         uploading: "Bitte warten, bis alle Dateien hochgeladen sind",
         progress: "{name} wird hochgeladen",
         cancel: "Hochladen von {name} abbrechen"
+      },
+      imageUpload: {
+        prompt: "Klicken oder Bild hierher ziehen",
+        replace: "Ersetzen",
+        remove: "Entfernen",
+        broken: "Das Bild kann nicht angezeigt werden"
       },
       signature: {
         canvas: "Unterschrift: mit Maus, Stift oder Finger zeichnen",
@@ -343,6 +355,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         progress: "Subiendo {name}",
         cancel: "Cancelar la subida de {name}"
       },
+      imageUpload: {
+        prompt: "Haga clic para elegir una imagen o arrástrela aquí",
+        replace: "Reemplazar",
+        remove: "Quitar",
+        broken: "No se puede mostrar la imagen"
+      },
       signature: {
         canvas: "Firma: dibuje con el ratón, un lápiz o el dedo",
         clear: "Borrar la firma"
@@ -487,6 +505,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         progress: "Envoi de {name}",
         cancel: "Annuler l’envoi de {name}"
       },
+      imageUpload: {
+        prompt: "Cliquez pour choisir une image ou déposez-la ici",
+        replace: "Remplacer",
+        remove: "Retirer",
+        broken: "L’image ne peut pas être affichée"
+      },
       signature: {
         canvas: "Signature : dessinez avec la souris, un stylet ou le doigt",
         clear: "Effacer la signature"
@@ -630,6 +654,12 @@ export const MESSAGES: { [locale: string]: { formsey: { [key: string]: any } } }
         uploading: "Aguarde até que todos os arquivos tenham sido enviados",
         progress: "Enviando {name}",
         cancel: "Cancelar o envio de {name}"
+      },
+      imageUpload: {
+        prompt: "Clique para escolher uma imagem ou arraste-a para cá",
+        replace: "Substituir",
+        remove: "Remover",
+        broken: "Não é possível exibir a imagem"
       },
       signature: {
         canvas: "Assinatura: desenhe com o mouse, uma caneta ou o dedo",

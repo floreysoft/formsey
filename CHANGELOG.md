@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.19
+
+- New field type `imageUpload`: an area to pick, drop, paste, replace and remove a single picture, which is shown there.
+  The value is the address of the picture, a data URL or, with `uploadUrl` and `keyUrl`, the one of the uploaded file.
+- `signature`: the user signs on a sheet of paper in the middle of the field, which is as wide as there is room.
+  `width` and `height` are the size of the paper, by default `480px` and `160px`. The paper is white and the pen black in
+  dark forms and in Material and Vaadin as well. If you set `--formsey-signature-pen-color`, use a dark color. The value
+  still contains nothing but what has been drawn.
+- `popupSection` has the attribute `filled` if something has been entered in its popup, for styles that show it while the
+  popup is closed.
+
 ## 0.7.18
 
 - The handle between resizable columns is a thin line as high as the fields. With the layout `areas` it does not cross

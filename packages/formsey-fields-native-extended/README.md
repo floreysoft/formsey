@@ -7,7 +7,7 @@ Heavier fields for [Formsey](https://github.com/floreysoft/formsey), an addition
 | `markdown` | Markdown with highlighted code blocks. The HTML is sanitized. |
 | `sourceCode` | The code editor Ace |
 | `templateText` | A text input or text area that offers variables while typing, `completions` contains their names |
-| `signature` | A canvas to sign on, the value is an image as data URL |
+| `signature` | A sheet of paper to sign on, the value is an image as data URL |
 
 ```
 npm install @formsey/fields-native-extended

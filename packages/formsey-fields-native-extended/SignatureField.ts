@@ -6,8 +6,9 @@ import { styleMap } from 'lit/directives/style-map.js';
 import SignaturePad from 'signature_pad';
 
 /**
- * `<formsey-signature>`, field type `signature`: A canvas to draw a signature.
- * The value is a PNG data URL or undefined if there is no signature.
+ * `<formsey-signature>`, field type `signature`: A sheet of paper to draw a signature on,
+ * in the middle of the field. The value is a PNG data URL or undefined if there is no
+ * signature. It only contains what has been drawn, not the paper and its line.
  *
  * @cssprop --formsey-signature-pen-color
  */
@@ -30,8 +31,10 @@ export class SignatureField extends LabeledField<SignatureFieldDefinition, strin
   }
 
   protected renderField(): TemplateResult {
-    const size = { width: this.definition?.width || "100%", height: this.definition?.height || "100px" }
-    return html`<div class="input" style=${styleMap(size)}><canvas tabindex=${this.disabled ? -1 : 0} role="img" aria-label=${this.canvasLabel} aria-describedby=${ifDefined(this.describedBy)} @focus=${this.focused} @blur=${this.blurred}></canvas>${this.locked || !this.value ? undefined : html`<button type="button" class="clear" title=${translate("formsey.signature.clear")} aria-label=${translate("formsey.signature.clear")} @click=${this.clear}>${drawOutline(OUTLINES.trash)}</button>`}</div>`
+    const { width, height } = this.definition || {}
+    // There is no height a percentage could refer to
+    const size = { width: width || "480px", height: !height || /%\s*$/.test(height) ? "160px" : height }
+    return html`<div class="input"><div class="paper" style=${styleMap(size)}><canvas tabindex=${this.disabled ? -1 : 0} role="img" aria-label=${this.canvasLabel} aria-describedby=${ifDefined(this.describedBy)} @focus=${this.focused} @blur=${this.blurred}></canvas>${this.locked || !this.value ? undefined : html`<button type="button" class="clear" title=${translate("formsey.signature.clear")} aria-label=${translate("formsey.signature.clear")} @click=${this.clear}>${drawOutline(OUTLINES.trash)}</button>`}</div></div>`
   }
 
   private get canvasLabel(): string {
@@ -103,7 +106,7 @@ export class SignatureField extends LabeledField<SignatureFieldDefinition, strin
     }
   }
 
-  /** Draws the value in its original proportions. */
+  /** Draws the value in its original proportions in the middle of the paper. */
   private async draw() {
     const value = this.value
     const pad = this.pad
@@ -128,8 +131,10 @@ export class SignatureField extends LabeledField<SignatureFieldDefinition, strin
     const canvas = this.canvas
     if (canvas && this.pad === pad && this.value === value && image.naturalWidth && image.naturalHeight) {
       const scale = Math.min(canvas.offsetWidth / image.naturalWidth, canvas.offsetHeight / image.naturalHeight)
+      const width = image.naturalWidth * scale
+      const height = image.naturalHeight * scale
       pad.clear()
-      canvas.getContext("2d")!.drawImage(image, 0, 0, image.naturalWidth * scale, image.naturalHeight * scale)
+      canvas.getContext("2d")!.drawImage(image, (canvas.offsetWidth - width) / 2, (canvas.offsetHeight - height) / 2, width, height)
     }
   }
 

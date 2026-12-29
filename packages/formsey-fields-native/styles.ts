@@ -636,7 +636,7 @@ export const FORM_STYLES = css`
     min-width: 6em;
   }
 
-  formsey-progress progress, formsey-upload progress {
+  formsey-progress progress, formsey-upload progress, formsey-image-upload progress {
     appearance: none;
     height: 0.5em;
     border: none;
@@ -645,15 +645,15 @@ export const FORM_STYLES = css`
     background: var(--formsey-shade, #80808040);
   }
 
-  formsey-progress progress::-webkit-progress-bar, formsey-upload progress::-webkit-progress-bar {
+  formsey-progress progress::-webkit-progress-bar, formsey-upload progress::-webkit-progress-bar, formsey-image-upload progress::-webkit-progress-bar {
     background: transparent;
   }
 
-  formsey-progress progress::-webkit-progress-value, formsey-upload progress::-webkit-progress-value {
+  formsey-progress progress::-webkit-progress-value, formsey-upload progress::-webkit-progress-value, formsey-image-upload progress::-webkit-progress-value {
     background: var(--fs-bar-color, var(--formsey-accent-color, #1d4ed8));
   }
 
-  formsey-progress progress::-moz-progress-bar, formsey-upload progress::-moz-progress-bar {
+  formsey-progress progress::-moz-progress-bar, formsey-upload progress::-moz-progress-bar, formsey-image-upload progress::-moz-progress-bar {
     background: var(--fs-bar-color, var(--formsey-accent-color, #1d4ed8));
   }
 
@@ -682,7 +682,7 @@ export const FORM_STYLES = css`
   }
 
   @media (forced-colors: active) {
-    formsey-progress progress, formsey-upload progress {
+    formsey-progress progress, formsey-upload progress, formsey-image-upload progress {
       appearance: auto;
     }
   }
@@ -2819,11 +2819,31 @@ export const FORM_STYLES = css`
     align-items: center;
   }
 
-  /* Signature field */
+  /* Signature field: a sheet of paper in the middle, which is white in the dark mode as well */
   formsey-signature .input {
+    height: auto;
+    padding: var(--formsey-space-wide, 16px);
+  }
+
+  formsey-signature .paper {
     position: relative;
-    height: 150px;
+    box-sizing: border-box;
     max-width: 100%;
+    margin: 0 auto;
+    border-radius: 2px;
+    color: #1f2937;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 4px rgb(0 0 0 / 25%);
+    color-scheme: light;
+    forced-color-adjust: none;
+  }
+
+  /* The line to sign on. It is not part of the picture */
+  formsey-signature .paper::before {
+    content: "";
+    position: absolute;
+    inset: auto 8% 22%;
+    border-bottom: 1px solid rgb(0 0 0 / 30%);
   }
 
   formsey-signature .input:focus-within {
@@ -2831,6 +2851,8 @@ export const FORM_STYLES = css`
   }
 
   formsey-signature canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     outline: none;
@@ -2848,12 +2870,203 @@ export const FORM_STYLES = css`
     padding: 4px;
     background: none;
     border-color: transparent;
+    color: var(--formsey-signature-clear-icon-color, #4b5563);
   }
 
   formsey-signature .clear svg {
     width: 16px;
     height: 16px;
-    color: var(--formsey-signature-clear-icon-color, var(--formsey-accent-color, #1d4ed8));
+  }
+  @media (pointer: coarse) {
+    formsey-signature .clear {
+      padding: 10px;
+    }
+  }
+
+  /* Image upload field: the picture fills the area, the buttons lie on it */
+  formsey-image-upload .iu {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px dashed var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+    background: var(--formsey-surface, #80808018);
+    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+  }
+  formsey-image-upload .iu.filled {
+    border-style: solid;
+  }
+  @media (hover: hover) {
+    formsey-image-upload .iu:hover:not(:has(input:disabled)) {
+      border-color: var(--formsey-border-hover, color-mix(in srgb, currentColor 25%, var(--formsey-border, #80808099)));
+    }
+  }
+  formsey-image-upload .iu:focus-within:focus-within {
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+    box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8)));
+  }
+  formsey-image-upload .lfi.lfi>.iu.iu {
+    border-color: var(--formsey-error-text-color, #b91c1c);
+    background-image: linear-gradient(var(--formsey-error-background, color-mix(in srgb, var(--formsey-error-text-color, #b91c1c) 8%, transparent)) 0 100%);
+  }
+  formsey-image-upload .lfi.lfi>.iu:focus-within {
+    box-shadow: var(--formsey-focus-shadow, inset 0 0 0 1px var(--formsey-error-text-color, #b91c1c));
+  }
+  formsey-image-upload .iu.over.over.over {
+    border: 1px dashed var(--formsey-accent-color, #1d4ed8);
+    background-image: linear-gradient(color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 15%, transparent) 0 100%);
+  }
+  /* The frame of the focus lies above the picture */
+  formsey-image-upload .iu::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inherit;
+    pointer-events: none;
+  }
+
+  formsey-image-upload .iu>:is(img, .broken, .target, .tools) {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+  }
+  formsey-image-upload .default {
+    opacity: 0.25;
+  }
+  formsey-image-upload .busy .picture, .lfd>.iu>.picture {
+    opacity: 0.5;
+  }
+  formsey-image-upload :is(.broken, .target, .iu:not(.filled) .drop) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--formsey-space-narrow, 8px);
+    height: 100%;
+    padding: var(--formsey-space-narrow, 8px);
+    box-sizing: border-box;
+    text-align: center;
+  }
+  formsey-image-upload :is(.broken, .target, .drop)>svg {
+    flex-shrink: 0;
+    width: 2em;
+    height: 2em;
+    opacity: 0.7;
+  }
+  formsey-image-upload .target {
+    z-index: 1;
+    color: var(--formsey-accent-color, #1d4ed8);
+    background: color-mix(in srgb, var(--formsey-background, Canvas) 75%, transparent);
+    pointer-events: none;
+  }
+  formsey-image-upload .target>svg {
+    width: 3em;
+    height: 3em;
+    opacity: 1;
+  }
+
+  formsey-image-upload input[type="file"] {
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    z-index: -1;
+  }
+  formsey-image-upload .drop {
+    position: relative;
+    cursor: pointer;
+  }
+  formsey-image-upload .drop:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  formsey-image-upload .tools {
+    container-type: inline-size;
+  }
+  formsey-image-upload .filled>.tools {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: calc(var(--formsey-space-narrow, 8px) / 2);
+    padding: var(--formsey-space-narrow, 8px);
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+  }
+  formsey-image-upload .filled>.tools>* {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    box-sizing: border-box;
+    height: 2em;
+    min-width: 2em;
+    padding: 0 0.5em;
+    border: 1px solid var(--formsey-border, #80808099);
+    border-radius: var(--formsey-border-radius, 4px);
+    color: var(--formsey-color, inherit);
+    background: var(--formsey-background, Canvas);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    pointer-events: auto;
+  }
+  formsey-image-upload .filled>.tools>*>svg {
+    flex-shrink: 0;
+    width: 1.2em;
+    height: 1.2em;
+    opacity: 1;
+  }
+  formsey-image-upload .filled>.tools>.drop:has(:focus-visible) {
+    border-color: var(--formsey-border-focus, var(--formsey-accent-color, #1d4ed8));
+  }
+  @media (hover: hover) {
+    formsey-image-upload .filled>.tools>.drop:hover {
+      background-image: linear-gradient(color-mix(in srgb, currentColor 5%, transparent) 0 100%);
+    }
+  }
+  /* Always visible without a mouse and while there is something to cancel */
+  @media (hover: hover) and (pointer: fine) {
+    formsey-image-upload .filled:not(.busy, :hover, :focus-within)>.tools {
+      opacity: 0;
+    }
+  }
+  @media (pointer: coarse) {
+    formsey-image-upload .filled>.tools>* {
+      height: 2.75em;
+      min-width: 2.75em;
+    }
+  }
+  /* Only the icons if there is not enough room. Assistive technology still knows the texts */
+  @container (max-width: 240px) {
+    formsey-image-upload .filled>.tools span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  @container (max-width: 110px) {
+    formsey-image-upload .tools span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  formsey-image-upload progress {
+    position: absolute;
+    inset: auto var(--formsey-space-narrow, 8px) var(--formsey-space-narrow, 8px);
+    width: calc(100% - 2 * var(--formsey-space-narrow, 8px));
+    background: var(--formsey-background, Canvas);
+    box-shadow: 0 0 0 1px var(--formsey-border, #80808099);
   }
 
   /* Upload field */

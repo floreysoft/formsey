@@ -100,6 +100,7 @@ In a page:
 | A choice between pictures | `images` |
 | An icon out of thousands, e.g. for a button or a category | `icon` |
 | Files | `upload` |
+| A single picture that is shown in the form, e.g. a logo or a photo of a person | `imageUpload` |
 | A signature | `signature` |
 | Name of a person, postal address | `name`, `address` |
 | Fields only if a box is checked | `optionalSection` |
@@ -206,10 +207,11 @@ Fields for input also have:
 | `color` | `"#d97706"` | |
 | `icon` | `{ "name": "mail", "path": "M3 7..." }`: `path` is the drawing, an SVG path of 24 x 24 units | `placeholder`. The value can be used as `icon` of any definition |
 | `upload` | `[{ "name", "type", "size", "data" }]`, `data` is a data URL | `accept` (a list, `[".pdf", "image/*"]`), `maxSize` in bytes, `multiple`, `maxFiles`. Always set `maxSize`: the files are part of the value. With `uploadUrl` the files are sent to that server and the value contains `key` instead of `data`. Only set `uploadUrl` if you have been given a URL for uploads |
+| `imageUpload` | the address of the picture as text, without `uploadUrl` a data URL | `width`, `height` (CSS sizes, default as wide as the field and `"160px"`), `fit` (`"cover"` fills the area, `"contain"` shows the whole picture), `maxSize` in bytes, `accept` (default `["image/*"]`), `placeholder` (address of a picture shown dimly while there is none), `clearable: false` hides the button to remove it. Always set `maxSize`. With `uploadUrl` the picture is sent to that server and `keyUrl` makes the address of its answer, `"https://host/bucket/{key}"`. Only set them if you have been given these URLs |
 | `hidden` | its `default` | Not visible. Passes a fixed value along |
 | `sourceCode` | `"text"` | `mode` (`json`, `javascript`, `html`, ...), `gutter` (line numbers), `height` in pixels, `fullscreen` (button to enlarge it to the window) |
 | `templateText` | `"Dear ${customer.name}"` | `completions` (names of the variables that are offered while typing, `["customer.name"]`), `placeholder`, `height` in pixels for several lines, then also `fullscreen`. Only for people who write templates, use `string` or `text` otherwise |
-| `signature` | a PNG as data URL | `width`, `height` as CSS sizes, `"140px"` |
+| `signature` | a PNG as data URL | `width`, `height`: size of the paper as CSS sizes, default `"480px"` and `"160px"`. It is never wider than the field |
 
 ```json
 {
@@ -234,10 +236,11 @@ Fields for input also have:
     { "type": "color", "name": "color", "label": "Color" },
     { "type": "icon", "name": "icon", "label": "Icon" },
     { "type": "upload", "name": "documents", "label": "Documents", "multiple": true, "maxFiles": 3, "maxSize": 5000000, "accept": [".pdf", "image/*"] },
+    { "type": "imageUpload", "name": "logo", "label": "Logo", "maxSize": 1000000, "height": "120px", "fit": "contain" },
     { "type": "hidden", "name": "source", "default": "newsletter" },
     { "type": "sourceCode", "name": "script", "label": "Script", "mode": "json", "gutter": true, "height": 140 },
     { "type": "templateText", "name": "greeting", "label": "Greeting", "completions": ["customer.name", "customer.email"] },
-    { "type": "signature", "name": "signature", "label": "Signature", "height": "140px" }
+    { "type": "signature", "name": "signature", "label": "Signature" }
   ] },
   "value": {
     "code": "ABC123", "message": "Hello\nworld", "email": "ada@example.com", "phone": "+49 30 1234", "website": "https://example.com",
@@ -246,6 +249,7 @@ Fields for input also have:
     "appointment": "2026-12-24T18:30", "month": "2026-12", "week": "2026-W52", "color": "#d97706",
     "icon": { "name": "mail", "path": "M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10M3 7l9 6l9 -6" },
     "documents": [{ "name": "a.txt", "type": "text/plain", "size": 2, "data": "data:text/plain;base64,aGk=" }],
+    "logo": "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
     "source": "newsletter", "script": "{}"
   }
 }

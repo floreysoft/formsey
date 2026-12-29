@@ -38,7 +38,6 @@ export const MATERIAL_STYLES = css`
     --formsey-palette-3: var(--md-sys-color-on-surface-variant);
     --formsey-palette-4: var(--md-sys-color-on-primary-container);
     --formsey-palette-5: var(--md-sys-color-on-surface);
-    --formsey-signature-pen-color: var(--md-sys-color-on-surface);
 
     --formsey-label-color: var(--md-sys-color-on-surface-variant);
     --formsey-label-font: 400 12px/16px var(--md-ref-typeface-plain);
@@ -721,7 +720,7 @@ export const MATERIAL_STYLES = css`
   }
 
   /* Progress */
-  formsey-progress progress, formsey-upload progress {
+  formsey-progress progress, formsey-upload progress, formsey-image-upload progress {
     height: 4px;
     border-radius: 2px;
     background: var(--md-sys-color-secondary-container);

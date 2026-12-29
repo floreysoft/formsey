@@ -41,7 +41,6 @@ export const VAADIN_STYLES = css`
     --formsey-palette-3: var(--lumo-success-text-color);
     --formsey-palette-4: var(--lumo-secondary-text-color);
     --formsey-palette-5: var(--lumo-body-text-color);
-    --formsey-signature-pen-color: var(--lumo-body-text-color);
   }
 
   /* Registered properties of Vaadin are not computed again by themselves when the mode changes */
