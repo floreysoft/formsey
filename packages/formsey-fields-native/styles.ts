@@ -1290,6 +1290,25 @@ export const FORM_STYLES = css`
       display: flex;
   }
 
+  /* Responsive panel. Its bars are a tint of the accent color that lets the background of the form through, the open tab belongs to its panel */
+  formsey-responsive-panel>formsey-split-panel>fs-splitter>div>formsey-panel>div>header, formsey-responsive-panel>formsey-tabs>.container>.tabs>.tab {
+    background: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 12%, transparent);
+  }
+  formsey-responsive-panel>formsey-tabs>.container>.tabs>.tab:not(.selected) {
+    color: color-mix(in srgb, var(--formsey-color, currentColor) 75%, transparent);
+  }
+  formsey-responsive-panel>formsey-tabs>.container>.tabs>.tab.selected {
+    background: transparent;
+  }
+  formsey-responsive-panel>formsey-split-panel>fs-splitter>div>formsey-panel>div>header>fs-icon, formsey-responsive-panel>formsey-tabs>.container>.tabs>.tab.selected>fs-icon {
+    color: var(--formsey-accent-color, #1d4ed8);
+  }
+  @media (hover: hover) {
+    formsey-responsive-panel>formsey-tabs>.container>.tabs>.tab:not(.selected):hover {
+      background: color-mix(in srgb, var(--formsey-accent-color, #1d4ed8) 20%, transparent);
+    }
+  }
+
   formsey-tabs .terr {
     color: var(--formsey-error-text-color, #b91c1c);
     font-size: smaller;
