@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.20
+
+- `horizontalSplitPanel` and `verticalSplitPanel` show a thin line between their panels, like resizable columns, and
+  their fields keep a distance to it.
+
 ## 0.7.19
 
 - New field type `imageUpload`: an area to pick, drop, paste, replace and remove a single picture, which is shown there.

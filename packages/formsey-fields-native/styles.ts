@@ -1453,6 +1453,69 @@ export const FORM_STYLES = css`
   formsey-split-panel>fs-splitter>div {
     flex-grow: 1;
   }
+  /* The fields do not touch the line between the panels */
+  fs-splitter:not([direction="vertical"])>:has(>.fsh) {
+    padding-inline: 0 var(--formsey-space-narrow, 8px);
+  }
+  fs-splitter:not([direction="vertical"])>.second:has(>.fsh) {
+    padding-inline: var(--formsey-space-narrow, 8px) 0;
+  }
+  fs-splitter[direction="vertical"]>:has(>.fsh) {
+    padding-block: 0 var(--formsey-space-narrow, 8px);
+  }
+  fs-splitter[direction="vertical"]>.second:has(>.fsh) {
+    padding-block: var(--formsey-space-narrow, 8px) 0;
+  }
+  /* The line between the panels looks like the one between resizable columns, see .fdv. One pixel of it is in each panel */
+  .fsh {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 8;
+    width: 5px;
+    cursor: col-resize;
+  }
+  .second>.fsh {
+    inset: 0 auto 0 0;
+  }
+  fs-splitter[direction="vertical"]>div>.fsh {
+    inset: auto 0 0;
+    width: auto;
+    height: 5px;
+    cursor: row-resize;
+  }
+  fs-splitter[direction="vertical"]>.second>.fsh {
+    inset: 0 0 auto;
+  }
+  .fsh::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: var(--formsey-border, #80808099);
+    opacity: 0.4;
+    transition: opacity 0.15s ease-out, background-color 0.15s ease-out;
+  }
+  .second>.fsh::before {
+    inset: 0 auto 0 0;
+  }
+  fs-splitter[direction="vertical"]>div>.fsh::before {
+    inset: auto 0 0;
+    width: auto;
+    height: 1px;
+  }
+  fs-splitter[direction="vertical"]>.second>.fsh::before {
+    inset: 0 0 auto;
+  }
+  fs-splitter:has(>div>.fsh:active)>div>.fsh::before {
+    background: var(--formsey-accent-color, #1d4ed8);
+    opacity: 0.7;
+  }
+  @media (hover: hover) {
+    fs-splitter:has(>div>.fsh:hover)>div>.fsh::before {
+      background: var(--formsey-accent-color, #1d4ed8);
+      opacity: 0.7;
+    }
+  }
 
   /* Date and time fields: the picker belongs to the browser, it only knows light and dark */
   .light .input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {

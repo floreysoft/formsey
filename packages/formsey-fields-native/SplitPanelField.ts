@@ -2,6 +2,9 @@ import '@floreysoft/splitter';
 import { createField, customField, Field, FormDefinition, getLibrary, SplitPanelDefinition } from '@formsey/core';
 import { html, LitElement, PropertyValues } from "lit";
 
+/** Each panel cuts off what is outside of it, so it has its half of the line between them. */
+const HANDLE = html`<div class="fsh" aria-hidden="true"></div>`
+
 /**
  * `<formsey-split-panel>`, field types `horizontalSplitPanel` (side by side)
  * and `verticalSplitPanel` (on top of each other): Two nested forms separated
@@ -14,7 +17,7 @@ export class SplitPanelField extends Field<SplitPanelDefinition, { [key: string]
   render() {
     if (!this.definition) return
     const { first, second, direction, type } = this.definition
-    return html`<fs-splitter direction=${direction || (type == "verticalSplitPanel" ? "vertical" : "horizontal")}><div class="first">${this.renderPanel(first)}</div><div class="second">${this.renderPanel(second)}</div></fs-splitter>`
+    return html`<fs-splitter direction=${direction || (type == "verticalSplitPanel" ? "vertical" : "horizontal")}><div class="first">${this.renderPanel(first)}${HANDLE}</div><div class="second">${this.renderPanel(second)}${HANDLE}</div></fs-splitter>`
   }
 
   protected updated(changedProperties: PropertyValues) {

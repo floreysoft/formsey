@@ -398,6 +398,32 @@ describe("sections", () => {
     expect(dividers().length).to.equal(0)
   })
 
+  it("split panels have a line between them that can be dragged", async () => {
+    const panel = (name: string) => ({ fields: [{ type: "string", name, label: name }] })
+    for (const type of ["horizontalSplitPanel", "verticalSplitPanel"]) {
+      const form = await createForm([{ type, name: "s", first: panel("a"), second: panel("b") }])
+      form.style.cssText = "display:block;width:600px"
+      await settled(form)
+      const isVertical = type == "verticalSplitPanel", box = (element: Element) => element.getBoundingClientRect()
+      const [first, second] = [".first", ".second"].map(name => find(form, "s").querySelector<HTMLElement>(name)!), [end, start] = [first, second].map(element => box(element.querySelector(":scope>.fsh")!))
+      const size = () => box(first)[isVertical ? "height" : "width"]
+      if (isVertical) {
+        expect(end.bottom).to.be.closeTo(start.top, 1)
+        expect(end.width).to.be.closeTo(box(first).width, 1)
+      } else {
+        expect(end.right).to.be.closeTo(start.left, 1)
+        expect(end.height).to.be.closeTo(box(first).height, 1)
+      }
+      const x = isVertical ? start.left + 50 : start.left + 1, y = isVertical ? start.top + 1 : start.top + 5, before = size(), move = isVertical ? 0 : 40, down = isVertical ? 10 : 0
+      const fire = (type: string, dx = 0, dy = 0) => second.querySelector(":scope>.fsh")!.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, clientX: x + dx, clientY: y + dy }))
+      fire("pointerdown")
+      fire("pointermove", move, down)
+      fire("pointerup", move, down)
+      expect(size() - before, type).to.be.closeTo(move + down, 1)
+      await accessible(form)
+    }
+  })
+
   it("the line between resizable areas does not cross fields over both columns", async () => {
     const layout = { formatter: "areas", columns: [1, 1], areas: ["a a", "b c", "d c", "e e", "f g"], gaps: "wide", padding: "wide", resizable: true }
     const fields = [..."abcdefg"].map(name => ({ type: "string", name, label: name }))
