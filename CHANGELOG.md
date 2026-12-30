@@ -5,6 +5,11 @@
 - `responsivePanel`: its headers and tabs are a tint of the accent color that lets the background of the form through. The
   open tab looks like a part of its panel, the icons have the accent color.
 
+## 0.7.21
+
+- `responsivePanel`: its headers and tabs are a tint of the accent color that lets the background of the form through. The
+  open tab looks like a part of its panel, the icons have the accent color.
+
 ## 0.7.20
 
 - `horizontalSplitPanel` and `verticalSplitPanel` show a thin line between their panels, like resizable columns, and
