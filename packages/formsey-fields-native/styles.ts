@@ -3622,13 +3622,34 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     background-color: var(--formsey-background, Canvas);
     transition: border-color 0.12s ease-out, transform 0.12s ease-out;
   }
+  /* With a text next to the plus, which stays where it is without one */
+  :is(formsey-repeating-section>section>.lfw, formsey-table .footer)>.fs-add:has(>span) {
+    justify-content: flex-start;
+    gap: .35em;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0 .75em 0 calc((var(--fs-rail) - 1em) / 2 - 1px);
+    border-radius: calc(var(--fs-rail) / 2);
+    font-family: inherit;
+    line-height: 1;
+  }
+  .fs-add>span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
   :is(.fs-remove, .fs-add) fs-icon {
+    flex-shrink: 0;
     width: 1em;
     height: 1em;
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:hover, formsey-repeating-section>section>.lfw>.fs-add:hover, formsey-table .footer>.fs-add:hover, formsey-table .actions>.fs-remove:hover {
     border-color: var(--formsey-color, currentColor);
     transform: scale(1.12);
+  }
+  :is(formsey-repeating-section>section>.lfw, formsey-table .footer)>.fs-add:has(>span):hover {
+    transform: none;
   }
   formsey-repeating-section>section>.lfw>div>.form>.fs-remove-wrapper>button:focus, formsey-repeating-section>section>.lfw>.fs-add:focus, formsey-table .footer>.fs-add:focus, formsey-table .actions>.fs-remove:focus {
     outline: none;
@@ -3641,8 +3662,11 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
   formsey-repeating-section>section>.lfw>.fs-add::before {
     top: auto;
     bottom: 100%;
-    left: calc(50% - .5px);
+    /* The middle of the plus, seen from within the border */
+    left: calc(var(--fs-rail) / 2 - 1.5px);
     height: calc(.4em + 1px);
+    /* Other buttons only show it while the mouse is over them */
+    opacity: 1;
   }
   formsey-repeating-section>section>.lfw>div:empty+.fs-add::before {
     display: none;

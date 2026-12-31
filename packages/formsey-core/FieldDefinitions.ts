@@ -532,7 +532,7 @@ export interface ResponsivePanelFieldDefinition extends FieldDefinition {
  * A form the user can add repeatedly. The value is an array with one entry per
  * repetition. Without `min` and `max` the number is not limited. The order can be
  * changed, unless `sortable` is `false`. `separator` is a text between the
- * entries, e.g. "or". With `disabled` or `readonly` entries can neither be added,
+ * entries, e.g. "or", `addText` one next to the plus that adds an entry. With `disabled` or `readonly` entries can neither be added,
  * removed nor moved, the fields within them keep their own state.
  */
 export interface RepeatingFieldDefinition extends FormDefinition {
@@ -543,6 +543,7 @@ export interface RepeatingFieldDefinition extends FormDefinition {
   required?: boolean
   sortable?: boolean
   separator?: string
+  addText?: string
   disabled?: boolean | Rule
   readonly?: boolean | Rule
 }
@@ -629,6 +630,7 @@ export interface ToggleFieldDefinition extends InputFieldDefinition {
  * Only for `edit`:
  *
  * - `addRows`: rows can be added and removed, limited by `min` and `max`. New rows start with the defaults of the fields
+ * - `addText`: a text next to the plus that adds a row
  * - `sortable`: `false` if the user must not move rows. Only rows in the `data` of the value can be moved
  *
  * `plainValues`: with a single field, the `data` of the value is a list of its values instead of records
@@ -660,6 +662,7 @@ export interface TableFieldDefinition extends InputFieldDefinition {
   layout?: ResponsiveLayout
   plainValues?: boolean
   addRows?: boolean
+  addText?: string
   min?: number
   max?: number
   sortable?: boolean

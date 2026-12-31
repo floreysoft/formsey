@@ -491,7 +491,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
 
   /** Below the table: adding rows, what is selected, the actions and the pages. */
   private renderToolbar(rowCount: number, start: number): TemplateResult | undefined {
-    const { actions = [], selections = [], addRows, max = Infinity, source } = this.definition!
+    const { actions = [], selections = [], addRows, addText, max = Infinity, source } = this.definition!
     const count = this.selected.length
     const addable = this.editing && addRows && (!!source || this.data.length + this.givenCount < max)
     const fields: FieldDefinition[] = [...selections.map(action => this.createSelectionAction(action, count)), ...actions.map(action => this.applyRule(action, count))]
@@ -504,7 +504,7 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     }
     const definition = { type: "form", fields, layout: { xs: { formatter: "flex", horizontal: "right" } as FlexLayout } } as FormDefinition
     return addable || fields.length || (this.multiple && count) ? html`<div class="footer">
-      ${addable ? html`<button type="button" class="fs-add" aria-label=${translate("formsey.table.add")} title=${translate("formsey.table.add")} @click=${this.addRow}>${getIcon("Plus")}</button>` : undefined}
+      ${addable ? html`<button type="button" class="fs-add" aria-label=${ifDefined(addText ? undefined : translate("formsey.table.add"))} title=${ifDefined(addText ? undefined : translate("formsey.table.add"))} @click=${this.addRow}>${getIcon("Plus")}${addText ? html`<span>${addText}</span>` : undefined}</button>` : undefined}
       ${this.multiple && count ? html`<span class="selection" role="status">${translate("formsey.table.selected", { count })}</span>` : undefined}
       ${fields.length ? createField({ library: this.library, context: this.context, settings: this.settings, definition, parentPath: this.path(), errors: this.errors, clickHandler: this.actionClicked, changeHandler: stop, inputHandler: stop, invalidHandler: this.invalid }) : undefined}
     </div>` : undefined

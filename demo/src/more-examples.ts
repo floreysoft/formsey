@@ -267,7 +267,7 @@ export const MORE_EXAMPLES: Example[] = [
           off: { layout: INNER, fields: [{ type: "time", name: "pickup", label: "When do you pick it up?" }] }
         },
         {
-          type: "repeatingSection", name: "conditions", label: "List of texts with a separator", plainValues: true, separator: "or", min: 1,
+          type: "repeatingSection", name: "conditions", label: "List of texts with a separator", plainValues: true, separator: "or", addText: "Add condition", min: 1,
           layout: INNER, fields: [{ type: "string", name: "text", ariaLabel: "Text" }]
         },
         {
@@ -341,7 +341,7 @@ export const MORE_EXAMPLES: Example[] = [
           items: [{ id: "a", item: "Bread", active: true, day: "mon" }, { id: "b", item: "Cake", active: false, day: "tue" }]
         },
         {
-          type: "table", name: "tags", label: "List of texts", plainValues: true, addRows: true, max: 5,
+          type: "table", name: "tags", label: "List of texts", plainValues: true, addRows: true, addText: "Add text", max: 5,
           fields: [{ type: "string", name: "tag", label: "Tag" }]
         },
         { type: "table", mode: "readonly", name: "nothing", label: "Without records", emptyText: "Nothing has been ordered yet", items: [], fields: [{ type: "label", name: "name", label: "Name" }] }

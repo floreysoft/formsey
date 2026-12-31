@@ -60,7 +60,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
 
   renderField() {
     if (this.definition) {
-      const { min = 0, max = Infinity, fields, layout, separator } = this.definition
+      const { min = 0, max = Infinity, fields, layout, separator, addText } = this.definition
       const { locked } = this
       const sortable = !locked && (this.definition.sortable ?? max > 1)
       const entries = this.entries
@@ -73,7 +73,7 @@ export class RepeatingSectionField extends LabeledField<RepeatingFieldDefinition
         ${!locked && entries.length > min ? html`<div class="fs-remove-wrapper"><button type="button" class="fs-remove" aria-label=${translate("formsey.repeating.remove", { number: i + 1 })} @click=${(e: Event) => this.removeEntry(e, i)}>${getIcon('Minus')}</button></div>` : undefined}
         ${sortable && entries.length > 1 ? this.sorter.handle(i, translate("formsey.repeating.move", { number: i + 1 })) : undefined}
         ${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, layout, deferLayout: true } as FormDefinition, value: entry, parentPath: `${this.path()}[${i}]`, errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div>`)}</div>
-        ${!locked && entries.length < max ? html`<button type="button" class="fs-add" aria-label=${translate("formsey.repeating.add")} @click=${this.addEntry}>${getIcon('Plus')}</button>` : undefined}`;
+        ${!locked && entries.length < max ? html`<button type="button" class="fs-add" aria-label=${ifDefined(addText ? undefined : translate("formsey.repeating.add"))} @click=${this.addEntry}>${getIcon('Plus')}${addText ? html`<span>${addText}</span>` : undefined}</button>` : undefined}`;
     }
   }
 

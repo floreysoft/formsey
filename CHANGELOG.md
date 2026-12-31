@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.22
+
+- `repeatingSection` and `table`: `addText` is a text next to the plus that adds an entry or a row, e.g. "Add button".
+- `repeatingSection`: the line that connects the entries ends at the plus.
+
 ## 0.7.21
 
 - `responsivePanel`: its headers and tabs are a tint of the accent color that lets the background of the form through. The

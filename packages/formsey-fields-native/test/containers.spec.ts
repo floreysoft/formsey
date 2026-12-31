@@ -139,6 +139,32 @@ describe("sections", () => {
     })
   })
 
+  for (const [name, field, value] of [
+    ["repeating section", { type: "repeatingSection", separator: "or" }, [{ a: "1" }]],
+    ["table", { type: "table", addRows: true }, { data: [{ a: "1" }] }]
+  ] as [string, any, any][]) {
+    it(`${name} shows a text next to the plus`, async () => {
+      const define = (addText?: string) => [{ ...field, name: "x", label: "X", addText, fields: [{ type: "string", name: "a", label: "A" }] }]
+      const form = await createForm(define("Add button"), { x: value })
+      await accessible(form)
+      const add = query(form, "x", ".fs-add"), icon = add.querySelector("fs-icon")!
+      expect(add.textContent!.trim()).to.equal("Add button")
+      expect(add.hasAttribute("aria-label"), "the text is the name").to.be.false
+      expect(add.offsetWidth).to.be.greaterThan(add.offsetHeight * 2)
+      const left = icon.getBoundingClientRect().left
+      add.querySelector("span")!.click()
+      await settled(form)
+      expect((form.value.x.data || form.value.x).length).to.equal(2)
+
+      const plain = await createForm(define(), { x: value })
+      const round = query(plain, "x", ".fs-add")
+      expect(round.getAttribute("aria-label")).to.be.ok
+      expect(round.offsetWidth).to.equal(round.offsetHeight)
+      expect(round.offsetHeight, "as high as without a text").to.equal(add.offsetHeight)
+      expect(round.querySelector("fs-icon")!.getBoundingClientRect().left, "the plus stays where it is").to.be.closeTo(left, 1)
+    })
+  }
+
   it("repeating section adds, moves and removes entries", async () => {
     const form = await createForm([{ type: "repeatingSection", name: "x", label: "X", max: 3, sortable: true, fields: [{ type: "string", name: "a", label: "A" }] }], { x: [{ a: "1" }, { a: "2" }] })
     await accessible(form)
