@@ -424,6 +424,29 @@ describe("sections", () => {
     expect(dividers().length).to.equal(0)
   })
 
+  it("the header of a panel is a shade of its background", async () => {
+    const panel = (name: string, backgroundColor?: string) => ({ type: "panel", name, label: name, fields: [], layout: { xs: { formatter: "columns", columns: [1], backgroundColor } } })
+    const form = await createForm([panel("a"), panel("b", "1"), panel("c", "2")], {}, "native", { colors: { light: { "--formsey-surface": "rgb(1, 2, 3)", "--formsey-bg-1": "rgb(209, 250, 218)", "--formsey-bg-2": "rgb(20, 40, 60)" }, dark: {} } })
+    const colors = (name: string) => {
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
+      const header = find(form, name).querySelector("header")!
+      return [header, header.parentElement!].map(element => {
+        context.clearRect(0, 0, 1, 1)
+        context.fillStyle = getComputedStyle(element).backgroundColor
+        context.fillRect(0, 0, 1, 1)
+        return [...context.getImageData(0, 0, 1, 1).data]
+      })
+    }
+    expect(colors("a")[0]).to.deep.equal([1, 2, 3, 255])
+    const sum = ([red, green, blue]: number[]) => red + green + blue
+    const [light, lightBox] = colors("b")
+    expect(sum(light)).to.be.below(sum(lightBox))
+    expect(light[1]).to.be.above(Math.max(light[0], light[2]))
+    const [dark, darkBox] = colors("c")
+    expect(sum(dark)).to.be.above(sum(darkBox))
+    expect(dark[2]).to.be.above(Math.max(dark[0], dark[1]))
+  })
+
   it("split panels have a line between them that can be dragged", async () => {
     const panel = (name: string) => ({ fields: [{ type: "string", name, label: name }] })
     for (const type of ["horizontalSplitPanel", "verticalSplitPanel"]) {

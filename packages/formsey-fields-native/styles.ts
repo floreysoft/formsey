@@ -543,6 +543,15 @@ export const FORM_STYLES = css`
     gap: var(--formsey-space-wide, 16px);
     background: var(--formsey-surface, #80808018);
   }
+  /* On a background of its own the header is a stronger shade of it: darker on light colors, lighter on dark ones */
+  formsey-panel>:where(.colored)>header {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  @supports (color: oklch(from red l c h)) {
+    formsey-panel>:where(.colored)>header {
+      background: oklch(from var(--formsey-background, Canvas) calc(l + (.5 - l) * .15) calc(c * 1.4) h);
+    }
+  }
   formsey-panel .panel {
     display: flex;
     flex-grow: 1;

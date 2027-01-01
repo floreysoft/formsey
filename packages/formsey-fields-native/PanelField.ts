@@ -21,7 +21,7 @@ export class PanelField extends Field<PanelFieldDefinition, { [key: string]: any
     if (this.definition) {
       const { icon, label, fields, layout } = this.definition
       const { inner, outer, background } = boxStyles(this.layoutController)
-      return html`<div style="${outer};${background}">${icon || label ? html`<header>${resolveIcon(icon)}${label}</header>` : undefined}
+      return html`<div class=${background ? "colored" : ""} style="${outer};${background}">${icon || label ? html`<header>${resolveIcon(icon)}${label}</header>` : undefined}
     <div class="panel" style=${inner}>${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "form", fields, layout, deferLayout: true } as FormDefinition, value: this.value, parentPath: this.path(), errors: this.errors, changeHandler: this.nestedChanged, inputHandler: this.nestedChanged, clickHandler: this.clicked, invalidHandler: this.invalid })}</div></div>`
     }
   }

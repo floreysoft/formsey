@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.23
+
+- `panel`: if its layout has a `backgroundColor`, the header is a stronger shade of this color instead of `--formsey-surface`.
+
 ## 0.7.22
 
 - `repeatingSection` and `table`: `addText` is a text next to the plus that adds an entry or a row, e.g. "Add button".
