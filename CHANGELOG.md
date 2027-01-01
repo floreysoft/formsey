@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.24
+
+- `checkboxes` with `selectAll`: the gap after "Select all" is `--formsey-space-wide`, the ones between the options are `--formsey-space-narrow`.
+- Material and Vaadin: custom properties of Formsey in the settings, e.g. `--formsey-border-radius`, `--formsey-font` or
+  `--formsey-error-layout`, were overridden by the defaults of these libraries.
+- `panel`: its corners are round (`--formsey-border-radius`) unless the `border` of its layout is `sharp`, before it had to be
+  `soft`. The halves of a split panel stay as they are.
+- `panel`: the header on a background that is almost gray is no longer pink.
+- `switch`: switched off it is a stronger gray, a tint of `--formsey-color` instead of `--formsey-surface`.
+- Material: the upper corners of filled fields follow `--formsey-border-radius`.
+
 ## 0.7.23
 
 - `panel`: if its layout has a `backgroundColor`, the header is a stronger shade of this color instead of `--formsey-surface`.

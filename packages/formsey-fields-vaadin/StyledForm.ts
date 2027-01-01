@@ -24,6 +24,10 @@ export class StyledForm extends NativeStyledForm {
     return typeof theme == "string" ? theme : super.themeMode
   }
 
+  protected get repeatsSettings() {
+    return true
+  }
+
   protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {
     return this.settings?.[mode] || {}
   }

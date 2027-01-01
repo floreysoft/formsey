@@ -547,9 +547,10 @@ export const FORM_STYLES = css`
   formsey-panel>:where(.colored)>header {
     background: color-mix(in srgb, currentColor 8%, transparent);
   }
-  @supports (color: oklch(from red l c h)) {
+  /* Not with oklch: there browsers forget the hue of colors that are almost gray */
+  @supports (color: oklab(from red l a b)) {
     formsey-panel>:where(.colored)>header {
-      background: oklch(from var(--formsey-background, Canvas) calc(l + (.5 - l) * .15) calc(c * 1.4) h);
+      background: oklab(from var(--formsey-background, Canvas) calc(l + (.5 - l) * .15) calc(a * 1.4) calc(b * 1.4));
     }
   }
   formsey-panel .panel {
@@ -725,7 +726,7 @@ export const FORM_STYLES = css`
     right: 0;
     bottom: 0;
     border: 1px solid var(--formsey-border, #80808099);
-    background-color: var(--formsey-surface, #80808080);
+    background-color: color-mix(in srgb, var(--formsey-color, currentColor) 35%, transparent);
     transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
     border-radius:  calc(var(--formsey-switch-size) / 2);
   }
@@ -911,6 +912,15 @@ export const FORM_STYLES = css`
   }
   .choices.horizontal div {
     margin-right: .5em;
+  }
+
+  /* "Select all" is not one of the options: the narrow gap between them becomes a wide one */
+  .choices.withAll>:first-child {
+    margin-bottom: max(0px, calc(var(--formsey-space-wide, 16px) - var(--formsey-space-narrow, 8px)));
+  }
+  .choices.horizontal.withAll>:first-child {
+    margin-bottom: 0;
+    margin-inline-end: max(0px, calc(var(--formsey-space-wide, 16px) - var(--formsey-space-narrow, 8px)));
   }
 
   /* Form Field */

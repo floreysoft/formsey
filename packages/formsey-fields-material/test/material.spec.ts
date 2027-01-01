@@ -54,6 +54,14 @@ describe("material: theme", () => {
     expect(color(await create({ selected: "none" }))).to.equal("")
   })
 
+  it("settings of Formsey are stronger than the defaults", async () => {
+    const form = await createForm([{ type: "string", name: "s", label: "S" }], undefined, "material", { theme: { selected: "custom", custom: { "--formsey-border-radius": "11px", "--formsey-space-wide": "20px" } } })
+    const root = form.querySelector("formsey-styled-form-material")!.shadowRoot!, style = getComputedStyle(root.querySelector(".themed")!)
+    expect([style.getPropertyValue("--formsey-border-radius").trim(), style.getPropertyValue("--formsey-space-wide").trim(), style.getPropertyValue("--formsey-space-narrow").trim()]).to.deep.equal(["11px", "20px", "8px"])
+    const background = root.querySelector("md-filled-text-field")!.shadowRoot!.querySelector("md-filled-field")!.shadowRoot!.querySelector(".background")!
+    expect(getComputedStyle(background).borderRadius).to.equal("11px 11px 0px 0px")
+  })
+
   it("settings editor produces the format the form understands", async () => {
     const form = await createForm([getLibrary("material").settingsEditor as any], { theme: { selected: "custom", custom: { "--md-sys-color-primary": "#123456" } } })
     expect(form.findField("theme.custom.--md-sys-color-primary")?.value).to.equal("#123456")

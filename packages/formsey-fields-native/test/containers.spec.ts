@@ -447,6 +447,13 @@ describe("sections", () => {
     expect(dark[2]).to.be.above(Math.max(dark[0], dark[1]))
   })
 
+  it("the corners of a panel are round unless its border is sharp", async () => {
+    const panel = (name: string, layout?: object) => ({ type: "panel", name, label: name, fields: [], ...layout && { layout: { xs: { formatter: "columns", columns: [1], ...layout } } } })
+    const form = await createForm([panel("a"), panel("b", {}), panel("c", { border: "soft" }), panel("d", { border: "sharp" }), { type: "horizontalSplitPanel", name: "s", first: panel("e", {}), second: panel("f", {}) } as any], {}, "native", { spacing: { "--formsey-border-radius": "20px" } })
+    const corners = [...(find(form, "a").getRootNode() as ShadowRoot).querySelectorAll("formsey-panel")].map(element => getComputedStyle(element.firstElementChild!).borderRadius)
+    expect(corners).to.deep.equal(["20px", "20px", "20px", "0px", "0px", "0px"])
+  })
+
   it("split panels have a line between them that can be dragged", async () => {
     const panel = (name: string) => ({ fields: [{ type: "string", name, label: name }] })
     for (const type of ["horizontalSplitPanel", "verticalSplitPanel"]) {

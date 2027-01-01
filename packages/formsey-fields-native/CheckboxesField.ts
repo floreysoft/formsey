@@ -1,5 +1,6 @@
 import { CheckboxesFieldDefinition, CheckboxFieldDefinition, createField, customField, FieldChangeEvent, FieldInputEvent, getLibrary, LabeledField, Option, StringFieldDefinition, translate } from '@formsey/core';
 import { html, PropertyValues } from "lit";
+import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import './CheckboxField';
 import { optionLabel, optionValue } from './helpers';
@@ -37,8 +38,9 @@ export class CheckboxesField extends LabeledField<CheckboxesFieldDefinition, str
     const extras = this.extras
     const otherSelected = extras.length > 0 || this.other
     const checkbox = (label: string, checked: boolean, changeHandler: (e: FieldChangeEvent<boolean>) => void, indeterminate = false, option?: Option) => createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "checkbox", controlLabel: label, icon: option?.icon, helpText: option?.description, indeterminate, disabled: this.locked } as CheckboxFieldDefinition, value: checked, parentPath: this.path(), changeHandler, inputHandler: stop })
-    return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} class=${layout == "horizontal" ? "choices horizontal" : "choices"}>
-      ${selectAll && options.length > 1 ? checkbox(translate("formsey.selectAll"), selected == options.length, e => this.toggleAll(e), selected > 0 && selected < options.length) : undefined}
+    const hasAll = selectAll && options.length > 1
+    return html`<div role="group" aria-labelledby=${ifDefined(this.labelledBy)} aria-label=${ifDefined(this.accessibleName)} aria-describedby=${ifDefined(this.describedBy)} class=${classMap({ choices: true, horizontal: layout == "horizontal", withAll: !!hasAll })}>
+      ${hasAll ? checkbox(translate("formsey.selectAll"), selected == options.length, e => this.toggleAll(e), selected > 0 && selected < options.length) : undefined}
       ${options.map(option => checkbox(optionLabel(option), this.values.includes(optionValue(option)), e => this.toggle(e, optionValue(option)), false, option))}
       ${other ? html`<div class="other">${checkbox(translate("formsey.other"), otherSelected, e => this.toggleOther(e))}${createField({ library: this.library, context: this.context, settings: this.settings, definition: { type: "string", ariaLabel: translate("formsey.otherText"), disabled: this.locked } as StringFieldDefinition, value: extras[0] ?? "", parentPath: this.path(), changeHandler: this.otherChanged, inputHandler: this.otherChanged })}</div>` : undefined}
     </div>`;

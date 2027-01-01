@@ -75,6 +75,12 @@ describe("vaadin: multipleChoice", () => {
 })
 
 describe("vaadin: settings", () => {
+  it("of Formsey are stronger than the defaults", async () => {
+    const form = await createForm([{ type: "string", name: "s", label: "S" }], undefined, "vaadin", { theme: "light", light: { "--formsey-bg-1": "rgb(1, 2, 3)", "--formsey-error-layout": "pill" } })
+    const style = getComputedStyle(form.querySelector("formsey-styled-form-vaadin")!.shadowRoot!.querySelector(".themed")!)
+    expect([style.getPropertyValue("--formsey-bg-1").trim(), style.getPropertyValue("--formsey-error-layout").trim()]).to.deep.equal(["rgb(1, 2, 3)", "pill"])
+  })
+
   it("reads the custom properties of both modes", () => {
     const settings = getLibrary("vaadin").onSettingsChanged!({ theme: "dark", lumoTheme: "html { --lumo-a: url(http://x/y); --lumo-b: 1px }\n[theme~=dark] { --lumo-a: red; color: blue }" })
     expect(settings).to.deep.equal({ theme: "dark", light: { "--lumo-a": "url(http://x/y)", "--lumo-b": "1px" }, dark: { "--lumo-a": "red" } })

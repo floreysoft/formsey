@@ -86,6 +86,12 @@ export const MATERIAL_STYLES = css`
     --formsey-tree-node-radius: 20px;
     --formsey-tree-padding: 8px;
 
+    /* Filled fields have a line at the bottom, so only their upper corners are round */
+    --md-filled-text-field-container-shape-start-start: var(--formsey-border-radius);
+    --md-filled-text-field-container-shape-start-end: var(--formsey-border-radius);
+    --md-filled-select-text-field-container-shape-start-start: var(--formsey-border-radius);
+    --md-filled-select-text-field-container-shape-start-end: var(--formsey-border-radius);
+
     --fs-md-elevation: 0 1px 2px rgba(0, 0, 0, .3), 0 2px 6px 2px rgba(0, 0, 0, .15);
     --formsey-elevation-2-shadow: var(--fs-md-elevation);
   }
@@ -218,7 +224,7 @@ export const MATERIAL_STYLES = css`
   /* Filled fields: a line at the bottom that gets thicker and colored with the focus */
   .input:not(.range), .trigger.trigger, formsey-button button.dropdown.dropdown {
     border: none;
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--formsey-border-radius) var(--formsey-border-radius) 0 0;
     background-color: var(--md-sys-color-surface-container-highest);
     color: var(--md-sys-color-on-surface);
     font: var(--formsey-font);
@@ -735,9 +741,6 @@ export const MATERIAL_STYLES = css`
 
   formsey-panel header {
     font: 500 16px/24px var(--md-ref-typeface-plain);
-  }
-  formsey-panel>div {
-    border-radius: 12px;
   }
   formsey-markdown pre {
     border: none;

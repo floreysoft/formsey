@@ -68,6 +68,10 @@ export class StyledForm extends NativeStyledForm {
     return selectedTheme == "light" || selectedTheme == "dark" || selectedTheme == "auto" ? selectedTheme : super.themeMode
   }
 
+  protected get repeatsSettings() {
+    return true
+  }
+
   protected themeProperties(mode: "light" | "dark"): { [key: string]: any } {
     switch (this.selectedTheme) {
       case "none": return {}

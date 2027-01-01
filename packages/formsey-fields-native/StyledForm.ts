@@ -64,6 +64,14 @@ export class StyledForm extends Form {
     return { ...this.settings?.['colors']?.[mode], ...this.settings?.['fonts'], ...this.settings?.['spacing'] }
   }
 
+  /**
+   * For libraries that set custom properties of this one in their styles for `.themed`. These are closer to the fields than the
+   * theme, so the settings would have no effect without being repeated there.
+   */
+  protected get repeatsSettings(): boolean {
+    return false
+  }
+
   protected willUpdate(changedProperties: PropertyValues) {
     super.willUpdate(changedProperties)
     if (!this.hasUpdated) {
@@ -83,7 +91,8 @@ export class StyledForm extends Form {
     if (!this.definition) return
     const { action, method, target } = this.definition as FormDefinition
     const field = createField({ id: 'field', library: this.library, context: this.context, settings: this.settings, definition: this.definition, value: this.value, parentPath: this.path(), errors: this.errors, clickHandler: this.clicked, changeHandler: this.changed, inputHandler: this.inputted, invalidHandler: this.invalid });
-    return html`<fs-theme .mode=${this.themeMode} .themes=${this.themes} @modeSwitched=${this.updateMode}><div class="themed ${this.mode || ""}"><slot name="top"></slot><form novalidate @submit=${this.submit} @reset=${this.resetForm} action=${ifDefined(action)} method=${ifDefined(method)} target=${ifDefined(target)}>${field}<slot></slot></form></div></fs-theme>`
+    const own = this.repeatsSettings ? toCss(Object.fromEntries(Object.entries(this.themeProperties(this.mode == "dark" ? "dark" : "light")).filter(([name]) => name.startsWith("--formsey-")))) : ""
+    return html`<fs-theme .mode=${this.themeMode} .themes=${this.themes} @modeSwitched=${this.updateMode}><div class="themed ${this.mode || ""}" style=${ifDefined(own || undefined)}><slot name="top"></slot><form novalidate @submit=${this.submit} @reset=${this.resetForm} action=${ifDefined(action)} method=${ifDefined(method)} target=${ifDefined(target)}>${field}<slot></slot></form></div></fs-theme>`
   }
 
   protected firstUpdated(): void {

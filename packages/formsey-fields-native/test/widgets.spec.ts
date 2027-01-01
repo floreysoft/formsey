@@ -797,6 +797,8 @@ describe("all options at once", () => {
     const all = () => query(form, "c", "input[type=checkbox]")
     await accessible(form)
     expect([all().indeterminate, all().checked]).to.deep.equal([true, false])
+    const boxes = [...query(form, "c", ".choices").children].slice(0, 3).map(element => element.getBoundingClientRect())
+    expect([boxes[1].top - boxes[0].bottom, boxes[2].top - boxes[1].bottom].map(Math.round), "a wide gap, then narrow ones").to.deep.equal([16, 8])
     expect(getComputedStyle(all().parentElement!.querySelector(".cm")!, "::after").width, "a line instead of the checkmark").not.to.equal("auto")
     all().click()
     await settled(form)
