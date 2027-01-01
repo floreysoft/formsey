@@ -1,25 +1,31 @@
 import { customField, getLibrary } from '@formsey/core';
 import { CheckboxField as NativeCheckboxField } from '@formsey/fields-native/CheckboxField';
 import '@vaadin/checkbox';
-import { html, TemplateResult } from "lit";
+import { TemplateResult } from "lit";
 import { live } from 'lit/directives/live.js';
+import { html, unsafeStatic } from 'lit/static-html.js';
 
 /**
- * `<formsey-checkbox-vaadin>`, field types `checkbox` and `switch`: A checkbox
- * rendered with Vaadin web components.
+ * `<formsey-checkbox-vaadin>`, field type `checkbox`: A checkbox rendered
+ * with Vaadin web components.
  */
 @customField("formsey-checkbox-vaadin")
 export class CheckboxField extends NativeCheckboxField {
   static group = true
 
-  /** The Vaadin component. */
-  get component(): any {
-    return this.renderRoot?.querySelector("vaadin-checkbox") || undefined
+  /** Tag of the Vaadin component. */
+  protected get tag(): string {
+    return "vaadin-checkbox"
   }
 
-  renderField(): TemplateResult<1> {
+  /** The Vaadin component. */
+  get component(): any {
+    return this.renderRoot?.querySelector(this.tag) || undefined
+  }
+
+  renderField(): TemplateResult {
     const { controlLabel, indeterminate, autofocus } = this.definition!
-    return html`<vaadin-checkbox .manualValidation=${true} .label=${controlLabel} .accessibleName=${controlLabel ? undefined : this.accessibleName} .accessibleNameRef=${controlLabel ? undefined : this.labelledBy} .name=${this.path()} .invalid=${!!this.error} .required=${this.required && !!controlLabel && !this.definition!.label} .disabled=${this.locked} ?autofocus=${autofocus} .indeterminate=${!!indeterminate} .checked=${live(!!this.value)} @change=${this.changed} @input=${this.inputted} @focusin=${this.focused} @focusout=${this.blurred}></vaadin-checkbox>`
+    return html`<${unsafeStatic(this.tag)} .manualValidation=${true} .label=${controlLabel} .accessibleName=${controlLabel ? undefined : this.accessibleName} .accessibleNameRef=${controlLabel ? undefined : this.labelledBy} .name=${this.path()} .invalid=${!!this.error} .required=${this.required && !!controlLabel && !this.definition!.label} .disabled=${this.locked} ?autofocus=${autofocus} .indeterminate=${!!indeterminate} .checked=${live(!!this.value)} @change=${this.changed} @input=${this.inputted} @focusin=${this.focused} @focusout=${this.blurred}></${unsafeStatic(this.tag)}>`
   }
 
   protected applyEvent(e: Event) {
@@ -34,4 +40,3 @@ export class CheckboxField extends NativeCheckboxField {
 }
 
 getLibrary("vaadin").registerField("checkbox", "formsey-checkbox-vaadin", "@formsey/fields-vaadin/CheckboxField")
-getLibrary("vaadin").registerField("switch", "formsey-checkbox-vaadin", "@formsey/fields-vaadin/CheckboxField")

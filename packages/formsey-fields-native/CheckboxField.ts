@@ -13,7 +13,7 @@ export class CheckboxField extends LabeledField<CheckboxFieldDefinition, boolean
   @property({ type: Boolean })
   value: boolean | undefined
 
-  renderField() {
+  renderField(): TemplateResult | undefined {
     if (this.definition) {
       const icon = resolveIcon(this.definition.icon)
       return html`<label class="cfl">${this.renderInput()}<span class="b cm">${getIcon("Checkmark")}</span>${icon ? html`<span class="oi">${icon}</span>` : undefined}${this.definition.controlLabel ? html`<span class="cl">${this.definition.controlLabel}</span>` : undefined}</label>`;

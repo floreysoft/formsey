@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.25
+
+- Vaadin: `switch` is the switch of Vaadin (`@vaadin/switch`), before it was a checkbox.
+- Vaadin: `currency`, `locale` and `timezone` are dropdowns with search of Vaadin, before they were the native ones.
+
 ## 0.7.24
 
 - `checkboxes` with `selectAll`: the gap after "Select all" is `--formsey-space-wide`, the ones between the options are `--formsey-space-narrow`.

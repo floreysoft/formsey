@@ -5,7 +5,7 @@ import { accessible, createForm, press, query, settled } from "../../formsey-fie
 import { testLibrary } from "../../formsey-fields-native/test/library-tests";
 import "../index";
 
-const component = (field: Element) => field.querySelector<any>("[id$=-control], vaadin-checkbox")
+const component = (field: Element) => field.querySelector<any>("[id$=-control], vaadin-checkbox, vaadin-switch")
 
 testLibrary({
   library: "vaadin",
@@ -39,7 +39,8 @@ testLibrary({
     }
     const element = component(field)
     switch (element.localName) {
-      case "vaadin-checkbox": return element.checked
+      case "vaadin-checkbox":
+      case "vaadin-switch": return element.checked
       case "vaadin-number-field": return +element.value
       default: return element.value
     }
@@ -72,6 +73,50 @@ describe("vaadin: multipleChoice", () => {
     expect(form.value).to.deep.equal({ m: "upload" })
     await accessible(form)
   })
+})
+
+describe("vaadin: switch", () => {
+  it("is a switch, also for screen readers", async () => {
+    const form = await createForm([{ type: "switch", name: "s", controlLabel: "Enabled" }], { s: true }, "vaadin")
+    expect(query(form, "s", "vaadin-switch input").getAttribute("role")).to.equal("switch")
+    expect(form.findField("s")!.querySelector("vaadin-checkbox")).to.be.null
+  })
+})
+
+describe("vaadin: currency, locale and timezone", () => {
+  const box = (form: Awaited<ReturnType<typeof createForm>>) => form.findField("f")!.querySelector<any>("vaadin-combo-box")
+  for (const [type, value, label] of [["currency", "EUR", "Euro"], ["locale", "de", "German"], ["timezone", "Europe/Berlin", "Europe/Berlin"]]) {
+    const create = (options = {}, initial?: string) => createForm([{ type, name: "f", label: "Label", ...options }], initial ? { f: initial } : undefined, "vaadin")
+
+    it(`${type}: shows the name of the value and is accessible`, async () => {
+      const form = await create({}, value)
+      expect(box(form).inputElement.value).to.contain(label)
+      await accessible(form)
+    })
+
+    it(`${type}: shows a value it does not know until another one is chosen`, async () => {
+      const form = await create({}, "Nowhere")
+      expect([box(form).inputElement.value, form.value]).to.deep.equal(["Nowhere", { f: "Nowhere" }])
+      box(form).value = value
+      box(form).dispatchEvent(new CustomEvent("change", { bubbles: true }))
+      await settled(form)
+      expect(form.value).to.deep.equal({ f: value })
+      expect(box(form).inputElement.value).to.contain(label)
+      expect(box(form).items.some((item: any) => item.value == "Nowhere")).to.be.false
+    })
+
+    it(`${type}: can be required and locked`, async () => {
+      expect((await create({ required: true })).reportValidity()).to.be.false
+      expect(box(await create({ disabled: true }, value)).disabled).to.be.true
+    })
+
+    it(`${type}: does not get a new list as long as nothing has changed`, async () => {
+      const form = await create(), { items } = box(form);
+      (form.findField("f") as any).requestUpdate()
+      await settled(form)
+      expect(box(form).items).to.equal(items)
+    })
+  }
 })
 
 describe("vaadin: settings", () => {

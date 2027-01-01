@@ -67,8 +67,17 @@ export const VAADIN_STYLES = css`
   }
 
   /* The parts in the light DOM keep the fonts of the Vaadin component */
-  :is(vaadin-text-field, vaadin-email-field, vaadin-password-field, vaadin-number-field, vaadin-text-area, vaadin-date-picker, vaadin-combo-box, vaadin-select, vaadin-slider, vaadin-time-picker, vaadin-date-time-picker, vaadin-checkbox, vaadin-radio-button) > [slot] {
+  :is(vaadin-text-field, vaadin-email-field, vaadin-password-field, vaadin-number-field, vaadin-text-area, vaadin-date-picker, vaadin-combo-box, vaadin-select, vaadin-slider, vaadin-time-picker, vaadin-date-time-picker, vaadin-checkbox, vaadin-switch, vaadin-radio-button) > [slot] {
     font: inherit;
+  }
+
+  /* The text next to a switch looks like the one next to a checkbox */
+  vaadin-switch {
+    --vaadin-switch-label-font-weight: 400;
+  }
+  vaadin-switch::part(label) {
+    display: flex;
+    max-width: max-content;
   }
 
   /* The component has a space in front of the label */
