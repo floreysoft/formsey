@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.26
+
+- `table` and `picker`: a column of the layout can have `wrap`, which breaks its long texts. It comes before the `wrap` of its
+  `label`, which still works.
+- Popups: a click on an anchor within another shadow root no longer closes the popup before the anchor gets the click.
+- `table`: columns of the type `datetime` show the date and the time as people read them, before it was the stored text.
+
 ## 0.7.25
 
 - Vaadin: `switch` is the switch of Vaadin (`@vaadin/switch`), before it was a checkbox.

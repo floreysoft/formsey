@@ -230,10 +230,22 @@ export class PopupController implements ReactiveController {
   }
 
   private focusOut = (e: FocusEvent) => {
+    const target = e.relatedTarget, anchor = this.options.anchor()
     // The anchor may be outside of the host. A click on it has its own meaning
-    if (this.shown && e.relatedTarget instanceof Node && !this.host.contains(e.relatedTarget) && !this.options.anchor()?.contains(e.relatedTarget)) {
-      this.options.close(false)
+    if (!this.shown || !(target instanceof Node) || this.host.contains(target) || anchor?.contains(target)) {
+      return
     }
+    if (anchor && shadowRoots(anchor).some(root => root.host === target)) {
+      // From here an anchor within another shadow root looks like the host of that root. Only afterwards it is known what has the focus
+      setTimeout(() => {
+        const focused = focusedElement()
+        if (this.shown && !(focused && anchor.contains(focused)) && !this.host.matches(":focus-within")) {
+          this.options.close(false)
+        }
+      })
+      return
+    }
+    this.options.close(false)
   }
 
   private keyDown = (e: KeyboardEvent) => {

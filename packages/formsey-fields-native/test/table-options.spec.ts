@@ -338,6 +338,14 @@ describe("wrap: lines", () => {
   })
 })
 
+describe("wrap of a column", () => {
+  it("comes before the one of its field", async () => {
+    const table = (name: string, wrap: string, field?: string) => ({ ...LOG, name, items: [{ id: "a", name: "x ".repeat(400) }], fields: [{ type: "label", name: "name", wrap: field }], layout: { xs: { formatter: "table", columns: [{ field: "name", visible: true, wrap }] } } })
+    const form = await createForm([table("on", "wrap"), table("off", "nowrap", "wrap"), table("lines", "lines")])
+    expect(["on", "off", "lines"].map(name => getComputedStyle(query(form, name, ".text")).whiteSpace)).to.deep.equal(["normal", "nowrap", "pre-wrap"])
+  })
+})
+
 describe("long tables", () => {
   // The time depends on the computer. These are the calls that took most of it, because each of them takes longer the more rows there are
   it("do not search for something in each row", async () => {

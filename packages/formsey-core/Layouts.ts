@@ -98,6 +98,8 @@ export interface AreasLayout extends BoxLayout {
  * - `color`: path of a CSS color for the icon. Pictures get a ring in this color
  * - `badge`, `description`: names of fields or paths of texts next to and below the text
  * - `badgePosition`: with `description` the badge is below the text as well, in front of the description
+ * - `wrap`: `wrap` breaks long texts, `lines` also keeps their line breaks. Without it the `wrap` of a `label` is used. Inputs
+ *   stay as they are
  */
 export type Column = {
   field: string
@@ -119,6 +121,7 @@ export type Column = {
   badge?: string
   badgePosition?: "text" | "description"
   description?: string
+  wrap?: "wrap" | "nowrap" | "lines"
 }
 
 /** The width of a column within `grid-template-columns`. */

@@ -422,7 +422,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     if (field.visible !== undefined && !isVisible(field.visible, this.rowContext(row).scopes)) {
       return undefined
     }
-    const content = editing ? this.renderInput(field, row) : this.renderValue(field.name, row)
+    const wrap = column.wrap || (field as LabelFieldDefinition).wrap
+    const content = editing ? this.renderInput(column.wrap && field.type == "label" ? { ...field, wrap } as LabelFieldDefinition : field, row) : this.renderValue(field.name, row)
     if (editing && !column.icon && !column.badge && !column.description) {
       return content
     }
@@ -430,7 +431,6 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     const description = this.renderValue(column.description, row)
     const icon = column.icon ? getPath(row.record, column.icon) : undefined
     const color = column.icon && column.color ? colorStyle(getPath(row.record, column.color)) : undefined
-    const { wrap } = field as LabelFieldDefinition
     const below = column.badgePosition == "description"
     const text = `text ${wrap == "wrap" || wrap == "lines" ? wrap : ""}`
     if (!column.icon && !column.badge && !column.description) {
@@ -473,8 +473,8 @@ export class TableField extends LabeledField<TableFieldDefinition, Records> {
     if (type == "password") {
       return "••••••"
     }
-    if (type == "date" || type == "dateTime") {
-      return display({ type: "dateFormat", name, dateStyle: "medium", ...type == "dateTime" && { timeStyle: "short" } } as FieldDefinition)
+    if (type == "date" || type == "datetime") {
+      return display({ type: "dateFormat", name, dateStyle: "medium", ...type == "datetime" && { timeStyle: "short" } } as FieldDefinition)
     }
     // Most columns are plain texts, which do not need a field for each of thousands of records
     const text = (value: any) => {
