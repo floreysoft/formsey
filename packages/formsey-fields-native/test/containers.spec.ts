@@ -307,9 +307,15 @@ describe("sections", () => {
     const check = async (path: string, control: string, index: number) => {
       const section = find(form, path).querySelector<HTMLElement>("section")!
       find(form, path).querySelectorAll<HTMLElement>(control)[index].click()
+      let animation!: Animation
+      for (let i = 0; i < 60 && !animation; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        animation = section.getAnimations().find(({ id }) => id == "resize")!
+      }
+      // Must not end before it is looked at, also on a slow computer
+      animation.playbackRate = 0.01
       await settled(form)
       for (let i = 0; i < 4; i++) await new Promise(resolve => requestAnimationFrame(resolve))
-      const animation = section.getAnimations().find(({ id }) => id == "resize")!
       const places = () => {
         const { top } = section.getBoundingClientRect()
         return [...section.querySelectorAll(":is(label, input, button)")].map(element => element.getBoundingClientRect()).map(box => [box.top - top, box.height].map(Math.round).join())
@@ -319,6 +325,7 @@ describe("sections", () => {
         animation.currentTime = time
         return places()
       })
+      animation.playbackRate = 1
       animation.finish()
       await animation.finished
       await new Promise(resolve => requestAnimationFrame(resolve))
@@ -367,6 +374,21 @@ describe("sections", () => {
       await settled(form)
       expect(name ? form.value.x : form.value).to.deep.equal({ kind: "2" })
       expect(form.checkValidity()).to.be.true
+    }
+  })
+
+  it("selectable section does not select a selection without a value and a label", async () => {
+    for (const name of ["x", undefined]) {
+      const section = { type: "selectableSection", name, key: "kind", label: "X" }
+      const form = await createForm([{ ...section, selections: [{}] }])
+      let changes = 0
+      form.addEventListener("change", () => changes++)
+      await settled(form)
+      expect(changes).to.equal(0)
+      expect(form.value?.kind ?? form.value?.x?.kind).to.be.undefined
+      form.definition = <any>{ type: "form", fields: [{ ...section, selections: [{ label: "One" }] }] }
+      await settled(form)
+      expect(name ? form.value.x : form.value).to.deep.equal({ kind: "One" })
     }
   })
 

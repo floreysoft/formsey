@@ -30,11 +30,14 @@ export class SelectableSectionField extends LabeledField<SelectableSectionFieldD
     return this.definition?.selections?.find(selection => optionValue(selection) === this.value?.[this.key])
   }
 
-  /** The first selection is active until the user chooses another one, unless `preselect` is `false`. */
+  /**
+   * The first selection is active until the user chooses another one, unless `preselect` is `false`. A selection
+   * without a value and a label, e.g. one that is just being designed, cannot be active.
+   */
   protected applyDefault() {
     super.applyDefault()
     const first = this.definition?.preselect === false ? undefined : this.definition?.selections?.[0]
-    if (first && this.value?.[this.key] === undefined) {
+    if (first && optionValue(first) !== undefined && this.value?.[this.key] === undefined) {
       this.value = { ...clone(first.default), ...this.value, [this.key]: optionValue(first) }
       this.publish()
     }

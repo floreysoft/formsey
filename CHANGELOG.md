@@ -4,6 +4,8 @@
 
 - `optionalSection` and `selectableSection`: the control and the fields no longer get squeezed or stretched while the height of the
   section changes.
+- `selectableSection`: a first selection with neither a value nor a label, e.g. one that was just added while a form is designed,
+  let the page hang.
 
 ## 0.7.27
 
