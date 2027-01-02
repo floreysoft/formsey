@@ -568,6 +568,17 @@ describe("theme", () => {
       expect(sizes(await create({ fonts: { "--formsey-table-header-font": "bold 30px monospace" } }))).to.deep.equal(before)
     })
 
+    it("the number of selected rows is neither cut off nor over the name of the first column", async () => {
+      const data = Array.from({ length: 120 }, (_, id) => ({ id, a: "x", b: "y" }))
+      for (const selections of [[1], data.map(({ id }) => id)]) {
+        const form = await createForm([definition], { t: { data, selections } }, "native", { fonts: { "--formsey-table-cell-padding": "4px 8px" } })
+        const box = (selector: string) => query(form, "t", selector).getBoundingClientRect(), count = box(".count")
+        expect(query(form, "t", ".count").textContent).to.equal(String(selections.length))
+        expect(count.top, "with its border").to.be.at.least(box(".head").top + 1)
+        expect(count.right).to.be.at.most(box(SORTABLE).left)
+      }
+    })
+
     it("a relative font size is the same in all columns", async () => {
       const normal = size(await create(), PLAIN), form = await create({ fonts: { "--formsey-table-header-font": "600 .9em sans-serif" } })
       expect(size(form, PLAIN)).to.be.closeTo(normal * 0.9, 0.05)
@@ -606,6 +617,19 @@ describe("theme", () => {
       const { outlineWidth, outlineStyle, outlineColor, outlineOffset, borderTopColor } = getComputedStyle(results)
       expect([outlineWidth, outlineStyle, outlineColor, outlineOffset, borderTopColor], border).to.deep.equal(["1px", "solid", "rgb(185, 28, 28)", "-1px", "rgb(185, 28, 28)"])
       expect(size(), "nothing moves").to.deep.equal(before)
+    }
+  })
+
+  it("the button to remove a row is never cut off at the right", async () => {
+    const fields = ["a", "b", "c"].map(name => ({ type: "string", name, label: name }))
+    for (const width of ["800px", "220px"]) {
+      const form = await createForm([{ type: "table", name: "t", mode: "edit", addRows: true, fields }], { t: { data: [{ a: "x" }] } }, "native", { spacing: { "--formsey-table-cell-padding": "0" } } as any)
+      Object.assign(form.style, { display: "block", width })
+      await waitUntil(() => form.getBoundingClientRect().width <= parseInt(width))
+      const box = query(form, "t", ".results"), button = query(form, "t", ".fs-remove").getBoundingClientRect(), { left } = box.getBoundingClientRect()
+      expect(box.scrollWidth > box.clientWidth, "scrolled").to.equal(width == "220px")
+      // It grows by this while the mouse is over it
+      expect(button.right + button.width * .06, width).to.be.at.most(left + box.clientLeft + box.clientWidth)
     }
   })
 

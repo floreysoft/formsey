@@ -7,6 +7,8 @@ import { clone, containsPath, joinPath, relativePath, splitPath } from './Paths'
 import { findComponent, getDefaultLibrary, Library, Resources, Settings } from './Registry';
 import { resolveRules } from './Rules';
 
+const isSame = (a: unknown, b: unknown) => a === b || !!a && !!b && typeof a == "object" && typeof b == "object" && JSON.stringify(a) == JSON.stringify(b)
+
 /**
  * Creates the template for a field definition.
  *
@@ -118,6 +120,9 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
 
   /** Path for which the user has changed the value, so that the default is not applied again. */
   private _touchedPath: string | undefined
+
+  /** Path for which the value is the default of the definition. Those with a name are also in `context.defaultPaths`. */
+  private _defaultPath: string | undefined
 
   /** True if this field itself is invalid, false if only fields nested in it are. */
   private _failed = false
@@ -344,6 +349,7 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
   /** Forgets that the user has changed the field, so that defaults are applied again. */
   public untouch() {
     this._touchedPath = undefined
+    this._defaultPath = undefined
     this.nestedFields().forEach(field => field.untouch())
   }
 
@@ -363,17 +369,35 @@ export class Field<T extends FieldDefinition, V> extends LitElement {
     if (typeof this.definition === "undefined") {
       return false
     }
+    this.followDefault(changedProperties?.get("definition"))
     this.applyDefault()
     this.library = this.library || getDefaultLibrary()
     this.settings = this.settings || getDefaultLibrary()?.defaultSettings
     return typeof this.library !== "undefined"
   }
 
+  private get touched(): boolean {
+    return this._touchedPath === this.path() || !!this.context?.touchedPaths?.has(this.path())
+  }
+
+  /** Gives up the default of the previous definition if there is another one now, e.g. while a form is designed. */
+  private followDefault(previous?: FieldDefinition) {
+    const before = previous?.default, path = this.path()
+    if (before === undefined || this.touched || isSame(before, this.definition?.default)) return
+    if (this._defaultPath !== path && !(this.definition?.name && this.context?.defaultPaths?.has(path)) || !isSame(before, this.value)) return
+    this.value = undefined
+    if (this.definition?.name && this.definition.default === undefined) {
+      this.dispatchEvent(new FieldChangeEvent(path, this.value))
+    }
+  }
+
   /** Uses `default` of the definition as value until the user has changed the field. */
   protected applyDefault() {
-    if (typeof this.value === "undefined" && typeof this.definition?.default !== "undefined" && this._touchedPath !== this.path() && !this.context?.touchedPaths?.has(this.path())) {
+    if (typeof this.value === "undefined" && typeof this.definition?.default !== "undefined" && !this.touched) {
       this.value = clone(this.definition.default) as V;
+      this._defaultPath = this.path()
       if (this.definition.name) {
+        this.context?.defaultPaths?.add(this.path())
         this.dispatchEvent(new FieldChangeEvent(this.path(), this.value))
       }
     }

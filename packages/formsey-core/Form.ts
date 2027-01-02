@@ -119,6 +119,8 @@ export class Form extends Field<FieldDefinition, any> {
   private _states: Map<string, FieldState> | undefined
   /** Fields the user has changed. Those of a new library must not apply their defaults again. */
   private readonly _touchedPaths = new Set<string>()
+  /** Fields that have got their value from the default of their definition and follow its changes. */
+  private readonly _defaultPaths = new Set<string>()
 
   constructor() {
     super()
@@ -169,7 +171,7 @@ export class Form extends Field<FieldDefinition, any> {
         this.value = this._ownValue = this.withoutHidden(this.value)
       }
       if (changedProperties.has("context") || !this._fieldContext) {
-        this._fieldContext = { ...this.context, hiddenValues: this._hiddenValues, touchedPaths: this._touchedPaths }
+        this._fieldContext = { ...this.context, hiddenValues: this._hiddenValues, touchedPaths: this._touchedPaths, defaultPaths: this._defaultPaths }
       }
     }
     this.errors = this.errors || new InvalidErrors()
@@ -225,6 +227,7 @@ export class Form extends Field<FieldDefinition, any> {
 
   public untouch() {
     this._touchedPaths?.clear()
+    this._defaultPaths?.clear()
     this._states?.forEach(state => state.touched = false)
     super.untouch()
   }

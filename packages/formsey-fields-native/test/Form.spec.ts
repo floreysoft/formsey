@@ -58,6 +58,29 @@ describe("path helpers", () => {
 })
 
 describe("<formsey-form>", () => {
+  it("follows the defaults of a definition that is changed, but keeps other values", async () => {
+    const define = (value: unknown, text?: string, name?: string) => ({ type: "form", fields: [{ type: "progress", name, default: value }, { type: "string", name: "a", default: text }, { type: "string", name: "b", default: text }] })
+    for (const name of ["done", undefined]) {
+      const form = await fixture<Form>(html`<formsey-form .definition=${define(undefined, undefined, name)} .value=${{ b: "x" }}></formsey-form>`)
+      const bar = () => form.querySelector("formsey-styled-form")!.shadowRoot!.querySelector<any>("formsey-progress")
+      const show = async (value: unknown, text?: string) => {
+        form.definition = define(value, text, name) as any
+        await aTimeout(50)
+        return [bar().value, form.value.a, form.value.b]
+      }
+      expect(await show(0.2, "x")).to.deep.equal([0.2, "x", "x"])
+      expect(await show(0.25, "xy"), "the application has set b").to.deep.equal([0.25, "xy", "x"])
+      expect(await show(undefined)).to.deep.equal([undefined, undefined, "x"])
+      expect(await show(0.5, "z")).to.deep.equal([0.5, "z", "x"])
+      const input = inputs(form)[0]
+      input.value = "zz"
+      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+      input.value = "z"
+      input.dispatchEvent(new Event("input", { bubbles: true, composed: true }))
+      expect(await show(0.6, "new"), "the user has entered a").to.deep.equal([0.6, "z", "x"])
+    }
+  })
+
   it("ignores the native events of controls in templates", async () => {
     const form = await fixture<Form>(html`<formsey-form .definition=${{ type: "form", fields: [{ type: "string", name: "a" }, { type: "template", default: html`<input class="own">` }] }} .value=${{ a: "x" }}></formsey-form>`)
     await aTimeout(50)

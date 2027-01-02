@@ -2511,11 +2511,12 @@ export const FORM_STYLES = css`
     border-radius: 1px;
     background-color: currentColor;
   }
-  /* The number of selected rows, at the corner of the box */
+  /* The number of selected rows, at the corner of the box. The table cuts off what is higher than its first line,
+     long numbers grow to the left, away from the name of the first column */
   formsey-table .count {
     position: absolute;
-    left: calc(100% - .5em);
-    bottom: calc(100% - .55em);
+    right: -1em;
+    bottom: calc(100% - .8em);
     box-sizing: border-box;
     min-width: 1.5em;
     padding: 0 .4em;
@@ -2658,6 +2659,18 @@ export const FORM_STYLES = css`
     justify-content: flex-end;
     --fs-rail: 1.5em;
     gap: var(--formsey-space-narrow, 8px);
+  }
+  /* The button to remove a row can always be reached, the other cells are scrolled below it */
+  formsey-table .editing .cell.actions:has(>.fs-remove) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    align-self: stretch;
+    background: inherit;
+  }
+  /* It grows while the mouse is over it, and the table cuts off what is outside of it */
+  formsey-table .actions>.fs-remove {
+    margin-inline-end: 2px;
   }
   :is(formsey-table, formsey-tree, formsey-list, formsey-combobox) :is(.state, .failure) {
     display: flex;

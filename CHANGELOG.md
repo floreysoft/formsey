@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.27
+
+- A field that shows the `default` of its definition now follows when the definition gets another one, e.g. while a form is
+  designed. Before, it kept the first one. Values of the user or the application stay as they are.
+- `table` and `repeatingSection`: the button to remove a row or an entry has an x (the icon "Cancel") instead of a minus.
+- `table`: the button to remove a row was cut off at the right if the columns needed more room than there was. It now stays at the
+  right edge while the other columns are scrolled, and is no longer cut off while the mouse is over it.
+- `table`: the number of selected rows at the box of the header was cut off at the top, and long numbers covered the name of the
+  first column.
+
 ## 0.7.26
 
 - `table` and `picker`: a column of the layout can have `wrap`, which breaks its long texts. It comes before the `wrap` of its
