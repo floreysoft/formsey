@@ -85,6 +85,12 @@ export function resize(element: HTMLElement, from: number) {
     const animation = transition(element, keyframes())
     if (animation) {
       animation.id = "resize"
+      // What is in a section keeps its size meanwhile, see styles.ts
+      element.toggleAttribute("resizing", true)
+      const done = () => {
+        if (!element.getAnimations().some(({ id, playState }) => id == "resize" && playState != "finished")) element.removeAttribute("resizing")
+      }
+      animation.finished.then(done, done)
       followHeight(animation, keyframes)
     }
   }

@@ -3596,6 +3596,12 @@ formsey-toggle>.lfw>div>button[selected]:not([disabled])::before {
     }
 }
 
+  /* They would be squeezed or stretched while the height of the section changes */
+  :is(formsey-optional-section, formsey-selectable-section)>section[resizing]>:not(.fbg) {
+    flex-grow: 0;
+    flex-shrink: 0;
+  }
+
   /* Selectable section */
   formsey-selectable-section>section>.lfw {
     flex-grow: 0;

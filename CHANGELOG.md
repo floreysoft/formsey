@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.28
+
+- `optionalSection` and `selectableSection`: the control and the fields no longer get squeezed or stretched while the height of the
+  section changes.
+
 ## 0.7.27
 
 - A field that shows the `default` of its definition now follows when the definition gets another one, e.g. while a form is

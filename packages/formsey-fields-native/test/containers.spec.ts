@@ -297,6 +297,38 @@ describe("sections", () => {
     expect(await grows("t", ".container", "[role=tab]", 0)).to.be.lessThan(0)
   })
 
+  it("nothing in a section moves or changes its size while the height changes", async () => {
+    const field = (name: string) => ({ type: "string", name, label: name })
+    const selections = [{ label: "One", value: "1", fields: [field("a")] }, { label: "Two", value: "2", fields: [field("a"), field("b"), field("c")] }]
+    const form = await createForm([
+      { type: "optionalSection", name: "o", control: "switch", controlLabel: "O", fields: [field("a"), field("b")] },
+      { type: "selectableSection", name: "s", key: "kind", control: "multipleChoice", label: "S", selections }
+    ])
+    const check = async (path: string, control: string, index: number) => {
+      const section = find(form, path).querySelector<HTMLElement>("section")!
+      find(form, path).querySelectorAll<HTMLElement>(control)[index].click()
+      await settled(form)
+      for (let i = 0; i < 4; i++) await new Promise(resolve => requestAnimationFrame(resolve))
+      const animation = section.getAnimations().find(({ id }) => id == "resize")!
+      const places = () => {
+        const { top } = section.getBoundingClientRect()
+        return [...section.querySelectorAll(":is(label, input, button)")].map(element => element.getBoundingClientRect()).map(box => [box.top - top, box.height].map(Math.round).join())
+      }
+      animation.pause()
+      const during = [0, 60, 120, 200].map(time => {
+        animation.currentTime = time
+        return places()
+      })
+      animation.finish()
+      await animation.finished
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      for (const each of during) expect(each, `${path} ${index}`).to.deep.equal(places())
+      expect(section.hasAttribute("resizing")).to.equal(false)
+    }
+    await check("o", "input", 0)
+    for (const index of [1, 0]) await check("s", "input[type=radio]", index)
+  })
+
   it("optional section can have another form while it is off", async () => {
     const field = (name: string) => ({ type: "string", name, label: name })
     const section = { type: "optionalSection", controlLabel: "On", fields: [field("a")], off: { fields: [field("b")] } }
